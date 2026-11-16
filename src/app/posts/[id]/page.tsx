@@ -4,11 +4,13 @@ import { notFound } from 'next/navigation'
 import { createServerSupabase, getIsOperator } from '@/lib/supabase-server'
 import { RECOMMEND_GROUPS, LABEL_TO_EMOJI, sortGroupLabelsByAge, AGE_LABEL_FULL } from '@/lib/groups'
 import { REACTION_BY_VALUE } from '@/lib/reactions'
-import { formatDate } from '@/lib/date'
+import { formatYmd } from '@/lib/date'
+import { childAgesAt } from '@/lib/age'
 import { getBookDistribution } from '@/lib/distribution'
 import BookmarkButton from '@/components/BookmarkButton'
 import RecommendButton, { ThumbIcon } from '@/components/RecommendButton'
 import TextDensityMeter from '@/components/TextDensityMeter'
+import PostPhotos from '@/components/post/PostPhotos'
 import BottomTabBar from '@/components/BottomTabBar'
 import PostActionsMenu from '@/components/post/PostActionsMenu'
 import BlockedCover from '@/components/report/BlockedCover'
@@ -23,6 +25,7 @@ interface RawDetail {
   child_reaction: number
   content: string | null
   created_at: string
+  diary_date: string | null
   user_id: string
   book: {
     id: string
@@ -47,7 +50,7 @@ interface RawDetail {
   post_images: { image_url: string; sort_order: number }[] | null
 }
 
-const DETAIL_SELECT = `id, text_density, child_reaction, content, created_at, user_id,
+const DETAIL_SELECT = `id, text_density, child_reaction, content, created_at, diary_date, user_id,
   book:books ( id, title, author, publisher, published_date, cover_image_url, source_url, is_out_of_print, bookmark_count ),
   author:users!posts_user_id_fkey ( nickname ),
   post_groups ( group_name ),
@@ -175,6 +178,14 @@ export default async function PostDetailPage({
     hasMyRecord = isOwner || (myRecordRes.count ?? 0) > 0
   }
 
+  // 일기 날짜 기준 아이 나이 — 작성자 본인에게만 (아이 정보는 개인정보, 10.1). 남에게는 계산도 안 해서 화면에 안 실린다
+  const diaryYmd = post.diary_date ?? post.created_at.slice(0, 10)
+  let ownerAges = ''
+  if (isOwner && user) {
+    const { data: kidRows } = await supabase.from('children').select('birth_date').eq('user_id', user.id).order('birth_date')
+    ownerAges = childAgesAt((kidRows as { birth_date: string }[] | null) ?? [], diaryYmd)
+  }
+
   const book = post.book
   const groups = sortGroupLabelsByAge((post.post_groups ?? []).map((g) => g.group_name))
   // 세부가 있으면 세부 이름만(그 주제는 생략), 숨김(개편 전) 태그도 그대로 표시 — work_order_part3 Step 3
@@ -194,7 +205,7 @@ export default async function PostDetailPage({
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-black/5 bg-bg/90 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-black/5 bg-bg/90 px-4 pb-3 pt-safe-3 backdrop-blur">
         <Link href="/" className="text-sm text-main">
           ‹ 홈
         </Link>
@@ -304,8 +315,9 @@ export default async function PostDetailPage({
             <span className="text-sm font-medium text-text">
               {post.author?.nickname ?? '익명'}
             </span>
-            <span className="ml-auto text-xs text-text/40">
-              {formatDate(post.created_at)}
+            <span className="ml-auto flex flex-col items-end text-xs text-text/40">
+              {formatYmd(diaryYmd)}
+              {ownerAges && <span className="mt-0.5 text-[11px] text-text/45">{ownerAges}</span>}
             </span>
           </div>
 
@@ -358,17 +370,7 @@ export default async function PostDetailPage({
 
           {/* 사진 */}
           {images.length > 0 && (
-            <div className="grid grid-cols-3 gap-2">
-              {images.map((img, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={i}
-                  src={img.image_url}
-                  alt={`사진 ${i + 1}`}
-                  className="h-24 w-full rounded-xl object-cover"
-                />
-              ))}
-            </div>
+            <PostPhotos urls={images.map((img) => img.image_url)} />
           )}
 
           {/* 작성자 본인 — 이 기록 수정 (내용 바로 옆이라 직관적). 삭제/공유는 상단 ⋯ 메뉴. */}

@@ -2,8 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Splash from "@/components/Splash";
+import EdgeSwipeBack from "@/components/EdgeSwipeBack";
 import AppleSplashLinks from "@/components/AppleSplashLinks";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import { LoginSheetHost } from "@/components/auth/LoginSheet";
+import WelcomeFromUrl from "@/components/onboarding/WelcomeFromUrl";
+import { Analytics } from "@vercel/analytics/next";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -46,6 +50,9 @@ export const metadata: Metadata = {
     title: "책육아정원",
   },
   formatDetection: { telephone: false },
+  // 아이폰 사파리 맨 위 '책육아정원 앱 — 받기/열기' 배너(애플 스마트 앱 배너, 2026.11.15). 사파리에서만 보이고
+  // 우리 앱 안·카톡·스레드 브라우저에선 안 보인다. 앱이 있으면 '열기' = 앱 첫 화면(보던 화면 그대로 열기는 유니버설 링크가 담당).
+  itunes: { appId: "6830438312" },
   // manifest는 app/manifest.ts가 자동으로 <link rel="manifest"> 주입 (중복 방지 위해 수동 추가 안 함)
 };
 
@@ -110,6 +117,13 @@ export default function RootLayout({
         <div className="mx-auto flex min-h-screen w-full max-w-[430px] flex-col">
           {children}
         </div>
+        {/* 로그인 바텀시트 — 계정이 필요한 행동을 할 때 openLoginSheet()로 연다 */}
+        <LoginSheetHost />
+        <EdgeSwipeBack />
+        {/* 가입 직후 안내 팝업 — 홈이 아닌 화면으로 돌아갈 때 (?welcome=1) */}
+        <WelcomeFromUrl />
+        {/* 방문 통계(Vercel Web Analytics) — 쿠키 없음, 게스트 포함 방문자 수·페이지·유입 경로 (2026.11.04). /privacy에 명시 */}
+        <Analytics />
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { RECOMMEND_GROUPS } from '@/lib/groups'
@@ -10,6 +10,11 @@ import type { TopicPick, TaxonomyData } from '@/lib/topics'
 import TopicPicker from '@/components/record/TopicPicker'
 import BarcodeScanner from '@/components/record/BarcodeScanner'
 import BookCover from '@/components/BookCover'
+import BottomTabBar from '@/components/BottomTabBar'
+import { setLeaveGuard, confirmLeave } from '@/lib/leaveGuard'
+import { rotateImage } from '@/lib/photoRotate'
+import { todayKST, childAgesAt } from '@/lib/age'
+import { formatYmd } from '@/lib/date'
 
 interface BookItem {
   title: string
@@ -30,11 +35,13 @@ const GROUP_LABEL_TO_VALUE: Record<string, string> = Object.fromEntries(
   RECOMMEND_GROUPS.map((g) => [g.label, g.value])
 )
 
+const PHOTO_MAX = 3
+type PhotoItem = { key: string; url: string; file?: File; existing?: boolean; rotation: number }
+const newPhoto = (file: File): PhotoItem => ({ key: crypto.randomUUID(), url: URL.createObjectURL(file), file, rotation: 0 })
+
 function RecommendCreateInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  // 첫 기록 모드(11.4): 온보딩 직후 또는 기록 0건 상태에서 진입. 배너 + 완료 후 홈 이동.
-  const isFirst = searchParams.get('first') === '1'
   // 편집 모드(?edit=<postId>): 내 기록 수정. 책은 고정, 시기·반응·글밥량·주제·일기만 편집.
   const editId = searchParams.get('edit')
   const isEdit = Boolean(editId)
@@ -58,9 +65,18 @@ function RecommendCreateInner() {
   const [taxonomy, setTaxonomy] = useState<TaxonomyData | null>(null)
   const [isBoardBook, setIsBoardBook] = useState(false) // 보드북 여부(책 속성)
   const [memo, setMemo] = useState('')
-  // 사진: 실제 File을 들고 있다가 제출 시 Storage 업로드. preview는 blob URL(표시 전용).
-  const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([])
+  // 책육아 일기 날짜 — 기본 오늘(KST), 바꿀 수 있음. 마이 캘린더가 이 날짜 기준 (2026.11.17)
+  const [diaryDate, setDiaryDate] = useState(() => todayKST())
+  const [kids, setKids] = useState<{ birth_date: string }[]>([]) // 내 아이들 — 일기 날짜 기준 나이 표시용(본인 화면만)
+  // 참고사진 (2026.11.06 — 새 기록·수정 모두에서 추가·촬영·회전·교체·삭제).
+  // 새 사진은 File + blob 미리보기, 이미 올린 사진은 public URL. 회전은 화면에선 CSS로, 저장할 때 실제로 돌려 다시 올린다.
+  const [photos, setPhotos] = useState<PhotoItem[]>([])
+  const [replaceIndex, setReplaceIndex] = useState<number | null>(null)
+  const cameraInputRef = useRef<HTMLInputElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const replaceInputRef = useRef<HTMLInputElement>(null)
   const [submitError, setSubmitError] = useState('')
+  const [editLoaded, setEditLoaded] = useState(false) // 수정 모드: 기존 기록 프리필 완료
   const [submitSuccess, setSubmitSuccess] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -139,6 +155,10 @@ function RecommendCreateInner() {
   // 세션 없는 브라우저에서 URL로 직접 진입하면(예: 링크 공유) 폼이 그대로 떠서
   // 저장 시점에야 '로그인이 필요합니다'만 뜨고 로그인 수단이 없었다 → 홈(로그인 화면)으로 보낸다.
   const [authChecked, setAuthChecked] = useState(false)
+  const [myUserId, setMyUserId] = useState<string | null>(null)
+  // 첫 기록 안내 레이어 (2026.11.05 운영자): 기록 0건인 사람이 들어올 때마다(경로 무관) 띄우고, 닫을 수 있다.
+  // 예전 '첫 기록 모드'(?first=1) 화면은 없앰 — 기록하기 화면은 하나, 안내는 기록 수로만 판단.
+  const [showFirstGuide, setShowFirstGuide] = useState(false)
   useEffect(() => {
     async function checkAuth() {
       const supabase = createClient()
@@ -146,8 +166,24 @@ function RecommendCreateInner() {
         data: { user },
       } = await supabase.auth.getUser()
       if (!user) {
-        router.replace('/') // 홈은 비로그인 시 카카오 로그인 화면을 노출
+        // 홈 피드 + 로그인 시트('기록을 남기려면…'), 로그인하면 이 화면으로 돌아온다 (2026.11.04)
+        router.replace(`/?login=record&next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
         return
+      }
+      setMyUserId(user.id)
+      supabase
+        .from('children')
+        .select('birth_date')
+        .eq('user_id', user.id)
+        .order('birth_date')
+        .then(({ data }) => setKids((data as { birth_date: string }[] | null) ?? []))
+      if (!editId) {
+        const { count } = await supabase
+          .from('posts')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', user.id)
+          .is('hidden_at', null)
+        setShowFirstGuide((count ?? 0) === 0)
       }
       setAuthChecked(true)
     }
@@ -178,10 +214,11 @@ function RecommendCreateInner() {
       const { data } = await supabase
         .from('posts')
         .select(
-          `id, user_id, child_reaction, text_density, content,
+          `id, user_id, child_reaction, text_density, content, diary_date,
            book:books ( title, author, publisher, published_date, cover_image_url, source_url, book_key, is_out_of_print, is_board_book ),
            post_groups ( group_name ),
-           post_tags ( operator_tags ( slug, is_active ) )`
+           post_tags ( operator_tags ( slug, is_active ) ),
+           post_images ( image_url, sort_order )`
         )
         .eq('id', editId)
         .is('hidden_at', null)
@@ -192,6 +229,7 @@ function RecommendCreateInner() {
         child_reaction: number | null
         text_density: number | null
         content: string | null
+        diary_date: string | null
         book: {
           title: string | null
           author: string | null
@@ -205,6 +243,7 @@ function RecommendCreateInner() {
         } | null
         post_groups: { group_name: string }[] | null
         post_tags: { operator_tags: { slug: string | null; is_active: boolean } | null }[] | null
+        post_images: { image_url: string; sort_order: number | null }[] | null
       } | null
 
       if (!row || row.user_id !== user.id) {
@@ -244,10 +283,57 @@ function RecommendCreateInner() {
           .map((slug) => ({ slug, source: 'existing' as const }))
       )
       setMemo(row.content ?? '')
+      if (row.diary_date) setDiaryDate(row.diary_date)
+      setPhotos(
+        [...(row.post_images ?? [])]
+          .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+          .map((p) => ({ key: p.image_url, url: p.image_url, existing: true, rotation: 0 }))
+      )
+      setEditLoaded(true) // 이 시점 상태가 '수정 전' 기준(이탈 확인용)
     }
     loadPost()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId])
+
+  // 작성 중 이탈 확인 (lib/leaveGuard) — 입력한 게 있을 때만 묻는다.
+  // 새 기록: 책·반응·글밥량·주제·보드북·일기·사진 중 하나라도 있으면(시기는 자동 체크라 제외).
+  // 수정: 불러온 직후 상태와 달라졌으면.
+  const formSnapshot = JSON.stringify({
+    b: selectedBook ? selectedBook.isbn13 || selectedBook.title : null,
+    g: [...selectedGroups].sort(),
+    r: selectedReaction,
+    a: selectedAmount,
+    t: topicPicks,
+    bb: isBoardBook,
+    m: memo,
+    dd: diaryDate,
+    p: photos.map((p) => `${p.key}:${p.rotation}`),
+  })
+  const [editBaseline, setEditBaseline] = useState<string | null>(null)
+  if (editLoaded && editBaseline === null) setEditBaseline(formSnapshot) // 불러온 직후 1회(렌더 중 갱신 패턴)
+  const isDirty = isEdit
+    ? editBaseline !== null && formSnapshot !== editBaseline
+    : Boolean(selectedBook) ||
+      selectedReaction !== null ||
+      selectedAmount !== null ||
+      topicPicks.length > 0 ||
+      isBoardBook ||
+      memo.trim() !== '' ||
+      diaryDate !== todayKST() ||
+      photos.length > 0
+  useEffect(() => {
+    if (!isDirty) return
+    setLeaveGuard(isEdit ? '수정한 내용이 저장되지 않아요. 나갈까요?' : '작성 중인 기록이 사라져요. 나갈까요?')
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => {
+      setLeaveGuard(null)
+      window.removeEventListener('beforeunload', onBeforeUnload)
+    }
+  }, [isDirty, isEdit])
 
   const toggleGroup = (groupValue: string) => {
     setSelectedGroups((current) =>
@@ -257,24 +343,108 @@ function RecommendCreateInner() {
     )
   }
 
+  // 촬영·파일 선택으로 추가 (교체 중이면 그 자리 사진을 바꾼다)
   const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || [])
-    const added = files.map((file) => ({ file, preview: URL.createObjectURL(file) }))
-    setPhotos((current) => [...current, ...added].slice(0, 3))
     event.target.value = '' // 같은 파일 다시 선택 가능하도록 초기화
+    if (files.length === 0) return
+    if (replaceIndex !== null) {
+      const idx = replaceIndex
+      setReplaceIndex(null)
+      setPhotos((current) => {
+        const old = current[idx]
+        if (old?.file) URL.revokeObjectURL(old.url)
+        return current.map((p, i) => (i === idx ? newPhoto(files[0]) : p))
+      })
+      return
+    }
+    setPhotos((current) => [...current, ...files.map(newPhoto)].slice(0, PHOTO_MAX))
   }
 
   const removePhoto = (index: number) => {
     setPhotos((current) => {
       const target = current[index]
-      if (target) URL.revokeObjectURL(target.preview)
+      if (target?.file) URL.revokeObjectURL(target.url)
       return current.filter((_, i) => i !== index)
     })
   }
 
+  const rotatePhoto = (index: number) =>
+    setPhotos((current) => current.map((p, i) => (i === index ? { ...p, rotation: (p.rotation + 90) % 360 } : p)))
+
+  // 저장 직전: 새 사진·돌린 사진을 Storage(내 폴더)에 올리고, 바뀌지 않은 기존 사진은 URL 그대로 → 최종 URL 목록
+  const uploadPhotos = async (userId: string): Promise<string[]> => {
+    const supabase = createClient()
+    return Promise.all(
+      photos.map(async (p) => {
+        if (p.existing && p.rotation === 0) return p.url
+        const blob: Blob = p.rotation !== 0 ? await rotateImage(p.file ?? p.url, p.rotation) : p.file!
+        const ext = p.rotation !== 0 ? 'jpg' : p.file?.name.split('.').pop()?.toLowerCase() || 'jpg'
+        const path = `${userId}/${crypto.randomUUID()}.${ext}`
+        const { error: upErr } = await supabase.storage
+          .from('post-images')
+          .upload(path, blob, { contentType: blob.type || undefined })
+        if (upErr) throw new Error('사진 업로드에 실패했습니다.')
+        return supabase.storage.from('post-images').getPublicUrl(path).data.publicUrl
+      })
+    )
+  }
+
+  // 이미 기록한 책인지 — 책을 고르는 즉시 확인해 안내 (한 사람당 책 1기록, 저장 API도 409로 막음. 2026.11.04 운영자)
+  // 책 식별자는 저장 API와 같은 규칙(ISBN13 → 링크 → 제목). 수정 중인 기록 자신은 제외.
+  const selectedKey = selectedBook ? selectedBook.isbn13 || selectedBook.link || selectedBook.title : null
+  const [duplicate, setDuplicate] = useState<{ key: string; postId: string } | null>(null)
+  useEffect(() => {
+    if (!selectedKey || !myUserId) return
+    let alive = true
+    let q = createClient()
+      .from('posts')
+      .select('id, books!inner(book_key)')
+      .eq('user_id', myUserId)
+      .eq('books.book_key', selectedKey)
+      .is('hidden_at', null)
+      .limit(1)
+    if (editId) q = q.neq('id', editId)
+    q.then(({ data }) => {
+      if (!alive) return
+      const id = (data as { id: string }[] | null)?.[0]?.id
+      setDuplicate(id ? { key: selectedKey, postId: id } : null)
+    })
+    return () => {
+      alive = false
+    }
+  }, [selectedKey, myUserId, editId])
+  const duplicatePostId = duplicate && duplicate.key === selectedKey ? duplicate.postId : null
+
+  // 이 책에 '나도 추천해요'로 고른 시기가 있으면 시기 칩에 그대로 체크 (2026.11.06 운영자 — 안내 문구 없이 체크만).
+  // 내가 이미 한 판단이라 프리셋 금지(10.3, 남의 판단 앵커링 방지)와 무관. 이미 고른 시기가 있으면 건드리지 않음. 새 기록에서만.
+  useEffect(() => {
+    if (!selectedKey || !myUserId || editId) return
+    let alive = true
+    createClient()
+      .from('likes')
+      .select('group_names, books!inner(book_key)')
+      .eq('user_id', myUserId)
+      .eq('books.book_key', selectedKey)
+      .limit(1)
+      .then(({ data }) => {
+        const labels = (data as { group_names: string[] | null }[] | null)?.[0]?.group_names ?? []
+        const values = labels.map((l) => GROUP_LABEL_TO_VALUE[l]).filter(Boolean)
+        if (alive && values.length) setSelectedGroups((current) => (current.length ? current : values))
+      })
+    return () => {
+      alive = false
+    }
+  }, [selectedKey, myUserId, editId])
+
   const handleSubmit = async () => {
     if (!selectedBook) {
       setSubmitError('책을 먼저 선택해주세요.')
+      return
+    }
+
+    if (duplicatePostId) {
+      setSubmitError('이미 기록한 책이에요. 기존 기록을 수정해 주세요.')
       return
     }
 
@@ -311,6 +481,8 @@ function RecommendCreateInner() {
       // 편집 모드: 속성(시기·반응·글밥량·주제·일기) + 선택한 책을 PATCH.
       // 책을 바꾸면 백엔드가 book을 찾거나 새로 만들어 posts.book_id를 갱신한다. 사진은 그대로.
       if (isEdit && editId) {
+        // 참고사진 최종 목록(새·돌린 사진은 먼저 업로드)
+        const editPhotoUrls = myUserId ? await uploadPhotos(myUserId) : undefined
         const res = await fetch(`/api/posts/${editId}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -329,6 +501,8 @@ function RecommendCreateInner() {
             tags: topicPicks.map((p) => ({ slug: p.slug, source: p.source })),
             is_board_book: isBoardBook,
             memo,
+            diary_date: diaryDate,
+            photo_urls: editPhotoUrls,
           }),
         })
         const data = await res.json()
@@ -349,22 +523,8 @@ function RecommendCreateInner() {
         return
       }
 
-      // 사진을 Storage에 업로드해 public URL 확보 (경로: {user_id}/{uuid}.{ext})
-      let uploadedUrls: string[] = []
-      if (photos.length > 0) {
-        const results = await Promise.all(
-          photos.map(async ({ file }) => {
-            const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
-            const path = `${user.id}/${crypto.randomUUID()}.${ext}`
-            const { error: upErr } = await supabase.storage
-              .from('post-images')
-              .upload(path, file, { contentType: file.type || undefined })
-            if (upErr) throw new Error('사진 업로드에 실패했습니다.')
-            return supabase.storage.from('post-images').getPublicUrl(path).data.publicUrl
-          })
-        )
-        uploadedUrls = results
-      }
+      // 사진을 Storage에 업로드해 public URL 확보 (경로: {user_id}/{uuid}.{ext}, 돌린 사진은 실제로 돌려서)
+      const uploadedUrls = photos.length > 0 ? await uploadPhotos(user.id) : []
 
       const payload = {
         user_id: user.id,
@@ -382,6 +542,7 @@ function RecommendCreateInner() {
         tags: topicPicks.map((p) => ({ slug: p.slug, source: p.source })),
         is_board_book: isBoardBook,
         memo,
+        diary_date: diaryDate,
         photo_urls: uploadedUrls,
       }
 
@@ -400,11 +561,7 @@ function RecommendCreateInner() {
       }
 
       setSubmitSuccess('기록을 남겼어요.')
-      // 첫 기록이면 홈(피드)으로 입장, 이후 기록은 상세 페이지로
-      if (isFirst) {
-        router.push('/')
-        return
-      }
+      // 첫 기록이든 아니든 방금 쓴 기록 상세로 (2026.11.05)
       if (data.postId) {
         router.push(`/posts/${data.postId}`)
         return
@@ -422,31 +579,53 @@ function RecommendCreateInner() {
     return <main className="min-h-screen bg-bg" />
   }
 
-  return (
-    <main className="min-h-screen bg-bg text-text">
-      <div className="mx-auto max-w-md px-4 pb-10 pt-5">
-        <header className="mb-4 flex items-center justify-between">
-          {/* 첫 기록도 의무가 아니므로(11.4) 홈으로 돌아갈 수 있다 */}
-          <a href="/" className="text-sm text-main">
-            ← 홈으로
-          </a>
-          <h1 className="text-lg font-semibold">
-            {isEdit ? '기록 수정' : isFirst ? '첫 책 기록하기' : '책 기록하기'}
-          </h1>
-          <div className="w-12" />
-        </header>
 
-        {/* 첫 기록 웰컴 배너 (11.4) */}
-        {isFirst && (
-          <section className="mb-4 rounded-2xl bg-main/10 p-4">
-            <p className="text-sm font-semibold text-main">
-              🌿 책육아정원은 기록으로 시작해요
-            </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-text/70">
-              아이와 함께 읽었던 책 한 권을 먼저 기록해주세요.
-              이런 기록들이 모여 우리 아이 시기에 맞는 그림책 추천이 됩니다.
-            </p>
-          </section>
+  return (
+    <main className="flex min-h-screen flex-col bg-bg text-text">
+      {/* 다른 화면과 같은 상단 고정 헤더 — 아이폰 앱에서 시계와 겹치지 않게 pt-safe-3 (2026.11.13) */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/5 bg-bg/90 px-4 pb-3 pt-safe-3 backdrop-blur">
+        {/* 새 기록: 왼쪽 버튼 없음(홈은 하단 탭 바). 수정: 들어온 화면으로 돌아가기 —
+            iOS 앱은 뒤로 가기 제스처가 없어 버튼이 필요. 바로 열린 경우(기록 없음)엔 그 기록 상세로. */}
+        {isEdit ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (!confirmLeave()) return
+              if (window.history.length > 1) router.back()
+              else router.push(`/posts/${editId}`)
+            }}
+            className="w-16 py-1 text-left text-sm text-main"
+          >
+            ‹ 뒤로
+          </button>
+        ) : (
+          <div className="w-16" />
+        )}
+        <h1 className="text-base font-semibold">
+          {isEdit ? '기록 수정' : '책 기록하기'}
+        </h1>
+        <div className="w-16" />
+      </header>
+      <div className="mx-auto w-full max-w-md flex-1 px-4 pb-10 pt-4">
+
+        {/* 첫 기록 안내 레이어 — 기록 0건일 때만, 닫으면 아래 기록하기 화면 그대로 */}
+        {showFirstGuide && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-6" role="dialog" aria-modal="true" aria-label="첫 기록 안내">
+            <div className="w-full max-w-sm rounded-3xl bg-surface p-6 text-center shadow-lg">
+              <p className="text-base font-semibold text-main">🌿 책육아정원은 기록으로 시작해요</p>
+              <p className="mt-3 break-keep text-sm leading-relaxed text-text/70">
+                아이와 함께 읽었던 책 한 권을 먼저 기록해주세요.
+                이런 기록들이 모여 우리 아이 시기에 맞는 그림책 추천이 됩니다.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowFirstGuide(false)}
+                className="mt-5 w-full rounded-2xl bg-main py-3 text-sm font-semibold text-white"
+              >
+                닫기
+              </button>
+            </div>
+          </div>
         )}
 
         {(!isEdit || changingBook) && (
@@ -454,6 +633,8 @@ function RecommendCreateInner() {
           <div className="mb-2 flex items-center justify-between">
             <label htmlFor="book-search" className="block text-sm font-medium">
               {changingBook ? '다른 책으로 바꾸기' : '책 제목으로 검색'}
+              {/* 단행본 지향 안내 (2026.11.04 운영자) — 검색 자체는 모든 책이 나오므로 '기록해요'로 안내 */}
+              <span className="ml-1 text-xs font-normal text-text/45">(전집 말고 단행본 그림책을 기록해요)</span>
             </label>
             {/* 변경 취소 → 원래 고른 책으로 복원 */}
             {changingBook && initialBook && (
@@ -568,6 +749,24 @@ function RecommendCreateInner() {
                   책 변경
                 </button>
               )}
+              {/* 새 기록: 잘못 고른 책을 지우고 다시 검색 (2026.11.03) */}
+              {!isEdit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedBook(null)
+                    setQuery('')
+                    setBooks([])
+                    document.getElementById('book-search')?.focus()
+                  }}
+                  aria-label="선택한 책 지우기"
+                  className="-mr-1 flex h-7 w-7 items-center justify-center rounded-full text-text/40 hover:bg-surface-muted"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                    <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                  </svg>
+                </button>
+              )}
             </div>
             <div className="mt-2 flex gap-3">
               <BookCover
@@ -584,6 +783,20 @@ function RecommendCreateInner() {
                 </p>
               </div>
             </div>
+            {duplicatePostId && (
+              <div className="mt-3 rounded-xl bg-point/10 px-3 py-2.5 text-xs text-text/80">
+                <p className="font-medium">이미 기록한 책이에요.</p>
+                <p className="mt-0.5 text-text/60">다시 읽은 이야기는 기존 기록을 수정해서 더해 주세요.</p>
+                <div className="mt-2 flex gap-3">
+                  <a href={`/recommend/create?edit=${duplicatePostId}`} className="font-medium text-main underline underline-offset-2">
+                    기존 기록 수정하기
+                  </a>
+                  <a href={`/posts/${duplicatePostId}`} className="text-text/50 underline underline-offset-2">
+                    기록 보기
+                  </a>
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -724,11 +937,34 @@ function RecommendCreateInner() {
             onChange={setTopicPicks}
             bookTitle={selectedBook?.title ?? ''}
             bookDescription={selectedBook?.description ?? ''}
+            bookNames={selectedBook ? [selectedBook.publisher, ...selectedBook.author.split(',')] : []}
             bookKey={selectedBook ? selectedBook.isbn13 || selectedBook.link || selectedBook.title : null}
           />
 
           <div>
-            <p className="mb-2 text-sm font-medium">책육아 일기</p>
+            {/* 제목 줄 오른쪽 = 일기 날짜(기본 오늘, 눌러서 휴대폰 날짜 선택기). 아래 작은 글씨 = 그날 아이 나이(본인만 보는 화면) */}
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <p className="text-sm font-medium">책육아 일기</p>
+              <div className="flex flex-col items-end">
+                <label className="relative flex items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-xs text-text/70">
+                  📅 {formatYmd(diaryDate)}
+                  {diaryDate === todayKST() && <span className="text-text/40">(오늘)</span>}
+                  <span className="text-text/40">›</span>
+                  <input
+                    type="date"
+                    value={diaryDate}
+                    max={todayKST()}
+                    min="2000-01-01"
+                    onChange={(e) => e.target.value && setDiaryDate(e.target.value)}
+                    aria-label="일기 날짜"
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  />
+                </label>
+                {kids.length > 0 && childAgesAt(kids, diaryDate) && (
+                  <span className="mt-1 text-[11px] text-text/45">{childAgesAt(kids, diaryDate)}</span>
+                )}
+              </div>
+            </div>
             <textarea
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
@@ -737,42 +973,81 @@ function RecommendCreateInner() {
               className="w-full rounded-2xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-main"
             />
 
-            {!isEdit && (
+            {/* 참고사진 — 새 기록·수정 모두 (2026.11.06): 촬영/파일 선택으로 추가, 사진마다 회전·교체·삭제 */}
             <div className="mt-3">
-              <label className="mb-2 block text-sm font-medium">참고사진 (선택 · 최대 3장)</label>
+              <label className="mb-2 block text-sm font-medium">참고사진 (선택 · 최대 {PHOTO_MAX}장)</label>
               <p className="mb-2 text-xs text-text/50">
                 기록에 꼭 필요하진 않아요. 책의 한 장면 등 참고할 사진이 있으면 올려주세요.
               </p>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handlePhotoUpload}
-                className="block w-full text-sm text-gray-500 file:mr-3 file:rounded-xl file:border-0 file:bg-main file:px-3 file:py-2 file:text-sm file:text-white"
-              />
+              {/* 숨긴 입력: 촬영(카메라 바로 열기) / 파일 선택(여러 장) / 교체(한 장) */}
+              <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handlePhotoUpload} className="hidden" />
+              <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="hidden" />
+              <input ref={replaceInputRef} type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+              {photos.length < PHOTO_MAX && (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReplaceIndex(null)
+                      cameraInputRef.current?.click()
+                    }}
+                    className="flex-1 rounded-xl bg-main px-3 py-2 text-sm text-white"
+                  >
+                    📷 촬영
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReplaceIndex(null)
+                      fileInputRef.current?.click()
+                    }}
+                    className="flex-1 rounded-xl border border-main/40 px-3 py-2 text-sm text-main"
+                  >
+                    🖼 사진 선택
+                  </button>
+                </div>
+              )}
               {photos.length > 0 && (
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   {photos.map((photo, index) => (
-                    <div key={photo.preview} className="relative">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={photo.preview}
-                        alt={`업로드 이미지 ${index + 1}`}
-                        className="h-24 w-full rounded-xl object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removePhoto(index)}
-                        className="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 text-xs text-white"
-                      >
-                        ×
-                      </button>
+                    <div key={photo.key}>
+                      <div className="relative h-24 w-full overflow-hidden rounded-xl bg-surface-muted">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo.url}
+                          alt={`참고사진 ${index + 1}`}
+                          style={{ transform: `rotate(${photo.rotation}deg)` }}
+                          className="h-full w-full object-contain transition-transform"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removePhoto(index)}
+                          aria-label="사진 삭제"
+                          className="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 text-xs text-white"
+                        >
+                          ×
+                        </button>
+                      </div>
+                      <div className="mt-1 flex justify-center gap-3 text-[11px] text-text/60">
+                        <button type="button" onClick={() => rotatePhoto(index)} className="underline-offset-2 hover:underline">
+                          ↻ 회전
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReplaceIndex(index)
+                            replaceInputRef.current?.click()
+                          }}
+                          className="underline-offset-2 hover:underline"
+                        >
+                          교체
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
             </div>
-            )}
           </div>
         </section>
 
@@ -797,21 +1072,27 @@ function RecommendCreateInner() {
                 : '수정 완료'
               : isSubmitting
                 ? '기록 중...'
-                : isFirst
-                  ? '첫 기록 남기고 시작하기'
-                  : '기록 남기기'}
+                : '기록 남기기'}
           </button>
         </section>
       </div>
+      <BottomTabBar />
     </main>
   )
+}
+
+// 수정(?edit=)↔새 기록 사이를 오가면 폼을 새로 만든다 — 수정 화면에서 하단 '기록하기' 탭을 누르면
+// 같은 화면이 재사용돼, 옛 기록 내용이 남은 '새 기록' 폼으로 저장(중복 기록)되는 것을 막는다.
+function RecommendCreateKeyed() {
+  const editId = useSearchParams().get('edit')
+  return <RecommendCreateInner key={editId ?? 'new'} />
 }
 
 // useSearchParams는 Suspense 경계가 필요하다 (Next.js CSR bailout)
 export default function RecommendCreatePage() {
   return (
     <Suspense fallback={null}>
-      <RecommendCreateInner />
+      <RecommendCreateKeyed />
     </Suspense>
   )
 }

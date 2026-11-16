@@ -9,6 +9,7 @@ Claude Code가 매 작업 시작 시 이 파일을 먼저 읽고 프로젝트 �
 각 단계 완료 후 다음 단계로 자동 진행하지 말고, 완료 보고 후 대기할 것.
 성능·피드·DB 관련 작업 전에는 `node scripts/check-scale.mjs`(읽기 전용)로 서비스 규모를 점검하고, 🟡/🔴가 있으면 작업 전에 먼저 알릴 것. (기준·전환 방법: Deferred TODO [성능 단계 2])
 피드에 영향을 주는 새 쓰기 API(기록·추천·태그 등)를 만들면 반드시 revalidateFeed()(src/lib/cacheTags.ts)를 호출할 것 — 빠뜨리면 홈이 최대 60초 늦게 반영된다.
+워크트리 작업(2026.11.17~): 작업 시작 전 docs/WORKTREE_RULES.md를 읽고 따를 것 — 자기 담당 파일만 수정, 워크트리에서 CLAUDE.md 수정 금지(docs/worklog/<역할>.md에 기록), 합치기 전 node scripts/check-overlap.mjs.
 
 
 1. 서비스 개요
@@ -72,7 +73,8 @@ OAuth 2.0 (Supabase Auth 연동)
   ※ 내 기록 수정/삭제(2026.08.20): 작성자 본인은 자기 기록을 수정·삭제 가능.
     수정 = 기록 폼 편집 모드(/recommend/create?edit=<id>) — 시기·반응·글밥량·주제·일기 프리필/편집,
       제출 시 PATCH /api/posts/[id](작성자 전용). RLS는 기존 posts_update_own·post_groups/tags_write_own(ALL)로 충족.
-      사진 편집은 v1 제외(편집 모드에선 사진 섹션 숨김).
+      참고사진(2026.11.06): 새 기록·수정 모두 촬영/사진 선택으로 추가(최대 3), 사진마다 회전·교체·삭제. 회전은 저장 때 실제로 돌려 재업로드(lib/photoRotate.ts).
+      수정 저장은 최종 URL 목록(photo_urls)으로 post_images 교체 + 빠진 파일은 Storage에서 삭제(PATCH /api/posts/[id]).
       ※ 책 교체(2026.09.15): 선택한 책도 수정 가능(기존 '책 고정' 폐지). '선택한 책' 카드의 '책 변경' 버튼→검색창 재노출,
         '취소'로 원본 복원(initialBook). PATCH가 book_key(ISBN13 우선)로 책을 찾거나 새로 만들어 posts.book_id 갱신 →
         기존 DB에 있는 책이면 그 책의 /book/[isbn]에 기록 카드가 누적 반영된다. 바뀐 책이 북마크에 있으면 자동 해제,
@@ -90,6 +92,47 @@ OAuth 2.0 (Supabase Auth 연동)
 
 5. 화면 구조 (네비게이션)
 하단 탭 바 3개 + 상단 검색 아이콘으로 구성.
+
+5.1 로그인 설계 — 둘러보기 먼저, 로그인은 행동할 때 (2026.11.04 운영자 확정)
+  ■ 이유: 애플 5.1.1(v)(계정 기능이 아닌 건 로그인 없이) + 첫 화면 로그인 벽의 거부감 + 홈 SEO.
+  ■ 로그인 없이: 홈 피드·주제 필터·검색·책 페이지·기록 상세·이용가이드. 첫 화면 = 홈 피드(예전 '카카오로 시작하기' 화면 삭제).
+  ■ 로그인 필요(→ 로그인 바텀시트): 기록하기·마이(탭은 그 자리에서 시트, 주소 직접 진입은 홈 + /?login=record&next=…),
+    나도 추천해요·저장, '우리 아이 시기 먼저' 토글(아이 기준 보기). 신고·차단은 로그인한 사람에게만 보임.
+  ■ 시트: components/auth/LoginSheet.tsx — openLoginSheet(reason, next?), layout의 LoginSheetHost 하나. 행동별 제목,
+    수단별 버튼 + '둘러보기 계속하기'. 홈 헤더 [로그인] 버튼(LoginButton).
+  ■ 로그인 수단(2026.11 STEP I3): 카카오=모든 곳 / 구글=일반 브라우저·Android 앱(웹뷰·인앱 브라우저 숨김, lib/authProvider canUseGoogleLogin) /
+    Apple=iOS 앱에서 플러그인이 있을 때만(lib/nativeApple, signInWithIdToken → /auth/finish). 이메일 미수집 카카오와 구글·Apple은 계정이 합쳐지지 않으므로
+    '지난번에 ○○로 로그인했어요'(쿠키 last_login, 로그인 성공 시 서버가 남김)로 쪼개짐을 줄인다. Apple은 웹 미제공 → 출시 후 가입자 수 보고 결정.
+  ■ 로그인 ≠ 가입: 시트에는 약관 문구 없음. 약관·개인정보 동의 문구는 가입 화면(/onboarding, 신규만 지남)의 '시작하기' 아래
+    + 효용 문구('내 기록이 모여 다른 양육자에게 진짜 그림책 추천이 돼요'). 애플 1.2(글 올리기 전 약관 동의)도 여기서.
+  ■ 원래 화면 복귀: /api/auth/kakao?next= → /auth/callback?next= → 기존 회원은 next로, 신규는 /onboarding?next= → next.
+    next는 lib/loginNext.ts safeNext(우리 사이트 경로만, /api·/auth·// 차단). ⚠️ 실서비스는 Supabase Redirect URLs에
+    https://bookgardening.co.kr/** (끝 /**)가 있어야 next 쿼리가 유지됨.
+  ■ 안내 팝업(OnboardingModal): ①게스트 첫 방문 — 홈에서만(검색 유입 책 페이지 전면 팝업은 구글 모바일 감점), 기기 기록(localStorage) 기준,
+    버튼 → 로그인 시트(next=첫 기록) ②가입 직후 — 홈이면 users.onboarded_at으로, 다른 화면이면 ?welcome=1(WelcomeFromUrl, layout).
+    기록하러 가던 길(next=/recommend/create…)엔 다시 안 띄움. 가입 화면은 끝나면 페이지를 새로 불러 이동(window.location).
+  ■ 개발 확인용: /onboarding?preview=1&next=… (개발 서버만, 저장 안 함), /?onboarding=preview.
+  ■ 로그인 수단 원칙(2026.11.05 운영자): 카카오·구글 = 모든 브라우저·앱 / Apple = iOS 앱만.
+    구글은 앱 안 브라우저(스레드·인스타·카톡 등 웹뷰)의 로그인을 정책으로 막음(403 disallowed_useragent) → 버튼은 보이고,
+    누르면 로그인 주소를 기본 브라우저로 넘김(lib/inAppBrowser.ts: 카톡 openExternal / 라인 openExternalBrowser / 안드로이드 intent:// /
+    아이폰 x-safari-https://, 안 열리면 '⋯ → 브라우저로 열기' 안내). 로그인은 기본 브라우저에서 끝나고 그쪽에서 이어서 이용.
+    우리 iOS 앱(BookgardeningApp)의 구글 = 시스템 로그인 창(WebAuth 플러그인, lib/nativeWebAuth → /auth/finish). 플러그인이 없는 옛 앱 빌드에서는 숨김.
+    ⚠️ Supabase Redirect URLs에 kr.co.bookgardening.app://auth 필요. 앱 플러그인은 AppViewController에서 등록(앱 시작점은 SceneDelegate — storyboard 아님).
+
+5.2 상단·하단 안전 여백 + 기록하기 이동 (2026.11.14)
+  ■ 아이폰 앱은 화면을 시계 영역까지 씀(viewport-fit=cover + 앱 contentInset never) → 상단 고정 헤더는 반드시 pt-safe-3(globals.css,
+    py-3 + env(safe-area-inset-top)), 하단 탭 바는 pb-safe. 새 화면의 상단 헤더도 같은 클래스를 쓸 것. 웹 변경이라 앱 심사 불필요.
+  ■ 기록하기(/recommend/create): 다른 화면과 같은 상단 고정 헤더 + 하단 탭 바. 새 기록은 왼쪽 버튼 없음(홈은 탭 바),
+    수정은 '‹ 뒤로'(들어온 화면으로, 기록 없으면 그 기록 상세). 수정↔새 기록 전환 시 폼 새로 생성(key) — 옛 내용으로 중복 저장 방지.
+  ■ 작성 중 이탈 확인(lib/leaveGuard.ts): 입력이 있으면 탭 바·'‹ 뒤로'·새로고침에서 확인창. 안드로이드/브라우저 뒤로 가기·iOS 밀기는 못 막음.
+  ■ iOS 앱 밀어 뒤로 가기: 앱 기본 설정(1.0.1, allowsBackForwardNavigationGestures)은 TestFlight에서 사이트 안 이동을 못 잡음 →
+    사이트가 처리(components/EdgeSwipeBack, 앱 UA에서만, 왼쪽 끝 24px에서 80px 이상 밀기, 작성 중이면 이탈 확인). 앱 심사 불필요.
+  ■ 좌우 밀기(lib/useSwipe — 영역 안에서만, 왼쪽 끝 24px 무시): 기록 상세 참고사진 크게 보기(PostPhotos), 마이 캘린더 달 넘기기,
+    책 정보 카드 → 같은 목록 이전/다음 책(BookSwipeNav + lib/bookNav: 홈 시기 섹션·더보기에서 누른 순서, ?nav=1일 때만).
+  ■ 책 페이지 기록: 최신순, 3개 + 펼쳐보기(ExpandableRecords, 우리집 책장과 같은 방식). 카드는 components/book/RecordCard 공용.
+  ■ 아이폰 유니버설 링크(2026.11.15): 사이트 모든 화면 링크를 앱으로(/auth·/api 제외). /.well-known/apple-app-site-association → api 라우트(next.config rewrite,
+    팀 ID=APPLE_TEAM_ID). 앱: App.entitlements applinks + SceneDelegate가 받은 주소를 웹뷰에 띄움(앱 1.0.1, 앱 ID에 Associated Domains 필요).
+    카톡·스레드 등 앱 안 브라우저에선 앱으로 안 넘어갈 수 있음. 사파리 스마트 앱 배너(layout itunes appId 6830438312, 열기=앱 첫 화면).
 
 탭
 아이콘
@@ -233,6 +276,8 @@ UI 레퍼런스: TripAdvisor 홈 피드 구조 참고
   + 다른 양육자 줄 + '찾는 주제가 없나요?'(topic_suggestions, 운영자 화면에서 집계). 매칭은 브라우저에서(lib/topicMatch.ts, 서버 호출 없음).
   주제 목록은 /api/topics(하루 캐시, 운영자 태그 변경 시 revalidateTopics). 개발용: DB 개편 전이면 CSV로 미리보기(로컬 전용).
   ※ 매칭 정확도는 '넘어가도 될 정도'(2026.10.30 운영자) — 운영자 화면에서 별칭을 고쳐가며 개선.
+  ※ 2026.11.03 운영자: 태그 이름 자체를 '제목에서만' 매칭(예: '아빠 자판기'→아빠 — 엄마·아빠·친구는 소개 매칭어가 비어 있어 못 잡던 문제),
+    소개 속 출판사·저자 이름은 지우고 매칭(출판사 '노란돼지'→'돼지'→집·농장 동물 오류). lib/topicMatch.ts
 ■ 보드북은 태그가 아니라 books.is_board_book 체크박스(물성). 형태 태그 4개(보드북·조작북·병풍/팝업책·양장본)는 삭제(2026.10.22).
 ■ 운영자 화면(/admin/tags): 큰 분류 → 주제 → 세부, 태그마다 이름·칩 예시·검색 별칭·소개 매칭어·소개 제외어·정렬·숨김 수정,
   세부 추가, 고른 경로 통계(최근 30일), 사용자 제안(대기/추가함/보류). '추가함'은 표시만 — 태그는 직접 추가.
@@ -276,7 +321,9 @@ UI 레퍼런스: TripAdvisor 홈 피드 구조 참고
 운영자 태그(큰 분류 → 주제 → 세부)에서 선택. 직접 입력 없음 — 없는 주제는 '찾는 주제가 없나요?'로 제안 (8.2)
 책육아 일기
 자유 텍스트
-제한 없는 자유 메모란
+제한 없는 자유 메모란. ※ 일기 날짜(2026.11.17): 제목 줄 오른쪽 📅 칩(기본 오늘, 휴대폰 날짜 선택기, 미래 불가) = posts.diary_date.
+  마이 캘린더·통계·기록 상세·책 페이지 카드의 날짜는 이 값. 홈 '최근 3일' 정렬은 created_at 그대로.
+  아이 나이는 저장하지 않고 그 날짜로 계산해 '작성자 본인 화면'에만(기록하기·내 기록 상세·마이 캘린더, lib/age childAgesAt) — 남에게는 개인정보라 금지.
 참고사진 (선택)
 이미지 업로드
 최대 3장 (용량 제한). ※ 2026.08.20 '사진'→'참고사진(선택)'으로 표현 변경 — 책 추천 기록에 사진은 필수가 아니라 참고자료(육아일기보다 추천 커뮤니티 성격). 폼에 선택 안내 문구.
@@ -401,7 +448,7 @@ UI 레퍼런스: TripAdvisor 홈 피드 구조 참고
 저장 버튼 (책 단위)
 ~~댓글 창~~ — 오픈 전 제외(2026.10). 아래 12장 댓글 항목 참조
 10.2 같은 책 다수 기록 처리 (/book/[isbn] 구현 완료, 2026.08 기준 확정)
-동일 책에 여러 사용자가 기록을 작성한 경우, 책 정보 영역은 하나로 공유하고 그 아래에 기록 카드를 작성순으로 누적 표시.
+동일 책에 여러 사용자가 기록을 작성한 경우, 책 정보 영역은 하나로 공유하고 그 아래에 기록 카드를 최신순으로 누적 표시(2026.11.14 작성순→최신순).
 ■ 정보 배치 기준 (2026.08 확정)
   - 책 정보 영역 = 책의 객관 정보: 표지·제목·저자·출판·절판·책 상세 링크 + 글밥량 대표값(최빈) + 저장 버튼
   - 기록 카드 = 양육자의 평가 전용: 닉네임·시기 배지·우리 아이 반응·책육아 일기(3줄)
@@ -450,14 +497,16 @@ UI 레퍼런스: TripAdvisor 홈 피드 구조 참고
           또 "한 시기에 뾰족한가 / 여러 시기에 퍼졌는가"라는 분포의 모양이 한눈에 읽힌다.
           시기명이 전부 2글자라 6칸 라벨이 모바일 폭에 들어간다.
   - 색은 단색. 시기 배지 6색을 쓰지 말 것 — 색이 6개면 높이보다 색을 먼저 읽어 모양이 안 보인다.
-    내가 고른 칸만 진하게, 나머지는 흐리게.
-  - 비율이 아니라 절대값. 총 표 수를 함께 표기 (3표짜리와 300표짜리가 구분되어야 함).
-  - 5표 미만이면 막대를 그리지 말 것. "아직 N명이라 시기 분포를 보여주기엔 일러요" 텍스트로 대체.
-    (0명이면 "아직 추천 데이터가 없어요") 2표로 그린 막대는 정보가 아니라 오해다.
+    가장 많은 시기의 막대만 진하게(동점이면 모두), 나머지는 흐리게. 0인 시기도 자리 유지(6칸 구도).
+    바텀시트에선 내가 고른 시기를 라벨(글자)만 진하게.
+  - (2026.11.13 운영자 개정) 막대 위 숫자·총 인원 표기 없음 — 길이로만 비교.
+  - 추천한 사람(유저별 중복 제거, distribution.ts totalVoters)이 5명 미만이면 영역을 아예 그리지 않는다
+    (제목 포함, 안내 문구도 없음). 상수 MIN_VOTERS_FOR_DISTRIBUTION(components/book/PeriodDistribution.tsx).
+    2표로 그린 막대는 정보가 아니라 오해다. 바텀시트 완료 화면은 미만이면 '추천 완료!'만.
     ※ 분포 모수에는 기록자(post_groups)도 포함되므로, 기록이 있으면 최소 1명 이상이다.
-  - 요약 문장:
-      최빈 시기가 전체의 40% 이상 → "꽃잎 시기에 가장 많아요"
-      40% 미만 → "여러 시기에 걸쳐 추천돼요"
+  - 요약 문장(제목 바로 아래, 막대 위): 가장 많은 시기만.
+      1위 하나 → "씨앗(0~11M) 시기에 가장 많이 추천했어요" / 동점 → "씨앗·새싹 시기에 가장 많이 추천했어요"
+      (옛 40% 규칙·'여러 시기에 걸쳐 추천돼요'는 폐지)
     ※ 이 로직은 책 페이지 generateMetadata의 연령그룹 값과 동일하게 쓴다. 한 번 만들어 두 곳에서 사용.
 
 ■ 비용 인지
@@ -483,7 +532,7 @@ UI 레퍼런스: TripAdvisor 홈 피드 구조 참고
 11. 프로필 스펙
 11.1 기본 정보
 닉네임: 카카오 이름 기본값, 사용자가 직접 수정 가능
-로그인 수단: 카카오 로그인 (OAuth 2.0, Supabase Auth 연동)
+로그인 수단: 카카오·구글·Apple (Supabase Auth 연동, 5.1). 닉네임 기본값은 카카오만 — 구글·Apple 이름은 실명이라 가입 화면에서 직접 입력
 11.2 아이 정보
 아이 생년월일 다수 등록 가능
 십이지신 아이콘으로 시각적 구분
@@ -516,13 +565,19 @@ OO개월
 
 11.5 회원 탈퇴 (2026.11.03, A안 = 전부 삭제 — 스토어 심사 기준)
   - 진입: 마이페이지 하단 '회원 탈퇴' → /mypage/withdraw. 삭제 항목 안내 + '탈퇴' 입력해야 버튼 활성. 운영자 계정은 탈퇴 불가.
-  - 처리(/api/account/delete): ①사진 파일 삭제(Storage post-images/{user_id}/) ②카카오 연결 끊기(KAKAO_ADMIN_KEY, 회원번호)
+  - 처리(/api/account/delete): ①사진 파일 삭제(Storage post-images/{user_id}/) ②로그인 연결 끊기 — 카카오 가입자만 카카오(KAKAO_ADMIN_KEY, 회원번호. ⚠️ 구글 식별값도 숫자라 구분 필수),
+      Apple 가입자는 iOS 앱에서 Apple 확인을 다시 받아 토큰 취소(lib/appleRevoke, 토큰 저장 안 함. 환경변수 APPLE_TEAM_ID·APPLE_SIGNIN_KEY_ID·APPLE_SIGNIN_PRIVATE_KEY)
     ③DB 전부 삭제(rpc delete_my_account — 기록·아이·추천·저장·제안·계정·auth.users) ④로그아웃 → /?withdrawn=1 안내.
   - 앱 밖 삭제 요청: aylinative@gmail.com (개인정보처리방침에 명시 — 구글 요구사항).
   - 개인정보처리방침 /privacy, 이용약관 /terms (로그인 화면·마이페이지 하단 링크). 카카오 로그인 scope는 닉네임만(프로필 사진 제외).
 
 11.4 첫 기록 게이트 (2026.08 확정) → ⚠️ 2026.11.03 의무 폐지(권유로 전환, 운영자: 첫 방문에 너무 강제해 둘러볼 수 없음)
-  - 현재: 가입 → 닉네임·아이 → 홈 + 안내 팝업. 팝업 '첫 기록 남기러 가기' → /recommend/create?first=1(웰컴 배너 유지),
+  - 2026.11.04: 로그인 없이 둘러보기로 전환(5.1). 가입은 행동할 때 로그인 시트에서 시작 → 가입 화면 → 원래 화면 + 안내 팝업.
+  - ⚠️ 2026.11.05 운영자: '첫 기록 모드'(?first=1) 폐지 — 기록하기 화면은 /recommend/create 하나. 기록 0건(숨김 제외)인 로그인 사용자가
+    어떤 경로로 들어오든 '첫 기록 안내 레이어'(🌿 책육아정원은 기록으로 시작해요 + 닫기)를 들어올 때마다 띄움. 기록 있으면 안 띄움.
+    온보딩 배너의 '첫 기록 남기러 가기'도 같은 화면으로. 첫 기록 저장 후에도 일반과 같이 기록 상세로. (기존 회원이 첫 기록 화면으로 가던 문제 해결)
+    아래 '첫 기록 모드 UI'·'?first=1' 설명은 당시 기록.
+  - (11.03 기준) 가입 → 닉네임·아이 → 홈 + 안내 팝업. 팝업 '첫 기록 남기러 가기' → /recommend/create?first=1(웰컴 배너 유지),
     뒤로가기·'← 홈으로'·팝업 닫기 → 홈 피드를 자유롭게 둘러봄. 홈·검색·시기 더보기의 기록 0건 리다이렉트 삭제.
     첫 기록 완료 후엔 지금처럼 홈으로. 완료율은 /admin/users에서 확인. 아래는 당시 설계 기록.
 이 서비스의 핵심은 추천 기록이 쌓이는 것 — 모든 유저는 기록 1건을 쓰고 서비스를 시작한다.
@@ -603,6 +658,9 @@ SNS 공유
   검색 빈 상태의 구글폼 '알려주기'(수집→B안 근거). 완전 카탈로그(국중도 부가기호=77 대량수집)는 B안·후속.
   수동입력(ISBN 게이트) 백스톱도 후속. (Deferred TODO)
 
+■ 0건 재검색(2026.11.03): 제목 검색이 0건이면 권 번호·' - 부제'·괄호를 떼고 1회 재검색(서점 표기 '방귀 요정 뿡뿌 1 - 복수의 독방귀' ↔ 카카오 '방귀 요정 뿡뿌').
+  ※ 알라딘 Open API는 완전 종료 확인(errorCode 999), ISBN 보조 조회처로 못 씀.
+
 ■ 표지 폴백: 표지 없거나 로딩 실패 시 '제목 카드'(src/components/BookCover.tsx). 전 화면 공용.
 
 검색 UX: 기록 폼은 입력 300ms 디바운스 후 자동 검색 → 자동완성 드롭다운(표지+제목)으로 선택.
@@ -613,8 +671,12 @@ SNS 공유
   책 검색 API를 알라딘 등으로 바꾸거나 로그인 수단·호스팅·DB 업체를 바꾸면 두 페이지 문구도 반드시 함께 고칠 것(시행일·변경 고지 포함).
 환경변수: .env.local의 KAKAO_CLIENT_ID (배포 시 Vercel 등록 필수). 구 ALADIN_TTB_KEY는 코드 미사용이나 보관(삭제하지 않음).
 13.2 카카오 로그인 (Supabase Auth 연동)
-scope: profile_nickname profile_image만 명시 (account_email 제외)
+scope: profile_nickname만 (2026.11.03 프로필 사진 제외 — 카카오 콘솔 동의항목 '프로필 사진'도 '사용 안 함'). 로그인 흐름은 5.1
 PKCE 쿠키는 NextResponse.redirect()에 수동으로 배열 수집 후 적용
+⚠️ 세션 갱신은 src/middleware.ts가 매 요청 supabase.auth.getUser()로 처리(2026.11.06, @supabase/ssr 필수 구성) — 빼면 안 됨.
+  없을 때: 서버 화면이 만료 토큰을 갱신만 하고 쿠키에 못 써서 브라우저에 옛 토큰이 남음.
+⚠️ 브라우저 Supabase 클라이언트(lib/supabase.ts)는 '화면 안 잠금'(auth.lock = inTabLock) 사용(2026.11.06) — 기본 브라우저 전체 잠금(navigator.locks)으로 되돌리지 말 것.
+  원인 확정: 휴대폰 백그라운드에서 잠든 책육아정원 탭·앱이 로그인 잠금을 쥔 채 멈춰 기록하기의 getUser가 끝없이 대기 → 빈 화면(탭을 다 닫으니 해결).
 Supabase URL Configuration에 등록된 Redirect URLs:
 http://localhost:3000/auth/callback
 http://localhost:3000/**
@@ -623,7 +685,8 @@ Server Component의 setAll 쿠키 핸들러는 반드시 try/catch로 감쌀 것
 13.3 Supabase DB 스키마 & 저장 파이프라인 (2026.07 확정)
 ⚠️ 게시물은 단일 테이블이 아니라 정규화 구조다. (초기 코드가 존재하지 않는 'recommendations' 테이블에 저장하려다 실패 → 아래 구조로 수정 완료)
 주요 테이블/컬럼:
-  - users: id(uuid, auth.users와 동일), kakao_id(varchar NOT NULL), nickname, is_operator, created_at
+  - users: id(uuid, auth.users와 동일), kakao_id(카카오 가입자만, 그 외 NULL), auth_provider(kakao|google|apple, 외부 비공개), nickname, is_operator, created_at
+           ※ 행 생성은 lib/ensureUser.ts 한 곳에서 (kakao_id에 다른 서비스 식별값을 넣지 말 것)
   - children: id, user_id, label(기본 '아이'), birth_date, created_at
   - books: id, book_key(varchar NOT NULL UNIQUE, 보통 ISBN13·없으면 링크/제목 대체 / 구 aladin_item_id), title, author, publisher,
            published_date(date), cover_image_url, source_url(구 aladin_url), is_out_of_print, fetched_at,
@@ -692,6 +755,8 @@ users 행 생성: 카카오 콜백에서 kakao_id 포함해 insert. 누락 대�
   supabase/hide_kakao_id.sql              — users.kakao_id 외부 조회 차단(열 단위 권한) + my_kakao_id() 2026.11.03
                                              ⚠️ users에 새 열을 추가하면 이 파일의 grant select 목록에도 추가할 것
   supabase/add_delete_account.sql         — 회원 탈퇴 함수 delete_my_account()(security definer, 본인만·운영자 불가) 2026.11.03
+  supabase/add_login_providers.sql        — users.kakao_id 필수 해제 + auth_provider 2026.11 (구글·Apple 로그인, 코드 배포 전 실행)
+  supabase/add_diary_date.sql             — posts.diary_date(책육아 일기 날짜, 기본=기록한 날 KST, 기존 기록 채움) 2026.11.17 ⚠️코드 배포 전 실행
   supabase/seed_sample.sql / cleanup_sample.sql — 확인용 샘플 (⚠️ 배포 전 cleanup 실행 필수)
 
 
@@ -793,10 +858,12 @@ supabase/*.sql
   ✅ [가족 하위태그] 아빠·엄마·형제자매·할머니·할아버지 추가 (2026.08.26, add_family_subtags.sql).
   ✅ [글밥량] '글 없는 그림책'(text_density=0, 빈 바) 추가 + 폼 안내문구·양끝라벨 삭제. CHECK 0~5로 완화
       (add_wordless_density.sql), API 검증 == null. 상세 ② 상자에 '기록 수정' 버튼, ⋯메뉴는 공유/삭제만. (2026.08.26)
+  □ [기록 폼] 이미 기록한 책 중복 확인 (2026.11.04 운영자 — 로그인 설계 변경 끝난 뒤) — 예전엔 검색에서 고르면 '이미 기록한 책'이
+      안내됐는데 지금은 확인 없이 같은 책을 또 저장하는 사례가 있음. 회귀 원인 확인 + 저장 API에서도 막기(같은 user·book_id).
   □ [모더레이션] 운영자 무공지 삭제 투명화 — posts.hidden_by(작성자 self vs 운영자) 컬럼 추가,
       작성자 본인 마이페이지에 자기 숨겨진 기록을 '운영자가 숨김'으로 흐리게 표시. 커뮤니티 커지면. (2026.08.22)
   □ [홈 카드] 5줄 정보 밀도 다이어트 (2026.08.20)
-  □ [기록 폼] 참고사진 편집 — 수정 모드에서 기존 사진 삭제/추가(Storage 정리·재정렬). v2 (2026.08.20)
+  ✅ [기록 폼] 참고사진 편집 — 완료(2026.11.06): 수정에서도 추가·회전·교체·삭제, 빠진 파일 Storage 정리. 새 기록도 촬영/선택·회전.
   □ [주제 필수] 기록 시 운영자 태그 1개 필수 여부 — 데이터 위생상 가볍게 찬성했으나 미확정 (2026.08.20)
   □ [검색] 전체화면 오버레이(A, 우선순위 낮음) / [홈] 시기 섹션별 주제 서브 필터(6.2, 데이터 쌓이면)
   ✅ [운영자] 간이 태그 관리 UI — 완료(2026.09). /admin/tags(운영자 전용, getIsOperator 가드).
@@ -862,6 +929,8 @@ supabase/*.sql
       카메라는 HTTPS에서만(로컬 localhost 예외). ✅ 실기기 확인(2026.10.31): 안드로이드 크롬, 아이패드 사파리.
       인식률: 안내 네모 영역만 잘라 읽기(15% 여유, 3번에 1번은 전체) + 1920×1080·계속 초점 — 아이패드에서 아주 가까이 대야 읽히던 문제 해결.
   □ [앱 전환 검토] (2026.10.30 신설) — 지금은 사이트(모바일 웹+PWA) 유지가 결론. 푸시 알림이 꼭 필요해지면 그때 검토.
+      ※ 로그인 수단(애플·구글)을 추가할 때: 로그인 시트(components/auth/LoginSheet.tsx)의 '카카오로 계속하기' 한 버튼을
+        수단별 버튼으로 나눔 ✅(2026.11.05, 5.1). '로그인하고 계속하기' 공통 문구는 넣었다가 제거(운영자 — 버튼을 고르면 되므로). 개인정보처리방침 수집 항목 반영 ✅.
       방식: 지금 사이트를 Capacitor 등으로 감싸 앱으로(처음부터 다시 만들 필요 없음). 준비 순서: ①회원 탈퇴 ✅(2026.11.03, 11.5)(앱 내 계정 삭제 — 애플 필수,
       사이트에도 있으면 좋음) ②애플로 로그인(카카오 등 타사 로그인 앱은 대체 로그인 필요, 가이드라인 4.8) ③푸시 알림.
       ⚠️ 애플 4.2(최소 기능): 사이트를 감싸기만 하면 거절될 수 있음 → 푸시·바코드(앱 전용 기능)·공유 등 앱다운 기능을 갖출 것.
@@ -896,6 +965,8 @@ supabase/*.sql
   □ [온보딩] 사용법 상설 페이지 /guide — 모달과 같은 내용 다시보기용(모달 못 본 사람 대비) + 마이페이지 진입 링크.
       모달 작업지시서엔 없어 이번 제외. 취지+사용법 전체를 넉넉히(스크롤). (2026.08.31)
   □ [측정] 추천 3탭 참여율 / 가입→첫기록 완료율 (출시 후)
+  ✅ [측정] 방문 통계 — Vercel Web Analytics 켬(2026.11.04, layout <Analytics/>, 쿠키 없음, 게스트 포함). /privacy에 명시.
+      가입자 수·첫 기록 완료율은 운영자 /admin/users.
   □ [측정] DAU/MAU·가입자 수 — 가입자는 Supabase(Authentication→Users / count(*) users)로 지금도 가능.
       DAU/MAU는 접속 이벤트 집계 필요(last_sign_in_at은 세션 유지로 부적합). 권장: PostHog(계정단위 DAU/MAU·리텐션·퍼널,
       identify(user.id)) / 간단: Vercel Web Analytics(방문자) / 자체: daily_active(user_id,date) upsert. 출시 후. (2026.08.31)
@@ -1117,7 +1188,7 @@ G. 책 단위 통합 — 홈 피드 책 단위 묶기 + /book/[isbn] + 시기별
      (바텀시트에서만 선택 완료 전 숨김. 10.3 참조)
    - generateMetadata의 {시기}는 이 분포의 최빈 시기를 사용한다.
      최빈 시기가 40% 미만이어도 타이틀은 단일값이어야 하므로 최빈값을 그대로 쓴다.
-   - 표가 5개 미만이면 분포 막대 대신 텍스트로 대체하고, 타이틀의 시기는
+   - 추천한 사람이 5명 미만이면 분포 영역을 그리지 않고(10.3), 타이틀의 시기는
      작성자가 고른 시기 중 가장 어린 것을 사용한다.
    - 분포 컴포넌트는 바텀시트와 공유한다 (src/components/book/PeriodDistribution.tsx).
 

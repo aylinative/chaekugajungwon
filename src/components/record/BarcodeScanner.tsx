@@ -37,8 +37,12 @@ async function createDetector(): Promise<Detector> {
 
 function cameraErrorMessage(err: unknown): string {
   const name = (err as { name?: string })?.name
-  if (name === 'NotAllowedError' || name === 'SecurityError')
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    // iOS 앱은 브라우저가 아니므로 기기의 설정 앱으로 안내한다
+    if (/BookgardeningApp\/iOS/.test(navigator.userAgent))
+      return '카메라 권한이 꺼져 있어요. 설정 앱 > 책육아정원에서 카메라를 켠 뒤 다시 눌러 주세요.'
     return '카메라 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 카메라를 허용한 뒤 다시 눌러 주세요.'
+  }
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return '사용할 수 있는 카메라를 찾지 못했어요.'
   return '카메라를 켜지 못했어요. 책 제목으로 검색해 주세요.'
 }
@@ -145,7 +149,7 @@ export default function BarcodeScanner({ onDetected, onClose }: { onDetected: (i
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col bg-black">
-      <div className="flex items-center justify-between px-4 py-3 text-white">
+      <div className="flex items-center justify-between px-4 pb-3 pt-safe-3 text-white">
         <span className="text-sm font-medium">바코드로 책 찾기</span>
         <button type="button" onClick={onClose} aria-label="닫기" className="flex h-11 w-11 items-center justify-center text-2xl text-white/80">
           ×

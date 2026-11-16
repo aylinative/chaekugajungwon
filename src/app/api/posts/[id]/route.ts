@@ -4,6 +4,7 @@ import { revalidateFeed } from '@/lib/cacheTags'
 import { createServerSupabase } from '@/lib/supabase-server'
 import { RECOMMEND_GROUPS } from '@/lib/groups'
 import { resolveTagPicks, type TagPayload } from '@/lib/topicSave'
+import { validDiaryDate } from '@/lib/diaryDate'
 
 // post_groups.group_name CHECK는 한글 라벨만 허용 — 폼 값('seed')을 라벨('씨앗')로 변환.
 const GROUP_VALUE_TO_LABEL: Record<string, string> = Object.fromEntries(
@@ -25,12 +26,22 @@ interface EditPayload {
   tags?: TagPayload[] // 고른 주제·세부 { slug, source } (2026.10 개편)
   is_board_book?: boolean
   memo?: string
+  diary_date?: string // 책육아 일기 날짜 'YYYY-MM-DD' (없으면 그대로 둠)
+  photo_urls?: string[] // 수정 후 참고사진 전체(순서대로). 없으면 사진은 건드리지 않음(구버전 폼)
+}
+
+const PHOTO_MAX = 3
+// public URL → Storage 경로('{user_id}/{파일}') — 내 폴더 파일만
+function photoPath(url: string, userId: string): string | null {
+  const m = url.match(/\/object\/public\/post-images\/(.+)$/)
+  const path = m ? decodeURIComponent(m[1]) : null
+  return path && path.startsWith(`${userId}/`) ? path : null
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 // 내 기록 수정 — 작성자 본인만. 선택한 책(교체 가능)·시기(post_groups)·반응·
-// 글밥량·일기(posts)·주제(post_tags)를 갱신한다. 사진은 건드리지 않는다.
+// 글밥량·일기(posts)·주제(post_tags)·참고사진(post_images, 2026.11.06)을 갱신한다.
 // RLS: posts_update_own, post_groups/tags_write_own(ALL)로 작성자 UPDATE/DELETE 허용됨.
 export async function PATCH(
   request: Request,
@@ -72,6 +83,10 @@ export async function PATCH(
       { error: '읽어주면 좋은 시기를 하나 이상 골라주세요.' },
       { status: 400 }
     )
+  }
+  const diaryDate = payload.diary_date === undefined ? undefined : validDiaryDate(payload.diary_date)
+  if (diaryDate === null) {
+    return NextResponse.json({ error: '날짜는 오늘 이전으로 골라주세요.' }, { status: 400 })
   }
   if (payload.reading_amount == null) {
     // 0(글 없는 그림책)은 유효값 — null/undefined만 거부
@@ -134,6 +149,25 @@ export async function PATCH(
       effectiveBookId = insertedBook.id
     }
 
+    // 바꾸려는 책을 이미 다른 기록으로 남겼으면 막는다 — 한 사람당 책 1기록 (2026.11.04)
+    if (effectiveBookId && effectiveBookId !== post.book_id) {
+      const { data: otherPost } = await supabase
+        .from('posts')
+        .select('id')
+        .eq('user_id', post.user_id)
+        .eq('book_id', effectiveBookId)
+        .is('hidden_at', null)
+        .neq('id', postId)
+        .limit(1)
+        .maybeSingle()
+      if (otherPost) {
+        return NextResponse.json(
+          { error: '이미 기록한 책이에요. 그 기록을 수정해 주세요.', existingPostId: otherPost.id },
+          { status: 409 }
+        )
+      }
+    }
+
     // 책이 바뀌었으면 posts.book_id 갱신
     if (effectiveBookId && effectiveBookId !== post.book_id) {
       const { error: bookIdError } = await supabase
@@ -162,6 +196,7 @@ export async function PATCH(
       reread: reaction === 3, // 하위 호환
       text_density: payload.reading_amount,
       content: payload.memo || null,
+      ...(diaryDate ? { diary_date: diaryDate } : {}),
       updated_at: new Date().toISOString(),
     })
     .eq('id', postId)
@@ -239,6 +274,39 @@ export async function PATCH(
   if (tagInsertError) {
     console.error('Post tags insert error:', tagInsertError)
     return NextResponse.json({ error: '주제 수정에 실패했습니다.' }, { status: 500 })
+  }
+
+  // 참고사진: 폼이 보낸 최종 목록으로 교체 (삭제·회전·교체·추가 모두 '최종 목록'으로 받는다, 2026.11.06)
+  // 새·회전된 사진은 폼이 먼저 Storage(내 폴더)에 올리고 URL을 보낸다. 내 폴더 URL만 받는다.
+  if (Array.isArray(payload.photo_urls)) {
+    const nextUrls = payload.photo_urls
+      .filter((u): u is string => typeof u === 'string' && photoPath(u, user.id) !== null)
+      .slice(0, PHOTO_MAX)
+    const { data: oldRows } = await supabase.from('post_images').select('image_url').eq('post_id', postId)
+    const { error: imgDeleteError } = await supabase.from('post_images').delete().eq('post_id', postId)
+    if (imgDeleteError) {
+      console.error('Post images delete error:', imgDeleteError)
+      return NextResponse.json({ error: '사진 수정에 실패했습니다.' }, { status: 500 })
+    }
+    if (nextUrls.length > 0) {
+      const { error: imgInsertError } = await supabase
+        .from('post_images')
+        .insert(nextUrls.map((image_url, i) => ({ post_id: postId, image_url, sort_order: i })))
+      if (imgInsertError) {
+        console.error('Post images insert error:', imgInsertError)
+        return NextResponse.json({ error: '사진 수정에 실패했습니다.' }, { status: 500 })
+      }
+    }
+    // 빠진 사진 파일은 Storage에서도 지운다(실패해도 기록 수정은 성공으로 — 파일만 남음)
+    const removed = ((oldRows as { image_url: string }[] | null) ?? [])
+      .map((r) => r.image_url)
+      .filter((u) => !nextUrls.includes(u))
+      .map((u) => photoPath(u, user.id))
+      .filter((p): p is string => Boolean(p))
+    if (removed.length > 0) {
+      const { error: rmError } = await supabase.storage.from('post-images').remove(removed)
+      if (rmError) console.error('Post images storage remove error:', rmError)
+    }
   }
 
   // 홈·책 페이지·상세·마이페이지 캐시 반영

@@ -4,6 +4,8 @@ import { NextResponse } from 'next/server'
 import { RECOMMEND_GROUPS } from '@/lib/groups'
 import { revalidateFeed } from '@/lib/cacheTags'
 import { resolveTagPicks, type TagPayload } from '@/lib/topicSave'
+import { ensureUserRow } from '@/lib/ensureUser'
+import { validDiaryDate } from '@/lib/diaryDate'
 
 // post_groups.group_name CHECK 제약은 한글 라벨('씨앗' 등)만 허용.
 // 폼에서 넘어오는 그룹 값('seed' 등)을 한글 라벨로 변환.
@@ -27,6 +29,7 @@ interface RecommendPayload {
   tags?: TagPayload[] // 고른 주제·세부 { slug, source } (2026.10 개편)
   is_board_book?: boolean // 보드북 여부(책 속성)
   memo?: string
+  diary_date?: string // 책육아 일기 날짜 'YYYY-MM-DD' — 없거나 잘못되면 DB 기본값(오늘, KST)
   photo_urls?: string[] // Storage 업로드 후 public URL (폼에서 업로드 완료된 것만)
 }
 
@@ -68,19 +71,7 @@ export async function POST(request: Request) {
     }
 
     // --- users 행 self-heal: 콜백에서 생성이 누락된 경우 대비. 있으면 건드리지 않음. ---
-    const kakaoId = String(
-      user.user_metadata?.provider_id ?? user.user_metadata?.sub ?? user.id
-    )
-    const nickname =
-      user.user_metadata?.nickname ||
-      user.user_metadata?.name ||
-      user.user_metadata?.full_name ||
-      '책육아정원 사용자'
-    // upsert 대신 '있나 확인 → 없으면 생성' (kakao_id 읽기 차단 때문 — supabase/hide_kakao_id.sql)
-    const { data: existingUser } = await supabase.from('users').select('id').eq('id', user.id).maybeSingle()
-    const { error: ensureUserError } = existingUser
-      ? { error: null }
-      : await supabase.from('users').insert({ id: user.id, kakao_id: kakaoId, nickname })
+    const { error: ensureUserError } = await ensureUserRow(supabase, user)
     if (ensureUserError) {
       console.error('Ensure user row error:', ensureUserError)
       return NextResponse.json({ error: '사용자 정보 확인에 실패했습니다.' }, { status: 500 })
@@ -132,6 +123,22 @@ export async function POST(request: Request) {
 
     if (existingBook) {
       bookId = existingBook.id
+      // 같은 책을 이미 기록했으면 새로 만들지 않는다 — 한 사람당 책 1기록(삭제한 기록은 제외) (2026.11.04 운영자)
+      // 다시 읽은 내용은 기존 기록을 수정하도록 안내(폼이 existingPostId로 '내 기록 수정' 버튼을 띄운다)
+      const { data: myPost } = await supabase
+        .from('posts')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('book_id', bookId)
+        .is('hidden_at', null)
+        .limit(1)
+        .maybeSingle()
+      if (myPost) {
+        return NextResponse.json(
+          { error: '이미 기록한 책이에요. 기존 기록을 수정해 주세요.', existingPostId: myPost.id },
+          { status: 409 }
+        )
+      }
       // 보드북 여부(책 속성)를 기록자의 선택으로 반영 (첫 기록 이후에도 수정 가능)
       if (typeof payload.is_board_book === 'boolean') {
         await supabase
@@ -173,6 +180,7 @@ export async function POST(request: Request) {
         reread: reaction === 3, // '자꾸 꺼내봐요' = 재독 (하위 호환용)
         text_density: payload.reading_amount,
         content: payload.memo || null,
+        ...(validDiaryDate(payload.diary_date) ? { diary_date: validDiaryDate(payload.diary_date) } : {}),
       })
       .select('id')
       .single()
