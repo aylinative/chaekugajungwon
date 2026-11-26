@@ -25,7 +25,10 @@ Google 가이드(answer/14151465)의 거절 사유: 테스터 12명 미만 / **�
 도구: `C:\bwtools`(JDK 17·Android SDK), 프로젝트: `C:\bwbuild\app` (한글 경로면 Gradle이 깨져서 C:\ 바로 아래에 둠)
 1. `C:\bwbuild\app\twa-manifest.json`의 `appVersionCode`를 +1, `appVersionName` 올림 → `app/build.gradle`의 versionCode·versionName도 같이
 2. `gradlew.bat bundleRelease` (JAVA_HOME=C:\bwtools\jdk_x\jdk-17.0.21.1+2)
-3. `jarsigner -keystore signing.keystore app\build\outputs\bundle\release\app-release.aab my-key-alias` (비밀번호는 `앱스토어/플레이 스토어 패키지/signing-key-info.txt`)
+3. `jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore signing.keystore -storepass:env KSP -keypass:env KP <aab> my-key-alias`
+   (KSP·KP 환경변수 = `앱스토어/플레이 스토어 패키지/signing-key-info.txt`의 비밀번호) → `keytool -printcert -jarfile <aab>`로 SHA256 06:2E…6E:59 확인
+   ⚠️ local.properties는 `sdk.dir=C:/bwtools/android_sdk`(슬래시), TEMP·TMP·java.io.tmpdir를 `C:\bwtools\tmp`로 — 한글 사용자 폴더면 빌드 실패.
+   `bubblewrap build`는 SDK 검사에서 막히므로 Gradle을 직접 실행.
 4. 콘솔 → 비공개 테스트 Alpha → 새 버전 만들기 → AAB 업로드 → 출시 노트 → 검토 전송
 ⚠️ 새 키를 만들지 말 것(업로드 키 지문 06:2E…6E:59). 앱 서명 키는 Google이 보관.
 
