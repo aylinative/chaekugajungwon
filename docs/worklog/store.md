@@ -27,3 +27,4 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
     빌드: C:\bwbuild\android (Bubblewrap 생성 + Gradle), 1.0.0(버전 코드 1). 설정은 기존 앱과 같음(주소·색·세로·알림).
     public/.well-known/assetlinks.json에 새 패키지 + 업로드 키 지문 추가. ⚠️ Play 첫 업로드 뒤 '앱 서명 키' SHA-256을 콘솔(테스트 및 출시 → 앱 무결성)에서 확인해 같은 항목에 추가·배포해야 주소창이 안 뜸.
     iOS 번들 ID(kr.co.bookgardening.app)는 그대로.
+    2026.11.27 기존 앱(kr.co.bookgardening.app) 비공개 테스트 Alpha 트랙 일시중지 → 검토 전송(상태 '검토 중'). 직전 1.0.1·의견 이메일 변경은 그 전에 승인·게시됨.
