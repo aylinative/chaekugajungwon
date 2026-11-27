@@ -19,3 +19,11 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
     조치: 의견 URL(건의·제보 구글폼) 등록, Android 2 (1.0.1) 빌드(Bubblewrap 프로젝트 C:\bwbuild\app + Gradle, 기존 업로드 키) → 비공개 테스트 Alpha 전체 출시, 검토 전송.
     다음: 운영자가 테스터 모집·등록 → 검토일(11/27)부터 12명↑ 14일 → 기간 중 업데이트 1회 이상(1.0.2) → 프로덕션 신청.
     절차·모집 글·안내문·신청 답변 초안: docs/app-store/ANDROID_CLOSED_TEST.md
+
+## 2026.11.27 — Android 새 앱 '책육아 정원'(kr.co.bookgardening.android)으로 다시 시작 (운영자 결정)
+→ CLAUDE.md 앱스토어 항목에 추가:
+    같은 Play 계정에 새 앱으로 등록, 기존 앱(kr.co.bookgardening.app)은 비공개 테스트 중지(같은 계정에 같은 앱 둘을 출시하면 반복 콘텐츠·스팸 정책 위험 → 기존 앱은 출시하지 않음).
+    새 업로드 키(alias upload, SHA256 3B:5B:EA…5D:E5) — 키·비밀번호는 앱스토어/플레이 스토어 패키지/책육아 정원 (kr.co.bookgardening.android)/ (git 제외, PC 밖 백업 필요).
+    빌드: C:\bwbuild\android (Bubblewrap 생성 + Gradle), 1.0.0(버전 코드 1). 설정은 기존 앱과 같음(주소·색·세로·알림).
+    public/.well-known/assetlinks.json에 새 패키지 + 업로드 키 지문 추가. ⚠️ Play 첫 업로드 뒤 '앱 서명 키' SHA-256을 콘솔(테스트 및 출시 → 앱 무결성)에서 확인해 같은 항목에 추가·배포해야 주소창이 안 뜸.
+    iOS 번들 ID(kr.co.bookgardening.app)는 그대로.
