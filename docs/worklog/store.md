@@ -36,3 +36,4 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
     비공개 테스트 트랙 '비공개 2차 자두'(Alpha는 Google 기본 트랙, 미사용): 국가 138개(러시아·벨라루스·인도네시아·베트남·이란·쿠바·중국·EU/EEA·영국·지브롤터·스위스 제외 — 개인정보법·등록 의무·제재),
     테스터 = 이메일 목록 '자두 테스터 20261030d'(자두 CSV 74계정, 파일 업로드), 의견 aylinative@gmail.com, 1 (1.0.0) 전체 출시 저장. 관리형 게시 사용 안 함 확인.
     자두 가이드: 테스터는 CSV 파일로만 등록, 게시 후 Android 참여 링크를 자두에 전달, 14일 중 AAB 업데이트 1회 이상 권장(TWA라 특히).
+    2026.11.27 assetlinks.json(새 앱 kr.co.bookgardening.android, 지문 FD:FD:BD…00:F2·3B:5B:EA…5D:E5)만 master 1175f0d로 반영·배포 확인(파일만 가져옴, wt/store 전체 merge 아님).
