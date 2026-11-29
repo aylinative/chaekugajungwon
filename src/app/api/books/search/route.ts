@@ -96,6 +96,9 @@ interface Yes24Item {
   publishDate: string | null; // '20220730' (문서 예시는 '2013-12-24')
   itemStatus: string | null; // '판매중' / '예약판매' / '품절' / '절판' …
   itemFormat: string | null; // '보드북' / '양장' / null …
+  salePoint: number | null; // 예스24 판매지수 — 같은 제목 다른 판 정렬 (2026.11.25)
+  width: number | null; // 판형 크기(mm) — 같은 판 판정용
+  length: number | null;
   cover: string | null;
   link: string | null;
   contentDetail: { bookIntroduction: string | null } | null;
@@ -190,6 +193,13 @@ async function searchYes24(query: string, isIsbn: boolean): Promise<BookItem[]> 
       // 판형 '보드북'은 믿을 수 있으나 빠진 책이 많다(실측 8권 중 3권) → 체크박스는 '미리 켜기'만
       isBoardBook: it.itemFormat === '보드북' || hasBoardBookInTitle(it.title),
       source: 'yes24' as const,
+      salePoint: it.salePoint ?? 0,
+      // 출판사+판형+크기가 같으면 같은 표지(재출간) — lib/pictureBookRanking 같은 제목 정리
+      // 판형·크기가 모두 비어 있으면 같은 판인지 알 수 없으니 합치지 않는다(ISBN으로 각자 남김)
+      editionKey:
+        !it.itemFormat && !it.width && !it.length
+          ? `isbn:${it.isbn13}`
+          : [it.publisher ?? '', it.itemFormat ?? '', `${it.width ?? ''}x${it.length ?? ''}`].join('|'),
     }));
 }
 

@@ -15,6 +15,8 @@ export interface BookItem {
   description?: string // 책 소개(태그 제거) — 기록하기 주제 추천 매칭 + 책 페이지 소개 (카카오는 잘려서 옴)
   isBoardBook?: boolean // 판형 '보드북' 또는 제목에 '보드북' — 기록하기 보드북 체크 미리 켜기용 (2026.11.17)
   source?: 'yes24' | 'kakao' // 어느 검색처에서 왔는지 (출처 표기는 저장된 링크 도메인으로 판단)
+  salePoint?: number // 예스24 판매지수 — 같은 제목의 다른 판 정렬용 (카카오는 없음)
+  editionKey?: string // 예스24 '같은 판' 판정값 = 출판사|판형|가로x세로 — 같으면 같은 표지(재출간)로 본다 (카카오는 없음)
 }
 
 // ① 시드: 그림책/유아 강세 출판사(부분일치). 콜드스타트용.
@@ -43,22 +45,38 @@ function score(it: BookItem, nq: string): number {
   return s
 }
 
-// 제목 중복정리: 같은 정규화 제목은 출간일 최신(=개정판) 1개만 대표.
-// ⚠️ 정확히 같은 제목만 병합(부제 다른 시리즈는 유지).
-function dedupNewest(items: BookItem[]): BookItem[] {
-  const byTitle = new Map<string, BookItem>()
+// 같은 제목 정리 (2026.11.25 운영자 — 예스24 전환 후):
+// ① 제목·표지가 같은 책(같은 책의 재출간) → 출간일 최신 1권만. 표지는 주소로 비교할 수 없어(상품마다 다름)
+//    '출판사 + 판형 + 크기'가 같으면 같은 표지로 본다(editionKey). 카카오처럼 판 정보가 없으면 예전처럼 제목만으로 1권.
+// ② 제목은 같고 판이 다른 책(보드북·양장·다른 출판사판 등) → 모두 보여 주되 판매지수(salePoint) 높은 순.
+// ⚠️ 정확히 같은 제목만 같은 묶음(부제 다른 시리즈는 따로).
+function dedupSameEdition(items: BookItem[]): BookItem[] {
+  const byEdition = new Map<string, BookItem>()
   for (const it of items) {
-    const k = norm(it.title)
-    const prev = byTitle.get(k)
-    if (!prev || (it.pubDate || '') > (prev.pubDate || '')) byTitle.set(k, it)
+    const k = `${norm(it.title)}|${it.editionKey ?? ''}`
+    const prev = byEdition.get(k)
+    if (!prev || (it.pubDate || '') > (prev.pubDate || '')) byEdition.set(k, it)
   }
-  return [...byTitle.values()]
+  return [...byEdition.values()]
 }
+
+const newer = (a: BookItem, b: BookItem) => (b.pubDate || '').localeCompare(a.pubDate || '')
+const bySales = (a: BookItem, b: BookItem) => (b.salePoint ?? -1) - (a.salePoint ?? -1) || newer(a, b)
 
 export function rerankBooks(items: BookItem[], query: string): BookItem[] {
   const nq = norm(query)
-  return dedupNewest(items)
-    .map((it) => ({ it, s: score(it, nq) }))
-    .sort((a, b) => b.s - a.s || (b.it.pubDate || '').localeCompare(a.it.pubDate || ''))
-    .map((x) => x.it)
+  // 같은 제목끼리 묶어 한자리에 — 묶음 안은 판매지수순, 묶음끼리는 점수(정확일치·접두·출판사·페널티) → 최신 출간일
+  const groups = new Map<string, { items: BookItem[]; s: number; latest: string }>()
+  for (const it of dedupSameEdition(items)) {
+    const k = norm(it.title)
+    const g = groups.get(k) ?? { items: [], s: -Infinity, latest: '' }
+    g.items.push(it)
+    g.s = Math.max(g.s, score(it, nq))
+    if ((it.pubDate || '') > g.latest) g.latest = it.pubDate || '' // 묶음 안 가장 최신 출간일
+    groups.set(k, g)
+  }
+  return [...groups.values()]
+    .map((g) => ({ ...g, items: g.items.sort(bySales) }))
+    .sort((a, b) => b.s - a.s || b.latest.localeCompare(a.latest))
+    .flatMap((g) => g.items)
 }

@@ -163,7 +163,8 @@ function RecommendCreateInner() {
     setChangingBook(false) // 새 책을 골랐으면 변경 모드 종료(편집 모드에서만 의미 있음)
     // 판형이 '보드북'이거나 제목에 '보드북'이면 체크를 미리 켠다 — 확인만 하고 틀리면 끄면 된다 (2026.11.17)
     // (판형 정보가 빠진 보드북이 많아 자동 판정으로 체크박스를 대신하지는 않는다)
-    if (book.isBoardBook) setIsBoardBook(true)
+    // 예스24 전환(2026.11.25) 후 판형 정보가 생겨 기본값으로 — 고른 책 기준으로 켜고 끈다(보드북 책에서 다른 책으로 바꾸면 꺼짐)
+    setIsBoardBook(Boolean(book.isBoardBook))
   }
 
   // 로그인 가드: 이 페이지는 클라이언트 컴포넌트라 서버 인증을 거치지 않는다.
