@@ -12,7 +12,7 @@ export interface ShelfItem {
 // 전면책장 — 한 행 4권(표지만), 각 행 아래 '선반 바'로 책이 꽂힌 느낌.
 // 제목 텍스트는 생략(표지로 식별 + 탭 이동, alt로 접근성 유지). 기본 3행(12권), 더 있으면 펼쳐보기.
 const COLS = 4
-const VISIBLE = 12 // 4열 × 3행
+const DEFAULT_ROWS = 3 // 기본 3행(12권), 더 있으면 펼쳐보기
 
 function chunk<T>(arr: T[], size: number): T[][] {
   const rows: T[][] = []
@@ -23,10 +23,13 @@ function chunk<T>(arr: T[], size: number): T[][] {
 export default function Bookshelf({
   items,
   emptyText,
+  rows: visibleRows = DEFAULT_ROWS,
 }: {
   items: ShelfItem[]
   emptyText: string
+  rows?: number // 처음에 보일 줄 수 — 우리집 책장 '주제별'은 1줄(주제가 많아 너무 길어져서, 2026.11.30 운영자)
 }) {
+  const VISIBLE = COLS * visibleRows
   const [expanded, setExpanded] = useState(false)
 
   if (items.length === 0) {
