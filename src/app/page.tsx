@@ -68,7 +68,7 @@ export default async function Home({
     ]
   }
 
-  const { operatorTags, sections } = await getFeedData(supabase, { tag, cat }, user?.id)
+  const { operatorTags, sections, myBookIds } = await getFeedData(supabase, { tag, cat }, user?.id)
   const filterLabel = tag ? operatorTags.find((t) => t.slug === tag || t.name === tag)?.name ?? tag : cat
   const hasAnyPost = sections.some((s) => s.cards.length > 0)
   const sourceNotice = bookSourcePhase()
@@ -116,7 +116,7 @@ export default async function Home({
             </a>
           </div>
         ) : (
-          <FeedSections sections={sections} childGroups={childGroups} isLoggedIn={Boolean(user)} />
+          <FeedSections sections={sections} childGroups={childGroups} myBookIds={myBookIds} isLoggedIn={Boolean(user)} />
         )}
       </main>
 

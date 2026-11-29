@@ -1,0 +1,29 @@
+{
+ "from": {
+  "id": "890cbcfe-6955-4376-b898-868c55eecbb8",
+  "book_key": "9788971965375",
+  "title": "두드려 보아요!",
+  "author": "안나 클라라 티돌름",
+  "publisher": "사계절",
+  "published_date": "1999-01-01T15:00:00.000Z",
+  "cover_image_url": "https://image.yes24.com/goods/15936/L",
+  "source_url": "https://www.yes24.com/product/goods/15936",
+  "is_out_of_print": true,
+  "fetched_at": "2026-11-09T21:33:59.684Z",
+  "bookmark_count": 0,
+  "is_board_book": false,
+  "description": "막 말을 배우기 시작하는 만 2세부터 4세 어린이에게 알맞은 그림동화책. 반복 구성을 통해 사물이나 동물에 대한 이해와 색깔,숫자,이름을 일치시킬 수 있는 감각을 일깨워 주며,호기심을 자극하여 모든 사물과 현상에 관심을 갖게 만듭니다. 또한 어떤 상황을 보고 표현할 수 있는 언어능력을 자연스럽게 키워 줍니다. 작은 집이 있어요. 문이 여러개 보이..."
+ },
+ "to": "c19bc631-96c1-4d92-addd-b2d8292d271f",
+ "movedPostIds": [
+  "3c791632-b498-4b08-9f0d-65f976b298e6",
+  "6eb152e8-d983-4843-9f06-10723aec600d"
+ ],
+ "removedBookmarks": [
+  {
+   "user_id": "523e5108-af68-4304-a31c-de695b69663e",
+   "book_id": "c19bc631-96c1-4d92-addd-b2d8292d271f",
+   "created_at": "2026-11-13T04:37:47.305Z"
+  }
+ ]
+}

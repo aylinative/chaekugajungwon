@@ -35,7 +35,11 @@ export type OperatorTag = FilterTag
 export interface FeedData {
   operatorTags: OperatorTag[]
   sections: GroupSectionData[]
+  myBookIds: string[] // 내가 기록한 책(삭제 제외) — 홈 '내 기록 제외'용, 로그인 안 했으면 빈 배열
 }
+
+// 홈 시기 섹션 미리보기 권 수. 서버는 '이 수 + 그 시기의 내 기록 수'만큼 보내고, 화면이 내 기록을 뺀 뒤 이 수로 자른다
+export const HOME_CARDS_PER_GROUP = 12
 
 export interface GroupCardsData {
   value: string

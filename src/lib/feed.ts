@@ -4,6 +4,7 @@ import { RECOMMEND_GROUPS, sortGroupLabelsByAge } from '@/lib/groups'
 import { sortByGroupRanking } from '@/lib/ranking'
 import { FEED_CACHE_TAG } from '@/lib/cacheTags'
 import type { BookCard, GroupSectionData, OperatorTag, FeedData, GroupCardsData } from '@/lib/feedShared'
+import { HOME_CARDS_PER_GROUP } from '@/lib/feedShared'
 import { displayNames, matchingSlugs, passesFilter, type TopicFilterValue } from '@/lib/topicDisplay'
 
 // 홈 피드 = 책 1권 = 카드 1개 (기록 단위 아님 — CLAUDE.md 6.2/17장 책 단위 통합)
@@ -17,7 +18,6 @@ import { displayNames, matchingSlugs, passesFilter, type TopicFilterValue } from
 //   · 사람마다 다른 '내가 저장함'과 날짜 시드 정렬은 캐시 밖에서 매 요청 처리.
 
 // 시기 섹션당 최대 노출 카드 수 (기본 3개 노출 → 가로 스크롤로 최대 12개)
-const MAX_CARDS_PER_GROUP = 12
 
 // 한 번에 요청하는 행 수. 서버 행 제한이 이보다 작아도 '마지막 id 다음부터' 이어 받으므로 누락 없음.
 const PAGE_SIZE = 1000
@@ -232,7 +232,16 @@ export async function getFeedData(
   filter: TopicFilterValue,
   userId?: string
 ): Promise<FeedData> {
-  const [feed, mine] = await Promise.all([loadPublicFeed(), fetchMyBookmarkIds(supabase, userId)])
+  const [feed, mine, myPostRows] = await Promise.all([
+    loadPublicFeed(),
+    fetchMyBookmarkIds(supabase, userId),
+    // '내 기록 제외'(홈, 기본 켬)용 — 내가 기록한 책(삭제 제외)
+    userId
+      ? supabase.from('posts').select('book_id').eq('user_id', userId).is('hidden_at', null)
+      : Promise.resolve({ data: null }),
+  ])
+  const myBookIds = [...new Set(((myPostRows.data as { book_id: string }[] | null) ?? []).map((r) => r.book_id))]
+  const myBookSet = new Set(myBookIds)
 
   const cards = feed?.cards ?? []
   // 주제 = 주제+그 세부 / 세부 = 그 세부 / 큰 분류 = 그 분류의 모든 태그(숨김 포함) — lib/topicDisplay
@@ -241,10 +250,11 @@ export async function getFeedData(
 
   const sections: GroupSectionData[] = RECOMMEND_GROUPS.map((g) => {
     const inGroup = filtered.filter((c) => c.groups.includes(g.label))
-    const top = sortByGroupRanking(inGroup, feed?.groupRecordCounts[g.label] ?? 0).slice(
-      0,
-      MAX_CARDS_PER_GROUP
-    )
+    const ranked = sortByGroupRanking(inGroup, feed?.groupRecordCounts[g.label] ?? 0)
+    // 내 기록을 빼고도 12권이 남게, 상위에 섞인 내 기록 수만큼 더 보낸다
+    let take = HOME_CARDS_PER_GROUP
+    for (let i = 0; i < ranked.length && i < take; i++) if (myBookSet.has(ranked[i].bookId)) take++
+    const top = ranked.slice(0, take)
     return {
       value: g.value,
       label: g.label,
@@ -253,7 +263,7 @@ export async function getFeedData(
     }
   })
 
-  return { operatorTags: feed?.operatorTags ?? [], sections }
+  return { operatorTags: feed?.operatorTags ?? [], sections, myBookIds }
 }
 
 // 그룹 전체보기: 해당 시기 카드 전체(캡 없음)를 홈과 동일한 랭킹으로 정렬해 반환.

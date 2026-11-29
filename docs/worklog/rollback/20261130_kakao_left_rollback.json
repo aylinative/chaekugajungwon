@@ -1,0 +1,86 @@
+{
+ "rekey": [
+  {
+   "id": "9f84898b-5876-408a-b082-e3bce67037fb",
+   "old": {
+    "book_key": "9788952761989",
+    "title": "소방차가 되었어",
+    "author": "피터 시스",
+    "publisher": "시공주니어",
+    "published_date": "2011-06-24T15:00:00.000Z",
+    "cover_image_url": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F644981%3Ftimestamp%3D20250927110337",
+    "source_url": "https://search.daum.net/search?w=bookpage&bookId=644981&q=%EC%86%8C%EB%B0%A9%EC%B0%A8%EA%B0%80+%EB%90%98%EC%97%88%EC%96%B4",
+    "is_out_of_print": false,
+    "is_board_book": false,
+    "description": null
+   }
+  },
+  {
+   "id": "accaee21-8d25-44f1-aa17-b3ac5bc7a4e3",
+   "old": {
+    "book_key": "9788901170206",
+    "title": "엄마의 특별한 선물",
+    "author": "한태희",
+    "publisher": "웅진주니어",
+    "published_date": "2011-09-16T15:00:00.000Z",
+    "cover_image_url": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F4623391%3Ftimestamp%3D20190301203636",
+    "source_url": "https://search.daum.net/search?w=bookpage&bookId=4623391&q=%EC%97%84%EB%A7%88%EC%9D%98+%ED%8A%B9%EB%B3%84%ED%95%9C+%EC%84%A0%EB%AC%BC",
+    "is_out_of_print": false,
+    "is_board_book": false,
+    "description": null
+   }
+  },
+  {
+   "id": "adaa5c13-92b5-4652-8ae4-1e7ca5a0b131",
+   "old": {
+    "book_key": "9791175811775",
+    "title": "콧구멍 동굴",
+    "author": "하늘땅",
+    "publisher": "아람북스",
+    "published_date": "2026-05-06T15:00:00.000Z",
+    "cover_image_url": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F7215087%3Ftimestamp%3D20260509123953",
+    "source_url": "https://search.daum.net/search?w=bookpage&bookId=7215087&q=%EC%BD%A7%EA%B5%AC%EB%A9%8D+%EB%8F%99%EA%B5%B4",
+    "is_out_of_print": false,
+    "is_board_book": false,
+    "description": null
+   }
+  },
+  {
+   "id": "8ea8d0cc-c195-49f0-81e6-3654a373c330",
+   "old": {
+    "book_key": "9791190867894",
+    "title": "오이잉?",
+    "author": "최진우",
+    "publisher": "보랏빛소",
+    "published_date": "2022-11-24T15:00:00.000Z",
+    "cover_image_url": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F6225115",
+    "source_url": "https://search.daum.net/search?w=bookpage&bookId=6225115&q=%EC%98%A4%EC%9D%B4%EC%9E%89%3F",
+    "is_out_of_print": false,
+    "is_board_book": false,
+    "description": "초보 농사꾼 아주머니와 어린 새싹이 피워 내는 풋풋하고 따스한 이야기  보랏빛소 그림동화 시리즈의 26번째 책 『오이잉?』은 참외 열매를 맺기를 꿈꾸는 작고 여린 참외 모종의 사랑스러운 성장 과정을 그린 그림책입니다. 어느 날, 초보 농부 아주머니가 참외 모종을 사서 밭에 심습니다. 아주머니가 가꾼 참외 모종은 열매를 맺을 날을 꿈꾸며 무럭무럭 자라나지요. 그러던 중 뜻밖의 소식이 들려오고, 참외 모종은 크게 실망하게 되는데……. 과연 참외 모종은"
+   }
+  }
+ ],
+ "mergeFrom": {
+  "id": "93f2ccdc-6cb4-4832-88a3-24f969ab17c4",
+  "book_key": "9788971962015",
+  "title": "두드려 보아요!",
+  "author": "안나 클라라 티돌름",
+  "publisher": "사계절",
+  "published_date": "1993-11-30T15:00:00.000Z",
+  "cover_image_url": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F993332%3Ftimestamp%3D20221025154509",
+  "source_url": "https://search.daum.net/search?w=bookpage&bookId=993332&q=%EB%91%90%EB%93%9C%EB%A0%A4+%EB%B3%B4%EC%95%84%EC%9A%94%21",
+  "is_out_of_print": false,
+  "fetched_at": "2026-09-02T15:14:24.803Z",
+  "bookmark_count": 2,
+  "is_board_book": true,
+  "description": null
+ },
+ "mergeTo": "c19bc631-96c1-4d92-addd-b2d8292d271f",
+ "moved": {
+  "posts": 1,
+  "likes": 2,
+  "bookmarks": 2,
+  "topic_suggestions": 0
+ }
+}
