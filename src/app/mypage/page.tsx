@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabase-server'
 import BottomTabBar from '@/components/BottomTabBar'
-import Bookshelf, { type ShelfItem } from '@/components/mypage/Bookshelf'
+import type { ShelfItem } from '@/components/mypage/Bookshelf'
 import MyShelfView, { type ShelfBook } from '@/components/mypage/MyShelfView'
 import ProfileEditor from '@/components/mypage/ProfileEditor'
 import ReadingCalendar, { type CalendarRecord } from '@/components/mypage/ReadingCalendar'
@@ -11,6 +11,7 @@ import { FEEDBACK_FORM_URL } from '@/lib/feedback'
 import { getFeedScale } from '@/lib/feed'
 import ScaleStatus from '@/components/mypage/ScaleStatus'
 import WishAdd from '@/components/mypage/WishAddSheet'
+import WishShelfView from '@/components/mypage/WishShelfView'
 import { childAgesAt } from '@/lib/age'
 
 export const metadata: Metadata = { title: '마이페이지 | 책육아정원' }
@@ -212,7 +213,8 @@ export default async function MyPage() {
             {/* (+) 검색해서 담기 — 아직 기록이 없는 책도 (2026.11.17) */}
             <WishAdd savedKeys={savedKeys} readKeys={readKeys} />
           </h2>
-          <Bookshelf items={wishItems} emptyText="아직 담은 책이 없어요. ＋를 눌러 읽고 싶은 책을 담아 두세요." />
+          {/* 등록순(담은 날 최신순, 기본)·제목순 — 우리집 책장과 같은 정렬 버튼 (2026.11.30) */}
+          <WishShelfView items={wishItems} emptyText="아직 담은 책이 없어요. ＋를 눌러 읽고 싶은 책을 담아 두세요." />
         </section>
 
         {/* 운영자 전용: 서비스 규모 경고(성능 구조 전환 시점 알림) */}

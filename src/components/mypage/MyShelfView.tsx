@@ -63,7 +63,8 @@ export default function MyShelfView({ books }: { books: ShelfBook[] }) {
               <p className="mb-2 text-sm font-bold text-text/80">
                 {s.category} <span className="font-normal text-text/40">· {s.items.length}</span>
               </p>
-              <Bookshelf items={s.items} emptyText="" />
+              {/* 주제마다 1줄(4권)까지, 더 있으면 펼쳐보기 (2026.11.30 운영자 — 주제가 많아져 전체가 너무 길어짐) */}
+              <Bookshelf items={s.items} emptyText="" rows={1} />
             </div>
           ))}
         </div>
