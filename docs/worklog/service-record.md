@@ -177,3 +177,16 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
   기록·추천·저장은 data 탭이 보드북(06090)으로 옮김(2026.11.25 운영자).
 [9장 보드북 체크 / 8.1 보드북 줄] 기록하기에서 책을 고르면 보드북 체크 = 그 책의 판형(예스24 itemFormat '보드북' 또는 제목) — 켜고 끔(다른 책으로 바꾸면 꺼짐).
 [15장 Deferred TODO '검색 정렬 — 예스24 전환 때'] ✅ 완료 표시.
+
+## 2026.11.30 — 기존 책 예스24 일괄 교체 + 사과가 쿵 보드북으로 (운영자 지시로 이 탭에서 직접 DB 적용)
+[13.1 끝 또는 13.3에 추가] 기존 DB 책 정보를 예스24로 일괄 교체(2026.11.30): 576권 중 563권 예스24.
+  - 바꾼 칸: source_url·cover_image_url·description(2000자)·is_out_of_print, 예스24 판형이 보드북이면 is_board_book=true(17권 새로 표시, false로는 안 바꿈).
+    안 바꾼 칸: book_key·title·author·publisher·published_date(주소·표시 유지).
+  - ISBN 없는(상품 바코드) 책 10권은 운영자가 준 예스24 상품번호(itemDetail searchType=GOODS_NO)로 교체. 돌잡이 명화는 링크 없어 카카오 유지.
+  - 예스24에 없어 카카오 유지 12권: Hi 베이비올 아기(전58권), We Play!, 누가 먹을까, 두드려 보아요!, 라면기차, 소방차가 되었어, 숟가락 비행기 포크 기차,
+    엄마의 특별한 선물, 오이잉?, 콧구멍 동굴, 토끼 베이커리 시리즈, 토실이의 생일.
+  - 되돌리기: docs/worklog/rollback/20261130_yes24_backfill_rollback.sql (493문장, 바뀌기 전 값).
+[11.6 또는 13.1 '통합한 책'] 사과가 쿵: 양장(02344) 책 행을 보드북(9788943306090, 예스24 2124910, 2006-07-15, is_board_book)으로 바꿔
+  기록 11건(10명)·추천 4·저장 2가 그대로 보드북으로. 양장 행은 없어짐(/book/9788943302344는 없는 주소 안내).
+  되돌리기: docs/worklog/rollback/20261130_sagwa_boardbook_rollback.sql.
+[요청→data] docs/worklog/data.md에 위 DB 적용 사실 기록 부탁(운영자 지시로 service-record 탭이 직접 실행 — WORKTREE_RULES 5번 예외).
