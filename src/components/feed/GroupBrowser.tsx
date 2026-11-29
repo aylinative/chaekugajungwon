@@ -1,6 +1,8 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import FeedToggle from './FeedToggle'
+import { isPrefOff, savePref, PREF_EXCLUDE_MINE } from '@/lib/feedPrefs'
 import { useSearchParams } from 'next/navigation'
 import BookCardItem from './BookCard'
 import TopicFilter from '@/components/feed/TopicFilter'
@@ -23,10 +25,11 @@ import {
 const SORT_OPTIONS: CardSort[] = ['recommend', 'published', 'title']
 
 // 주소 갱신만(화면 이동 없음) — 뒤로가기로 돌아오면 이 주소로 다시 그려진다
-function saveToUrl(state: { filter: TopicFilterValue; excludeMine: boolean; sort: CardSort }) {
+function saveToUrl(state: { filter: TopicFilterValue; excludeMine: boolean; sort: CardSort; loggedIn: boolean }) {
   const url = new URL(window.location.href)
   const set = (k: string, v: string | undefined) => (v ? url.searchParams.set(k, v) : url.searchParams.delete(k))
-  set('mine', state.excludeMine ? '1' : undefined)
+  // 기본 켬 — 로그인한 사람이 직접 끈 경우만 주소에 남김(로그인 전엔 꺼져 보여도 남기지 않음 — 그 주소로 로그인해 들어오면 끈 게 아님)
+  set('mine', state.excludeMine || !state.loggedIn ? undefined : '0')
   set('sort', state.sort === 'recommend' ? undefined : state.sort)
   set('cat', state.filter.cat)
   set('tag', state.filter.tag)
@@ -51,23 +54,29 @@ export default function GroupBrowser({
     cat: params.get('cat') ?? undefined,
     tag: params.get('tag') ?? undefined,
   }))
-  const [excludeMine, setExcludeMineState] = useState(() => params.get('mine') === '1')
+  // '내 기록 제외' 기본 켬(2026.11.30 운영자, 홈과 공용 설정 lib/feedPrefs). 주소 ?mine=0이면 끔(뒤로가기 복원), 없으면 기기 설정
+  const urlMine = params.get('mine')
+  const [excludeMine, setExcludeMineState] = useState(() => isLoggedIn && urlMine !== '0')
+  useEffect(() => {
+    if (isLoggedIn && urlMine === null && isPrefOff(PREF_EXCLUDE_MINE)) setExcludeMineState(false) // eslint-disable-line react-hooks/set-state-in-effect -- 브라우저 저장소 확인 후 1회
+  }, [isLoggedIn, urlMine])
   const [sort, setSortState] = useState<CardSort>(() => {
     const v = params.get('sort') as CardSort | null
     return v && SORT_OPTIONS.includes(v) ? v : 'recommend'
   })
   const setFilter = (v: TopicFilterValue) => {
     setFilterState(v)
-    saveToUrl({ filter: v, excludeMine, sort })
+    saveToUrl({ filter: v, excludeMine, sort, loggedIn: isLoggedIn })
   }
   const setExcludeMine = (update: boolean | ((v: boolean) => boolean)) => {
     const v = typeof update === 'function' ? update(excludeMine) : update
     setExcludeMineState(v)
-    saveToUrl({ filter, excludeMine: v, sort })
+    savePref(PREF_EXCLUDE_MINE, v)
+    saveToUrl({ filter, excludeMine: v, sort, loggedIn: isLoggedIn })
   }
   const setSort = (v: CardSort) => {
     setSortState(v)
-    saveToUrl({ filter, excludeMine, sort: v })
+    saveToUrl({ filter, excludeMine, sort: v, loggedIn: isLoggedIn })
   }
 
   const match = useMemo(() => matchingSlugs(filter, operatorTags), [filter, operatorTags])
@@ -93,30 +102,11 @@ export default function GroupBrowser({
       <div className="flex items-center justify-between gap-2 py-2">
         {/* 항상 보여 준다 (2026.11.05 운영자 — 이 시기에 내 기록이 없으면 숨겨서 '토글이 사라졌다'로 보였다).
             로그인 안 했으면 누를 때 로그인 시트 */}
-        <button
-            type="button"
-            role="switch"
-            aria-checked={excludeMine}
-            onClick={() => (isLoggedIn ? setExcludeMine((v) => !v) : openLoginSheet('default'))}
-            className="flex items-center gap-2"
-          >
-            <span
-              className={`text-xs font-medium ${excludeMine ? 'text-main' : 'text-text/50'}`}
-            >
-              내 기록 제외
-            </span>
-            <span
-              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                excludeMine ? 'bg-main' : 'bg-surface-muted'
-              }`}
-            >
-              <span
-                className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
-                  excludeMine ? 'translate-x-[18px]' : 'translate-x-0.5'
-                }`}
-              />
-            </span>
-          </button>
+        <FeedToggle
+          label="내 기록 제외"
+          on={excludeMine}
+          onClick={() => (isLoggedIn ? setExcludeMine((v) => !v) : openLoginSheet('default'))}
+        />
 
         <select
           value={sort}
