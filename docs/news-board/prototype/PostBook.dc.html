@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>책 소식 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2F2A26;text-decoration:none}a:hover{color:#2F2A26}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="position: relative; width: 430px; height: 932px; box-sizing: border-box; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #2F2A26; overflow: hidden">
+
+  <div style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; border-bottom: 1px solid #F1EBE1">
+    <div style="display: flex; align-items: center; gap: 2px">
+      <a href="News.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F2A26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      </a>
+      <span style="font-size: 15px; font-weight: 600; color: #6B625A">정원 소식</span>
+    </div>
+    <button type="button" onClick="{{openShare}}" aria-label="공유하기" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; padding: 0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F2A26" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><path d="M8.2 10.8l7.6-4.4"></path><path d="M8.2 13.2l7.6 4.4"></path></svg>
+    </button>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column">
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 20px 20px 4px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="padding: 3px 7px; border-radius: 6px; background: #E6EDE0; color: #3F4D36; font-size: 12px; font-weight: 700">책 소식</span>
+        <span style="font-size: 13px; color: #6B625A">2026.11.23 · 서점 다니는 워킹맘</span>
+      </div>
+      <h2 style="margin: 0; font-size: 23px; line-height: 1.4; font-weight: 700; letter-spacing: -0.01em">겨울 그림책 소식 모아봤어요</h2>
+      <p style="margin: 6px 0 0; font-size: 16px; line-height: 1.75">겨울 그림책들이 하나둘 나오고 있어서 소식 알려드려요.<br>책 고를 때 참고하시면 좋을 것 같아요.</p>
+    </div>
+
+    <sc-for list="{{sections}}" as="sec" hint-placeholder-count="4">
+      <div style="display: flex; flex-direction: column; gap: 10px; padding: 24px 20px 0">
+        <h3 style="margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: 17px; line-height: 1.45; font-weight: 700">
+          <span style="flex-shrink: 0; color: #5E6E52">{{sec.num}}</span>
+          <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+            <sc-if value="{{sec.isNew}}" hint-placeholder-val="{{false}}">
+              <span style="padding: 2px 6px; border-radius: 6px; background: #FBE6D8; color: #8A3F14; font-size: 12px; font-weight: 700">신간</span>
+            </sc-if>
+            <span>{{sec.title}}</span>
+          </span>
+        </h3>
+
+        <sc-if value="{{sec.hasBook}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 8px; border-radius: 12px; background: #FBF6EE">
+            <a href="#" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px">
+              <span style="width: 34px; height: 46px; flex-shrink: 0; border-radius: 4px; background: #EAD9C4"></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+                <span style="font-size: 14px; font-weight: 700">{{sec.book}}</span>
+                <span style="font-size: 12px; color: #6B625A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{sec.author}} · 책 정보 보기</span>
+              </span>
+            </a>
+            <button type="button" onClick="{{sec.save}}" aria-pressed="{{sec.savedPressed}}" aria-label="{{sec.saveAria}}" style="{{sec.saveStyle}}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="{{sec.saveFill}}" stroke="{{sec.saveStroke}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"></path></svg>
+              <span>{{sec.saveLabel}}</span>
+            </button>
+          </div>
+        </sc-if>
+
+        <sc-for list="{{sec.links}}" as="l" hint-placeholder-count="2">
+          <div style="display: flex; flex-direction: column">
+            <sc-if value="{{l.live}}" hint-placeholder-val="{{true}}">
+              <a href="#" style="display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid #EDE4D6; border-radius: 14px">
+                <span style="width: 84px; height: 84px; flex-shrink: 0; border-radius: 10px; background: #F6F0E6; display: flex; align-items: center; justify-content: center; overflow: hidden">
+                  <span style="{{l.imgStyle}}"></span>
+                </span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                  <span style="font-size: 12px; font-weight: 700; color: #6B625A">{{l.site}}</span>
+                  <span style="font-size: 15px; font-weight: 700; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{l.label}}</span>
+                  <span style="font-size: 12px; color: #6B625A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.og}}</span>
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B625A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>
+              </a>
+            </sc-if>
+            <sc-if value="{{l.ended}}" hint-placeholder-val="{{false}}">
+              <div aria-disabled="true" style="display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid #EDE4D6; border-radius: 14px; background: #FAF7F2">
+                <span style="position: relative; width: 84px; height: 84px; flex-shrink: 0; border-radius: 10px; background: #EFEAE2; display: flex; align-items: center; justify-content: center; overflow: hidden">
+                  <span style="{{l.imgStyleDim}}"></span>
+                  <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(47,42,38,0.5); color: #FFFFFF; font-size: 13px; font-weight: 700">종료</span>
+                </span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                  <span style="font-size: 12px; font-weight: 700; color: #6B625A">{{l.site}}</span>
+                  <span style="font-size: 15px; font-weight: 700; line-height: 1.4; color: #6B625A">{{l.label}}</span>
+                  <span style="font-size: 12px; color: #6B625A">종료된 이벤트라 링크를 닫았어요</span>
+                </span>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+
+    <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 28px; padding: 18px 20px 28px; border-top: 8px solid #FBF6EE">
+      <span style="font-size: 15px; font-weight: 700; padding-bottom: 4px">다른 소식</span>
+      <a href="News.dc.html" style="min-height: 48px; display: flex; align-items: center; gap: 8px">
+        <span style="padding: 3px 7px; border-radius: 6px; background: #EFE8DD; color: #4A4238; font-size: 12px; font-weight: 700">공지</span>
+        <span style="flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">안드로이드 앱은 12월 초에 만나요</span>
+      </a>
+    </div>
+  </div>
+
+  <sc-if value="{{nudgeOpen}}" hint-placeholder-val="{{false}}">
+    <div role="status" style="position: absolute; left: 12px; right: 12px; bottom: 20px; display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 12px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 6px 24px rgba(47,42,38,0.18)">
+      <span style="width: 34px; height: 46px; flex-shrink: 0; border-radius: 4px; background: #EAD9C4"></span>
+      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+        <span style="font-size: 12px; color: #6B625A">방금 본 책</span>
+        <span style="font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">겨울 선물의 전설, 저장할까요?</span>
+      </span>
+      <button type="button" onClick="{{nudgeSave}}" style="flex-shrink: 0; height: 40px; padding: 0 14px; border: none; border-radius: 10px; background: #5E6E52; color: #FFFFFF; font-size: 13px; font-weight: 700; cursor: pointer">저장</button>
+      <button type="button" onClick="{{nudgeClose}}" aria-label="안내 닫기" style="flex-shrink: 0; width: 40px; height: 44px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; padding: 0">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B625A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"></path><path d="M6 6l12 12"></path></svg>
+      </button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toast}}" hint-placeholder-val="{{false}}">
+    <div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 28px; padding: 13px 16px; border-radius: 12px; background: #2F2A26; color: #FFFFFF; font-size: 14px; text-align: center">{{toastText}}</div>
+  </sc-if>
+
+  <sc-if value="{{shareOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(47,42,38,0.45)">
+      <button type="button" onClick="{{closeShare}}" aria-label="닫기" style="flex: 1; border: none; background: transparent; cursor: pointer"></button>
+      <div role="dialog" aria-label="공유하기" style="display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 28px; background: #FFFFFF; border-radius: 20px 20px 0 0">
+        <div style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #DDD3C5"></div>
+        <span style="padding: 8px 4px 4px; font-size: 16px; font-weight: 700">이 소식 공유하기</span>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 6px">
+          <button type="button" onClick="{{closeShare}}" style="min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: 14px; background: #F7F2EA; cursor: pointer; font-size: 13px; color: #2F2A26">
+            <span style="width: 40px; height: 40px; border-radius: 20px; background: #FEE500; display: flex; align-items: center; justify-content: center">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="#3A1D1D" aria-hidden="true"><path d="M12 4C7 4 3 7.1 3 11c0 2.4 1.6 4.6 4 5.8L6.2 20l3.6-2.4c.7.1 1.4.2 2.2.2 5 0 9-3.1 9-7s-4-6.8-9-6.8z"></path></svg>
+            </span>카카오톡</button>
+          <button type="button" onClick="{{copyLink}}" style="min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: 14px; background: #F7F2EA; cursor: pointer; font-size: 13px; color: #2F2A26">
+            <span style="width: 40px; height: 40px; border-radius: 20px; background: #FFFFFF; display: flex; align-items: center; justify-content: center">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F2A26" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
+            </span>링크 복사</button>
+          <button type="button" onClick="{{closeShare}}" style="min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: 14px; background: #F7F2EA; cursor: pointer; font-size: 13px; color: #2F2A26">
+            <span style="width: 40px; height: 40px; border-radius: 20px; background: #FFFFFF; display: flex; align-items: center; justify-content: center">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F2A26" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="19" cy="12" r="1.5"></circle></svg>
+            </span>다른 앱</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showEnded":{"editor":"boolean","default":true},"showReturnNudge":{"editor":"boolean","default":true},"$preview":{"width":430,"height":932}}'>
+var SQ = 'width: 84px; height: 84px; background: #E8C9B5';
+var WD = 'width: 84px; height: 44px; background: #D9C8B0';
+var SQD = 'width: 84px; height: 84px; background: #CFC6BB';
+var WDD = 'width: 84px; height: 44px; background: #CFC6BB';
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { share: false, toast: false, toastText: '', saved: {}, nudgeClosed: false }; }
+  componentWillUnmount() { if (this.t) { clearTimeout(this.t); } }
+  renderVals() {
+    var self = this;
+    var showEnded = this.props.showEnded ?? true;
+    var mk = function (site, label, og, wide, ended) {
+      var e = !!ended && showEnded;
+      return { site: site, label: label, og: og, live: !e, ended: e, imgStyle: wide ? WD : SQ, imgStyleDim: wide ? WDD : SQD };
+    };
+    var sections = [
+      { num: '1', title: '크리스마스 그림책 모음', links: [
+        mk('알라딘', '알라딘 크리스마스 그림책 이벤트', '크리스마스 장난감 정리함.머그.후드담요 (대상도서 포함, 국내도서 2만원 이상)', true),
+        mk('예스24', '예스24 크리스마스 그림책 이벤트', '크리스마스 원더랜드 : 크리스마스 책부터 선물하기 좋은 책까지', false)
+      ] },
+      { num: '2', title: '<건전지 엄마> 겨울 리커버 특별판', isNew: true, hasBook: true, book: '건전지 엄마', author: '[작가 · 책 검색으로 자동 연결]', links: [
+        mk('알라딘', '[링크 페이지 제목이 자동으로 들어가요]', '[페이지 설명 한 줄]', true)
+      ] },
+      { num: '3', title: '‘전설 시리즈’ 이지은 작가 신작 <겨울 선물의 전설>', isNew: true, hasBook: true, book: '겨울 선물의 전설', author: '이지은', links: [
+        mk('알라딘', '알라딘 담요', '[링크 페이지 제목이 자동으로 들어가요]', true),
+        mk('예스24', '예스24 핫팩 파우치', '[링크 페이지 제목이 자동으로 들어가요]', false)
+      ] },
+      { num: '4', title: '어스본 크리스마스 도서전', links: [
+        mk('알라딘', '[링크 페이지 제목이 자동으로 들어가요]', '[페이지 설명 한 줄]', true, true)
+      ] }
+    ].map(function (s, i) {
+      var on = !!self.state.saved[i];
+      return Object.assign({ isNew: false, hasBook: false, book: '', author: '' }, s, {
+        savedPressed: on ? 'true' : 'false',
+        saveAria: (s.book || '') + (on ? ' 저장 취소' : ' 읽고 싶은 책에 저장'),
+        saveLabel: on ? '저장됨' : '저장',
+        saveFill: on ? '#3F4D36' : 'none',
+        saveStroke: on ? '#3F4D36' : '#4A4238',
+        saveStyle: 'flex-shrink: 0; min-width: 72px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; ' + (on ? 'border: 1.5px solid #5E6E52; background: #E6EDE0; color: #3F4D36' : 'border: 1.5px solid #DDD3C5; background: #FFFFFF; color: #4A4238'),
+        save: function () {
+          var sv = Object.assign({}, self.state.saved); sv[i] = !on;
+          self.setState({ saved: sv, toast: !on, toastText: '읽고 싶은 책에 저장했어요 · 마이에서 볼 수 있어요' });
+          if (self.t) { clearTimeout(self.t); }
+          if (!on) { self.t = setTimeout(function () { self.setState({ toast: false }); }, 2400); }
+        }
+      });
+    });
+    return {
+      sections: sections,
+      shareOpen: this.state.share,
+      toast: this.state.toast,
+      toastText: this.state.toastText,
+      nudgeOpen: (this.props.showReturnNudge ?? true) && !this.state.nudgeClosed && !this.state.saved[2] && !this.state.toast,
+      nudgeSave: function () { self.setState({ nudgeClosed: true }); sections[2].save(); },
+      nudgeClose: function () { self.setState({ nudgeClosed: true }); },
+      openShare: function () { self.setState({ share: true }); },
+      closeShare: function () { self.setState({ share: false }); },
+      copyLink: function () {
+        self.setState({ share: false, toast: true, toastText: '링크를 복사했어요' });
+        if (self.t) { clearTimeout(self.t); }
+        self.t = setTimeout(function () { self.setState({ toast: false }); }, 2200);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

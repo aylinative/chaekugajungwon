@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>홈 소식 진입점</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4E5D43;text-decoration:none}a:hover{color:#3B4733}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 430px; height: 932px; box-sizing: border-box; display: flex; flex-direction: column; background: #FBF6EE; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #2F2A26; overflow: hidden">
+
+  <div style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; background: #FBF6EE">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <div style="width: 28px; height: 28px; border-radius: 14px; background: #E08F5B"></div>
+      <span style="font-size: 17px; font-weight: 700">책육아정원</span>
+    </div>
+    <div style="display: flex; align-items: center">
+      <a href="News.dc.html" aria-label="정원 소식, 새 글 있음" style="position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #2F2A26">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F2A26" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg>
+        <span style="position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 4px; background: #E08F5B; box-shadow: 0 0 0 2px #FBF6EE"></span>
+      </a>
+      <button type="button" aria-label="검색" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; padding: 0; cursor: pointer">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F2A26" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 4px 0 24px">
+
+    <sc-if value="{{showStrip}}" hint-placeholder-val="{{true}}">
+      <div style="margin: 0 16px; display: flex; align-items: center; background: #FFFFFF; border-radius: 14px; box-shadow: 0 1px 0 rgba(47,42,38,0.06)">
+        <a href="PostBook.dc.html" style="flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 12px; color: #2F2A26">
+          <span style="flex-shrink: 0; padding: 3px 8px; border-radius: 6px; background: #E6EDE0; color: #3F4D36; font-size: 12px; font-weight: 700">책 소식</span>
+          <span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">겨울 그림책 소식 모아봤어요</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B625A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+        <button type="button" onClick="{{hideStrip}}" aria-label="이 소식 닫기" style="flex-shrink: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; padding: 0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B625A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"></path><path d="M6 6l12 12"></path></svg>
+        </button>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; gap: 6px; overflow: hidden; padding: 0 16px">
+      <span style="flex-shrink: 0; padding: 8px 14px; border-radius: 18px; background: #5E6E52; color: #FFFFFF; font-size: 13px; font-weight: 600">전체</span>
+      <span style="flex-shrink: 0; padding: 8px 14px; border-radius: 18px; background: #F3ECE0; color: #4A4238; font-size: 13px">마음·감정</span>
+      <span style="flex-shrink: 0; padding: 8px 14px; border-radius: 18px; background: #F3ECE0; color: #4A4238; font-size: 13px">몸·생활</span>
+      <span style="flex-shrink: 0; padding: 8px 14px; border-radius: 18px; background: #F3ECE0; color: #4A4238; font-size: 13px">가족</span>
+      <span style="flex-shrink: 0; padding: 8px 14px; border-radius: 18px; background: #F3ECE0; color: #4A4238; font-size: 13px">친구·세상</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px; padding: 0 16px">
+      <span style="font-size: 13px; color: #6B625A">우리 아이 시기 먼저</span>
+    </div>
+
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="3">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 0 16px">
+          <span style="font-size: 16px; font-weight: 700">{{s.label}}</span>
+          <span style="font-size: 13px; color: #6B625A">더보기</span>
+        </div>
+        <div style="display: flex; gap: 10px; overflow: hidden; padding: 0 16px">
+          <sc-for list="{{s.books}}" as="b" hint-placeholder-count="3">
+            <div style="flex-shrink: 0; width: 112px; display: flex; flex-direction: column; gap: 6px">
+              <div style="width: 112px; height: 150px; border-radius: 10px; background: {{b.tone}}; display: flex; align-items: flex-end; padding: 8px; box-sizing: border-box">
+                <span style="font-size: 11px; color: #4A4238">[표지]</span>
+              </div>
+              <span style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[책 제목]</span>
+              <span style="font-size: 12px; color: #6B625A">자꾸 꺼내봐요</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="flex-shrink: 0; height: 64px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #EDE4D6; background: #FFFDF9">
+    <span style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 600; color: #4E5D43">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4E5D43" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg>홈</span>
+    <span style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: #6B625A">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B625A" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8"></path><path d="M8 12h8"></path></svg>기록하기</span>
+    <span style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: #6B625A">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B625A" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>마이</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":932}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { strip: true }; }
+  renderVals() {
+    var self = this;
+    var tones = ['#EAD9C4', '#D9E2D0', '#F2D3C2'];
+    var mk = function () { return tones.map(function (t) { return { tone: t }; }); };
+    return {
+      showStrip: this.state.strip,
+      hideStrip: function () { self.setState({ strip: false }); },
+      sections: [ { label: '씨앗 0~11M', books: mk() }, { label: '새싹 12~18M', books: mk() }, { label: '꽃잎 19~30M', books: mk() } ]
+    };
+  }
+}
+</script>
+</body>
+</html>

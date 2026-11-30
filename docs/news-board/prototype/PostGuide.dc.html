@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>책육아 글 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2F2A26;text-decoration:none}a:hover{color:#2F2A26}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="position: relative; width: 430px; height: 932px; box-sizing: border-box; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #2F2A26; overflow: hidden">
+
+  <div style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; border-bottom: 1px solid #F1EBE1">
+    <div style="display: flex; align-items: center; gap: 2px">
+      <a href="News.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F2A26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      </a>
+      <span style="font-size: 15px; font-weight: 600; color: #6B625A">정원 소식</span>
+    </div>
+    <button type="button" onClick="{{openShare}}" aria-label="공유하기" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; padding: 0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F2A26" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><path d="M8.2 10.8l7.6-4.4"></path><path d="M8.2 13.2l7.6 4.4"></path></svg>
+    </button>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column">
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 20px 20px 4px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="padding: 3px 7px; border-radius: 6px; background: #FBE6D8; color: #8A3F14; font-size: 12px; font-weight: 700">책육아</span>
+        <span style="font-size: 13px; color: #6B625A">2026.11.24 · 서점 다니는 워킹맘</span>
+      </div>
+      <h2 style="margin: 0; font-size: 23px; line-height: 1.4; font-weight: 700; letter-spacing: -0.01em">[예시] 잠자리 독서 루틴 만들기</h2>
+      <p style="margin: 6px 0 0; font-size: 16px; line-height: 1.75">잠들기 전 책 읽기를 습관으로 만들고 싶은 분들께 우리 집 방법을 나눠요.</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px; padding: 24px 20px 0">
+      <h3 style="margin: 0; display: flex; gap: 8px; font-size: 17px; line-height: 1.45; font-weight: 700"><span style="color: #5E6E52">1</span><span>책 고르기는 아이에게 맡겨요</span></h3>
+      <ul style="margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 1.7">
+        <li>두세 권 중에서 고르게 해요</li>
+        <li>같은 책을 또 골라도 그대로 읽어요</li>
+      </ul>
+      <figure style="margin: 4px 0 0; display: flex; flex-direction: column; gap: 8px">
+        <button type="button" onClick="{{openPhoto}}" aria-label="사진 크게 보기: 침대 옆 책 바구니" style="width: 100%; aspect-ratio: 4 / 3; border: none; border-radius: 14px; background: #D8C7B1; display: flex; align-items: center; justify-content: center; cursor: zoom-in; padding: 0; color: #5A4E42; font-size: 13px">[운영자가 올린 사진 · 원본 비율 그대로, 자르지 않음]</button>
+        <figcaption style="font-size: 13px; color: #6B625A; text-align: center">침대 옆 책 바구니</figcaption>
+      </figure>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px; padding: 28px 20px 0">
+      <h3 style="margin: 0; display: flex; gap: 8px; font-size: 17px; line-height: 1.45; font-weight: 700"><span style="color: #5E6E52">2</span><span>마지막 책은 정해 둬요</span></h3>
+      <p style="margin: 0; font-size: 16px; line-height: 1.75"><span style="font-weight: 700">달님 안녕</span>처럼 짧고 조용한 책이 좋아요.</p>
+
+      <sc-if value="{{bigCover}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; justify-content: center; padding: 4px 0">
+          <span style="width: 100%; max-width: 240px; aspect-ratio: 3 / 4; border-radius: 6px; background: #EAD9C4; box-shadow: 0 4px 14px rgba(47,42,38,0.14); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: #6B625A; padding: 12px; box-sizing: border-box">[책 표지 · 책 검색 주소 그대로 · 최대 폭 240px]</span>
+        </div>
+      </sc-if>
+
+      <div style="display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 12px; background: #FBF6EE">
+        <a href="#" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px">
+          <span style="width: 34px; height: 46px; flex-shrink: 0; border-radius: 4px; background: #EAD9C4"></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+            <span style="font-size: 14px; font-weight: 700">달님 안녕</span>
+            <span style="font-size: 12px; color: #6B625A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[작가 · 책 검색으로 자동 연결] · 책 정보 보기</span>
+          </span>
+        </a>
+        <button type="button" onClick="{{save}}" aria-pressed="{{savedPressed}}" aria-label="{{saveAria}}" style="{{saveStyle}}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="{{saveFill}}" stroke="{{saveStroke}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"></path></svg>
+          <span>{{saveLabel}}</span>
+        </button>
+      </div>
+
+      <figure style="margin: 4px 0 0; display: flex; flex-direction: column; gap: 8px">
+        <button type="button" onClick="{{openPhoto}}" aria-label="사진 크게 보기: 마지막 책은 정해 둬요" style="width: 100%; aspect-ratio: 3 / 4; border: none; border-radius: 14px; background: #CDBBA3; display: flex; align-items: center; justify-content: center; cursor: zoom-in; padding: 0; color: #5A4E42; font-size: 13px">[세로 사진 예시 · 설명이 없으면 캡션 없음]</button>
+      </figure>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 28px; padding: 18px 20px 28px; border-top: 8px solid #FBF6EE">
+      <span style="font-size: 15px; font-weight: 700; padding-bottom: 4px">다른 소식</span>
+      <a href="PostBook.dc.html" style="min-height: 48px; display: flex; align-items: center; gap: 8px">
+        <span style="padding: 3px 7px; border-radius: 6px; background: #E6EDE0; color: #3F4D36; font-size: 12px; font-weight: 700">책 소식</span>
+        <span style="flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">겨울 그림책 소식 모아봤어요</span>
+      </a>
+    </div>
+  </div>
+
+  <sc-if value="{{toast}}" hint-placeholder-val="{{false}}">
+    <div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 28px; padding: 13px 16px; border-radius: 12px; background: #2F2A26; color: #FFFFFF; font-size: 14px; text-align: center">{{toastText}}</div>
+  </sc-if>
+
+  <sc-if value="{{photoOpen}}" hint-placeholder-val="{{false}}">
+    <div role="dialog" aria-label="사진 크게 보기" style="position: absolute; inset: 0; display: flex; flex-direction: column; background: #111111">
+      <div style="height: 56px; display: flex; align-items: center; justify-content: flex-end; padding: 0 8px">
+        <button type="button" onClick="{{closePhoto}}" aria-label="닫기" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; padding: 0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"></path><path d="M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 0 56px">
+        <span style="width: 100%; aspect-ratio: 4 / 3; background: #D8C7B1; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5A4E42">[사진 원본 비율 · 두 손가락으로 확대]</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{shareOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(47,42,38,0.45)">
+      <button type="button" onClick="{{closeShare}}" aria-label="닫기" style="flex: 1; border: none; background: transparent; cursor: pointer"></button>
+      <div role="dialog" aria-label="공유하기" style="display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 28px; background: #FFFFFF; border-radius: 20px 20px 0 0">
+        <div style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #DDD3C5"></div>
+        <span style="padding: 8px 4px 4px; font-size: 16px; font-weight: 700">이 소식 공유하기</span>
+        <span style="padding: 0 4px; font-size: 12px; color: #6B625A">공유 시트는 책 소식 상세와 같은 컴포넌트를 써요</span>
+        <button type="button" onClick="{{closeShare}}" style="min-height: 48px; margin-top: 6px; border: none; border-radius: 12px; background: #F7F2EA; font-size: 14px; cursor: pointer">닫기</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showBigCover":{"editor":"boolean","default":true},"$preview":{"width":430,"height":932}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { share: false, photo: false, toast: false, toastText: '', saved: false }; }
+  componentWillUnmount() { if (this.t) { clearTimeout(this.t); } }
+  renderVals() {
+    var self = this;
+    var on = this.state.saved;
+    return {
+      bigCover: this.props.showBigCover ?? true,
+      savedPressed: on ? 'true' : 'false',
+      saveAria: on ? '달님 안녕 저장 취소' : '달님 안녕 읽고 싶은 책에 저장',
+      saveLabel: on ? '저장됨' : '저장',
+      saveFill: on ? '#3F4D36' : 'none',
+      saveStroke: on ? '#3F4D36' : '#4A4238',
+      saveStyle: 'flex-shrink: 0; min-width: 72px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; ' + (on ? 'border: 1.5px solid #5E6E52; background: #E6EDE0; color: #3F4D36' : 'border: 1.5px solid #DDD3C5; background: #FFFFFF; color: #4A4238'),
+      save: function () {
+        self.setState({ saved: !on, toast: !on, toastText: '읽고 싶은 책에 저장했어요 · 마이에서 볼 수 있어요' });
+        if (self.t) { clearTimeout(self.t); }
+        if (!on) { self.t = setTimeout(function () { self.setState({ toast: false }); }, 2400); }
+      },
+      toast: this.state.toast,
+      toastText: this.state.toastText,
+      photoOpen: this.state.photo,
+      openPhoto: function () { self.setState({ photo: true }); },
+      closePhoto: function () { self.setState({ photo: false }); },
+      shareOpen: this.state.share,
+      openShare: function () { self.setState({ share: true }); },
+      closeShare: function () { self.setState({ share: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
