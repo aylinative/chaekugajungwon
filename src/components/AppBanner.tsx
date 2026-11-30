@@ -59,13 +59,14 @@ export default function AppBanner() {
     }
   }
 
+  // 올리브 배경·크림 버튼 (2026.12.01 운영자 — 홈 배경과 같은 색이라 눈에 안 띄어서)
   return (
-    <div className="flex items-center gap-2.5 border-b border-black/5 bg-surface px-3 py-2">
+    <div className="flex items-center gap-2.5 bg-main px-3 py-2 text-white">
       <button
         type="button"
         onClick={dismiss}
         aria-label="앱 안내 닫기"
-        className="-ml-1 flex h-7 w-7 shrink-0 items-center justify-center text-text/40"
+        className="-ml-1 flex h-7 w-7 shrink-0 items-center justify-center text-white/70"
       >
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M6 6l12 12M18 6 6 18" />
@@ -75,11 +76,11 @@ export default function AppBanner() {
       <img src="/icon-192.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg" />
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate text-sm font-semibold">책육아정원 앱</p>
-        <p className="truncate text-xs text-text/60">앱에서 더 편하게 기록해요</p>
+        <p className="truncate text-xs text-white/80">앱에서 더 편하게 기록해요</p>
       </div>
       <a
         href={storeUrl}
-        className="shrink-0 rounded-full border border-main/40 px-3 py-1 text-xs font-medium text-main"
+        className="shrink-0 rounded-full bg-bg px-3 py-1 text-xs font-semibold text-main"
       >
         앱 보기
       </a>
