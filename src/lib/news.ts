@@ -41,11 +41,10 @@ function toListItem(r: ListRow): NewsListItem {
   }
 }
 
-// 보이는 글 — 고정 글 먼저, 그다음 최신순. kind를 주면 그 분류만(탭)
-// ※ 페이지 나누기는 아직 없음 — 탭마다 최근 100개. 글이 많아지면 '더 보기'(CLAUDE.md Deferred TODO)
-export async function getNewsList(supabase: SupabaseClient, limit = 100, kind?: NewsKind): Promise<NewsListItem[]> {
+// 보이는 글 — 고정 글 먼저, 그다음 최신순. kinds를 주면 그 분류만(탭)
+export async function getNewsList(supabase: SupabaseClient, limit = 10, kinds?: NewsKind[]): Promise<NewsListItem[]> {
   let q = supabase.from('news_posts').select(LIST_SELECT).is('hidden_at', null)
-  if (kind) q = q.eq('kind', kind)
+  if (kinds?.length) q = q.in('kind', kinds)
   const { data, error } = await q
     .order('is_pinned', { ascending: false })
     .order('published_at', { ascending: false })

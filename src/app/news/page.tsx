@@ -24,22 +24,41 @@ const TABS: { value: NewsKind | 'all'; label: string }[] = [
 // 정원 소식 목록 (2026.12.01) — 시안 News.dc.html
 //   탭: 전체/공지/책 소식/책육아. 공지는 맨 위 한 줄 목록('책 소식'·'책육아' 탭에서는 숨김), 나머지는 카드.
 //   카드 썸네일은 글에 넣은 첫 책 표지 1장(운영자 확정 A안) + '📚 책 N권'
-export default async function NewsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const { tab: rawTab } = await searchParams
+//   한 번에 10개, 아래 '더 보기'로 10개씩 더(운영자 2026.12.01 — 길어지지 않게). 전체 탭의 공지는 최근 3개만
+const PAGE_SIZE = 10
+const NOTICE_PREVIEW = 3
+
+export default async function NewsPage({ searchParams }: { searchParams: Promise<{ tab?: string; n?: string }> }) {
+  const { tab: rawTab, n: rawN } = await searchParams
   const tab = TABS.some((t) => t.value === rawTab) ? (rawTab as NewsKind | 'all') : 'all'
+  const shown = Math.min(Math.max(Math.ceil((Number(rawN) || PAGE_SIZE) / PAGE_SIZE) * PAGE_SIZE, PAGE_SIZE), 500)
 
   const supabase = await createServerSupabase()
+  // 하나 더 받아서 '더 보기'가 필요한지 안다
   const [
     {
       data: { user },
     },
-    posts,
-  ] = await Promise.all([supabase.auth.getUser(), getNewsList(supabase, 100, tab === 'all' ? undefined : tab)])
+    noticeRows,
+    cardRows,
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    tab === 'all'
+      ? getNewsList(supabase, NOTICE_PREVIEW + 1, ['notice'])
+      : tab === 'notice'
+        ? getNewsList(supabase, shown + 1, ['notice'])
+        : Promise.resolve([]),
+    tab === 'notice' ? Promise.resolve([]) : getNewsList(supabase, shown + 1, tab === 'all' ? ['book', 'guide'] : [tab]),
+  ])
   const isOperator = user ? await getIsOperator(supabase, user.id) : false
 
-  const latestAt = posts.reduce<string | null>((max, p) => (!max || p.publishedAt > max ? p.publishedAt : max), null)
-  const notices = tab === 'all' || tab === 'notice' ? posts.filter((p) => p.kind === 'notice') : []
-  const cards = tab === 'notice' ? [] : posts.filter((p) => p.kind !== 'notice' && (tab === 'all' || p.kind === tab))
+  const noticeLimit = tab === 'all' ? NOTICE_PREVIEW : shown
+  const notices = noticeRows.slice(0, noticeLimit)
+  const moreNotices = noticeRows.length > noticeLimit
+  const cards = cardRows.slice(0, shown)
+  const hasMore = tab === 'notice' ? moreNotices : cardRows.length > shown
+  const latestAt = [...notices, ...cards].reduce<string | null>((max, p) => (!max || p.publishedAt > max ? p.publishedAt : max), null)
+  const moreHref = `/news?${tab === 'all' ? '' : `tab=${tab}&`}n=${shown + PAGE_SIZE}`
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
@@ -83,12 +102,29 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
                 </Link>
               </li>
             ))}
+            {tab === 'all' && moreNotices && (
+              <li>
+                <Link href="/news?tab=notice" className="flex min-h-11 items-center justify-center text-xs text-text/50">
+                  공지 모두 보기 ›
+                </Link>
+              </li>
+            )}
           </ul>
         )}
 
         {cards.map((p) => (
           <NewsCard key={p.id} post={p} />
         ))}
+
+        {hasMore && (
+          <Link
+            href={moreHref}
+            scroll={false}
+            className="flex min-h-11 items-center justify-center rounded-2xl bg-surface-muted text-sm text-text/60"
+          >
+            더 보기
+          </Link>
+        )}
 
         {notices.length === 0 && cards.length === 0 && (
           <p className="py-16 text-center text-sm text-text/45">아직 올라온 소식이 없어요.</p>

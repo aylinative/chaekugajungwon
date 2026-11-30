@@ -30,5 +30,5 @@
   ■ 책 검색 코드를 lib/bookSearch(searchCatalog)로 분리 — /api/books/search와 정원 소식 공용.
 → CLAUDE.md 12장 저장 항목 보충: /api/books/[id]/bookmark도 '삭제한 기록'은 읽은 책으로 치지 않음(/api/bookmarks와 같은 기준으로 맞춤).
 → Deferred TODO 추가:
-  □ [정원 소식] 목록 페이지 나누기 — 지금은 탭마다 최근 100개. 글이 많아지면 '더 보기'.
+  (목록은 10개씩 + '더 보기', 전체 탭 공지는 최근 3개 + '공지 모두 보기' — 운영자 2026.12.01)
   □ [정원 소식] 책육아 글쓰기(붙여넣기 자동 정리·사진 news-images) — 내용 생기면(WORK_ORDER 4-1).
