@@ -138,6 +138,8 @@ OAuth 2.0 (Supabase Auth 연동)
   ■ 아이폰 유니버설 링크(2026.11.15): 사이트 모든 화면 링크를 앱으로(/auth·/api 제외). /.well-known/apple-app-site-association → api 라우트(next.config rewrite,
     팀 ID=APPLE_TEAM_ID). 앱: App.entitlements applinks + SceneDelegate가 받은 주소를 웹뷰에 띄움(앱 1.0.1, 앱 ID에 Associated Domains 필요).
     카톡·스레드 등 앱 안 브라우저에선 앱으로 안 넘어갈 수 있음. 사파리 스마트 앱 배너(layout itunes appId 6830438312, 열기=앱 첫 화면).
+    사파리 외 브라우저(앱 안 브라우저 등)는 우리 앱 안내 띠 배너(components/AppBanner) — 올리브 배경·흰 글자 + 크림(bg-bg) '앱 보기' 버튼(2026.12.01 운영자, 홈 배경과 같아 눈에 안 띄어서).
+      사파리의 애플 스마트 앱 배너는 애플이 그려 색 변경 불가.
 
 탭
 아이콘
