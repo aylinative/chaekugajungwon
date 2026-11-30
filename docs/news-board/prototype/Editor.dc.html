@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>운영자 붙여넣기 글쓰기</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2F2A26;text-decoration:none}a:hover{color:#2F2A26}
+button{font-family:inherit}
+input{font-family:inherit}
+textarea{font-family:inherit}
+</style>
+</helmet>
+<div style="position: relative; width: 430px; height: 932px; box-sizing: border-box; display: flex; flex-direction: column; background: #FBF6EE; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #2F2A26; overflow: hidden">
+
+  <div style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; background: #FFFFFF; border-bottom: 1px solid #EDE4D6">
+    <a href="News.dc.html" style="min-width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 8px; font-size: 15px; color: #4A4238">취소</a>
+    <span style="font-size: 16px; font-weight: 700">소식 쓰기</span>
+    <a href="{{previewHref}}" style="min-width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 8px; font-size: 15px; font-weight: 600; color: #3F4D36">미리보기</a>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px 16px 110px">
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="3">
+        <button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.style}}">{{c.name}}</button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <label for="ed-title" style="font-size: 13px; font-weight: 700; color: #4A4238">제목</label>
+      <input id="ed-title" type="text" value="{{titleVal}}" style="height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #DDD3C5; border-radius: 12px; background: #FFFFFF; font-size: 16px; color: #2F2A26">
+    </div>
+
+    <sc-if value="{{isPaste}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <label for="ed-body" style="font-size: 13px; font-weight: 700; color: #4A4238">내용 붙여넣기</label>
+        <span style="font-size: 12px; line-height: 1.6; color: #6B625A">{{pasteHelp}}</span>
+        <textarea id="ed-body" rows="16" readonly value="{{sample}}" style="resize: none; padding: 12px 14px; border: 1px solid #DDD3C5; border-radius: 12px; background: #FFFFFF; font-size: 13px; line-height: 1.6; color: #2F2A26"></textarea>
+        <button type="button" onClick="{{parse}}" style="height: 52px; border: none; border-radius: 14px; background: #5E6E52; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer">자동으로 정리하기</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isResult}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <span style="font-size: 13px; font-weight: 700; color: #4A4238">{{resultTitle}}</span>
+          <button type="button" onClick="{{back}}" style="min-height: 44px; border: none; background: transparent; color: #3F4D36; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0 4px">다시 붙여넣기</button>
+        </div>
+
+        <div style="padding: 12px 14px; border-radius: 12px; background: #E6EDE0; font-size: 13px; line-height: 1.6; color: #3F4D36">{{resultSummary}}</div>
+
+        <sc-for list="{{links}}" as="l" hint-placeholder-count="6">
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: #FFFFFF">
+            <span style="font-size: 12px; font-weight: 700; color: #5E6E52">{{l.section}}</span>
+            <div style="display: flex; gap: 10px; align-items: center">
+              <span style="width: 52px; height: 52px; flex-shrink: 0; border-radius: 8px; background: #F6F0E6; display: flex; align-items: center; justify-content: center; overflow: hidden">
+                <span style="{{l.img}}"></span>
+              </span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.label}}</span>
+                <span style="font-size: 12px; color: #6B625A">{{l.site}} · {{l.status}}</span>
+              </span>
+              <button type="button" onClick="{{l.flip}}" aria-pressed="{{l.pressed}}" aria-label="{{l.aria}}" style="flex-shrink: 0; min-height: 44px; display: flex; align-items: center; gap: 6px; border: none; background: transparent; cursor: pointer; padding: 0">
+                <span style="font-size: 12px; color: #4A4238">종료</span>
+                <span style="{{l.track}}"><span style="{{l.knob}}"></span></span>
+              </button>
+            </div>
+          </div>
+        </sc-for>
+
+        <sc-for list="{{slots}}" as="ph" hint-placeholder-count="2">
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: #FFFFFF">
+            <span style="font-size: 12px; font-weight: 700; color: #5E6E52">{{ph.section}}</span>
+            <div style="display: flex; gap: 10px; align-items: center">
+              <span style="{{ph.thumbStyle}}">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{ph.iconStroke}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="1.8"></circle><path d="M21 16l-5-5-8 8"></path></svg>
+              </span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ph.caption}}</span>
+                <span style="font-size: 12px; color: #6B625A">{{ph.status}}</span>
+              </span>
+              <button type="button" onClick="{{ph.pick}}" style="{{ph.btnStyle}}">{{ph.btnLabel}}</button>
+            </div>
+          </div>
+        </sc-for>
+
+        <sc-for list="{{books}}" as="bk" hint-placeholder-count="1">
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: #FFFFFF">
+            <span style="font-size: 12px; font-weight: 700; color: #5E6E52">{{bk.section}}</span>
+            <div style="display: flex; gap: 10px; align-items: center">
+              <span style="width: 40px; height: 54px; flex-shrink: 0; border-radius: 4px; background: #EAD9C4"></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{bk.title}}</span>
+                <span style="font-size: 12px; color: #6B625A">책 검색으로 연결됨 · 바꾸기</span>
+              </span>
+              <button type="button" onClick="{{bk.flip}}" aria-pressed="{{bk.pressed}}" aria-label="{{bk.aria}}" style="flex-shrink: 0; min-height: 44px; display: flex; align-items: center; gap: 6px; border: none; background: transparent; cursor: pointer; padding: 0">
+                <span style="font-size: 12px; color: #4A4238">표지 크게</span>
+                <span style="{{bk.track}}"><span style="{{bk.knob}}"></span></span>
+              </button>
+            </div>
+          </div>
+        </sc-for>
+
+        <div style="display: flex; flex-direction: column; padding: 4px 14px; border-radius: 14px; background: #FFFFFF">
+          <sc-for list="{{toggles}}" as="t" hint-placeholder-count="2">
+            <button type="button" onClick="{{t.flip}}" aria-pressed="{{t.pressed}}" style="{{t.rowStyle}}">
+              <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left">
+                <span style="font-size: 14px; font-weight: 600; color: #2F2A26">{{t.label}}</span>
+                <span style="font-size: 12px; color: #6B625A">{{t.help}}</span>
+              </span>
+              <span style="{{t.track}}"><span style="{{t.knob}}"></span></span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{isResult}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 24px; background: #FFFFFF; border-top: 1px solid #EDE4D6">
+      <button type="button" style="width: 100%; height: 52px; border: none; border-radius: 14px; background: #5E6E52; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer">발행하기</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":932}}'>
+var SQ = 'width: 52px; height: 52px; background: #E8C9B5';
+var WD = 'width: 52px; height: 28px; background: #D9C8B0';
+var LINKS = [
+  { section: '1. 크리스마스 그림책 모음', label: '알라딘 크리스마스 그림책 이벤트', site: '알라딘', wide: true },
+  { section: '1. 크리스마스 그림책 모음', label: '예스24 크리스마스 그림책 이벤트', site: '예스24', wide: false },
+  { section: '2. [신간] <건전지 엄마> · 책 연결됨', label: '[페이지 제목 자동]', site: '알라딘', wide: true },
+  { section: '3. [신간] <겨울 선물의 전설> · 책 연결됨', label: '알라딘 담요', site: '알라딘', wide: true },
+  { section: '3. [신간] <겨울 선물의 전설> · 책 연결됨', label: '예스24 핫팩 파우치', site: '예스24', wide: false },
+  { section: '4. 어스본 크리스마스 도서전', label: '[페이지 제목 자동]', site: '알라딘', wide: true }
+];
+var SLOTS = [
+  { section: '1. 책 고르기는 아이에게 맡겨요', caption: '침대 옆 책 바구니' },
+  { section: '2. 마지막 책은 정해 둬요', caption: '[설명 없음 · 대체 텍스트는 제목으로]' }
+];
+var BOOKS = [
+  { section: '2. 마지막 책은 정해 둬요', title: '달님 안녕' }
+];
+var SAMPLES = {
+  '책 소식': {
+    title: '겨울 그림책 소식 모아봤어요',
+    help: '평소 쓰던 대로 붙여넣으면 돼요. 숫자로 시작하는 줄은 소제목, [신간]은 신간 표시, <책 제목>은 책 연결, 링크 바로 윗줄은 링크 이름이 돼요.',
+    text: '겨울 그림책들이 하나둘 나오고 있어서 소식 알려드려요.\n책 고를 때 참고하시면 좋을 것 같아요.\n\n1. 크리스마스 그림책 모음\n알라딘 크리스마스 그림책 이벤트\nhttps://www.aladin.co.kr/events/wevent.aspx?EventId=317909\n\n예스24 크리스마스 그림책 이벤트\nhttps://event.yes24.com/template?EventNo=278105\n\n2. [신간] <건전지 엄마> 겨울 리커버 특별판\nhttps://www.aladin.co.kr/events/wevent.aspx?EventId=317995\n\n3. [신간] \'전설 시리즈\' 이지은 작가 신작 <겨울 선물의 전설>\n알라딘 담요\nhttps://www.aladin.co.kr/events/wevent.aspx?EventId=317901\n예스24 핫팩 파우치\nhttps://event.yes24.com/template?EventNo=278193\n\n4. 어스본 크리스마스 도서전\nhttps://www.aladin.co.kr/events/wevent.aspx?EventId=318082'
+  },
+  '책육아': {
+    title: '[예시] 잠자리 독서 루틴 만들기',
+    help: '숫자로 시작하는 줄은 소제목, "- "로 시작하는 줄은 목록, [사진] 또는 [사진: 설명]만 있는 줄은 사진 칸, <책 제목>은 책 연결이 돼요.',
+    text: '[예시 글 · 실제로는 운영자가 쓴 글이 들어가요]\n잠들기 전 책 읽기를 습관으로 만들고 싶은 분들께 우리 집 방법을 나눠요.\n\n1. 책 고르기는 아이에게 맡겨요\n- 두세 권 중에서 고르게 해요\n- 같은 책을 또 골라도 그대로 읽어요\n[사진: 침대 옆 책 바구니]\n\n2. 마지막 책은 정해 둬요\n<달님 안녕>처럼 짧고 조용한 책이 좋아요.\n[사진]'
+  },
+  '공지': {
+    title: '안드로이드 앱은 12월 초에 만나요',
+    help: '공지는 링크나 책 없이 글만 써도 돼요. 같은 규칙이 그대로 적용돼요.',
+    text: '[예시 공지]\n안드로이드 앱을 마지막으로 점검하고 있어요.\n12월 초에 플레이스토어에서 만날 수 있어요.'
+  }
+};
+function sw(on) {
+  return {
+    track: 'flex-shrink: 0; width: 42px; height: 26px; border-radius: 13px; position: relative; transition: background 160ms ease; background: ' + (on ? '#5E6E52' : '#DDD3C5'),
+    knob: 'position: absolute; top: 3px; width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; transition: left 160ms ease; left: ' + (on ? '19px' : '3px')
+  };
+}
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { cat: '책 소식', step: 'paste', ended: {}, photos: {}, big: {}, pin: false, strip: true }; }
+  renderVals() {
+    var self = this;
+    var st = this.state;
+    var isBook = st.cat === '책 소식';
+    var isGuide = st.cat === '책육아';
+    var sample = SAMPLES[st.cat];
+    var cats = ['공지', '책 소식', '책육아'].map(function (name) {
+      var on = st.cat === name;
+      return {
+        name: name,
+        pressed: on ? 'true' : 'false',
+        pick: function () { self.setState({ cat: name, step: 'paste', pin: name === '공지' }); },
+        style: 'min-height: 44px; border-radius: 12px; font-size: 14px; cursor: pointer; ' + (on ? 'border: 1.5px solid #5E6E52; background: #5E6E52; color: #FFFFFF; font-weight: 700' : 'border: 1.5px solid #DDD3C5; background: #FFFFFF; color: #4A4238; font-weight: 500')
+      };
+    });
+    var links = !isBook ? [] : LINKS.map(function (l, i) {
+      var on = !!st.ended[i];
+      var s = sw(on);
+      return {
+        section: l.section, label: l.label, site: l.site,
+        status: on ? '종료 · 링크 닫힘' : '이미지·제목 가져옴',
+        img: l.wide ? WD : SQ,
+        pressed: on ? 'true' : 'false',
+        aria: l.label + ' 종료 처리',
+        flip: function () { var e = Object.assign({}, st.ended); e[i] = !on; self.setState({ ended: e }); },
+        track: s.track, knob: s.knob
+      };
+    });
+    var slots = !isGuide ? [] : SLOTS.map(function (p, i) {
+      var has = !!st.photos[i];
+      return {
+        section: p.section, caption: p.caption,
+        status: has ? '사진 1장 · 1600px로 줄여서 올려요' : '사진을 골라 주세요',
+        btnLabel: has ? '바꾸기' : '사진 선택',
+        iconStroke: has ? '#FFFFFF' : '#8A7F73',
+        thumbStyle: 'width: 52px; height: 52px; flex-shrink: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; ' + (has ? 'background: #B9A58C' : 'background: #F6F0E6; border: 1.5px dashed #CFC3B3; box-sizing: border-box'),
+        btnStyle: 'flex-shrink: 0; min-width: 76px; height: 40px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; ' + (has ? 'border: 1.5px solid #DDD3C5; background: #FFFFFF; color: #4A4238' : 'border: none; background: #5E6E52; color: #FFFFFF'),
+        pick: function () { var ph = Object.assign({}, st.photos); ph[i] = true; self.setState({ photos: ph }); }
+      };
+    });
+    var books = !isGuide ? [] : BOOKS.map(function (b, i) {
+      var on = !!st.big[i];
+      var s = sw(on);
+      return {
+        section: b.section, title: b.title,
+        pressed: on ? 'true' : 'false',
+        aria: b.title + ' 표지 크게 보기',
+        flip: function () { var g = Object.assign({}, st.big); g[i] = !on; self.setState({ big: g }); },
+        track: s.track, knob: s.knob
+      };
+    });
+    var defs = [
+      { key: 'pin', label: '목록 맨 위에 고정', help: '공지에 써요. 고정은 2개까지' },
+      { key: 'strip', label: '홈 화면 띠로 알리기', help: '한 번에 1개. 새 글을 띠로 올리면 이전 글은 내려가요' }
+    ];
+    var toggles = defs.map(function (d, i) {
+      var on = !!st[d.key];
+      var s = sw(on);
+      return {
+        label: d.label, help: d.help,
+        pressed: on ? 'true' : 'false',
+        flip: function () { var o = {}; o[d.key] = !on; self.setState(o); },
+        rowStyle: 'width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: none; background: transparent; padding: 10px 0; cursor: pointer; ' + (i > 0 ? 'border-top: 1px solid #F1EBE1' : ''),
+        track: s.track, knob: s.knob
+      };
+    });
+    var resultTitle = isBook ? '정리 결과 · 링크 6개' : (isGuide ? '정리 결과 · 사진 칸 2개' : '정리 결과');
+    var resultSummary = isBook
+      ? '링크 6개의 이미지와 제목을 가져왔어요. 책 2권을 찾아 연결했어요. 끝난 이벤트는 \'종료\'를 켜면 링크가 닫혀요.'
+      : (isGuide ? '소제목 2개, 목록 2줄, 사진 칸 2개, 책 1권을 정리했어요. 사진 칸마다 사진을 골라 주세요. 사진 없이 발행하면 빈 칸은 빠져요.' : '문단 2개를 정리했어요. 링크와 책은 없어요.');
+    return {
+      cats: cats,
+      titleVal: sample.title,
+      pasteHelp: sample.help,
+      sample: sample.text,
+      previewHref: isGuide ? 'PostGuide.dc.html' : 'PostBook.dc.html',
+      isPaste: st.step === 'paste',
+      isResult: st.step === 'result',
+      resultTitle: resultTitle,
+      resultSummary: resultSummary,
+      parse: function () { self.setState({ step: 'result' }); },
+      back: function () { self.setState({ step: 'paste' }); },
+      links: links,
+      slots: slots,
+      books: books,
+      toggles: toggles
+    };
+  }
+}
+</script>
+</body>
+</html>
