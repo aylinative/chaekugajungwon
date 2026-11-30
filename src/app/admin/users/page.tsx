@@ -29,7 +29,9 @@ async function fetchAll<T>(load: (from: number, to: number) => PromiseLike<{ dat
   return rows
 }
 
-export default async function AdminUsersPage() {
+// 상단 탭 [가입][기록] (2026.12.01 운영자 — 한 페이지가 너무 길어서). 주소 ?tab=records — 새로고침·뒤로 가기에도 유지
+export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const tab = (await searchParams).tab === 'records' ? 'records' : 'signup'
   const supabase = await createServerSupabase()
   const {
     data: { user },
@@ -102,6 +104,27 @@ export default async function AdminUsersPage() {
       </header>
 
       <main className="mx-auto w-full max-w-md flex-1 space-y-6 px-4 pb-24 pt-4">
+        <nav className="flex gap-2" aria-label="보기 선택">
+          {([
+            ['signup', '가입', '/admin/users'],
+            ['records', '기록', '/admin/users?tab=records'],
+          ] as const).map(([key, label, href]) => (
+            <Link
+              key={key}
+              href={href}
+              replace
+              aria-current={tab === key ? 'page' : undefined}
+              className={`rounded-full px-4 py-1.5 text-sm font-medium ${
+                tab === key ? 'bg-main text-white' : 'bg-surface-muted text-text/60'
+              }`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        {tab === 'signup' && (
+        <>
         <section className="grid grid-cols-2 gap-2">
           {cards.map((c) => (
             <div key={c.label} className="rounded-2xl bg-surface px-4 py-3 shadow-sm">
@@ -151,6 +174,11 @@ export default async function AdminUsersPage() {
           </ul>
         </section>
 
+        </>
+        )}
+
+        {tab === 'records' && (
+        <>
         {/* 기록 현황 (2026.12.01) — 쓴 날 기준, 지운 기록 제외, 재독 포함 */}
         <section className="grid grid-cols-2 gap-2">
           {recordCards.map((c) => (
@@ -195,6 +223,9 @@ export default async function AdminUsersPage() {
             ))}
           </ul>
         </section>
+
+        </>
+        )}
 
         <p className="px-1 text-[11px] text-text/40">탈퇴한 계정은 집계에서 빠져요. 운영자·테스트 계정도 포함된 숫자예요.</p>
       </main>
