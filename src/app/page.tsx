@@ -10,6 +10,8 @@ import { LoginPromptFromUrl } from '@/components/auth/LoginSheet'
 import FeedSections from '@/components/feed/FeedSections'
 import BookSourceNotice from '@/components/BookSourceNotice'
 import { bookSourcePhase } from '@/lib/bookSource'
+import { getNewsHomeInfo } from '@/lib/news'
+import NewsStrip from '@/components/news/NewsStrip'
 import type { Metadata } from 'next'
 
 // 홈 canonical을 실서비스 도메인 루트로 고정 (베타 도메인 중복 색인 방지, 브랜드 검색 대응)
@@ -68,7 +70,11 @@ export default async function Home({
     ]
   }
 
-  const { operatorTags, sections, myBookIds } = await getFeedData(supabase, { tag, cat }, user?.id)
+  // 정원 소식 진입점(헤더 새 글 점·홈 띠)은 피드와 같이 불러온다
+  const [{ operatorTags, sections, myBookIds }, news] = await Promise.all([
+    getFeedData(supabase, { tag, cat }, user?.id),
+    getNewsHomeInfo(supabase),
+  ])
   const filterLabel = tag ? operatorTags.find((t) => t.slug === tag || t.name === tag)?.name ?? tag : cat
   const hasAnyPost = sections.some((s) => s.cards.length > 0)
   const sourceNotice = bookSourcePhase()
@@ -89,7 +95,7 @@ export default async function Home({
       )}
       {/* 로그인이 필요한 화면(기록하기·마이)에 바로 들어온 게스트: /?login=record&next=… → 로그인 시트 */}
       <LoginPromptFromUrl reason={login} next={next} />
-      <FeedHeader isLoggedIn={Boolean(user)} />
+      <FeedHeader isLoggedIn={Boolean(user)} latestNewsAt={news.latestAt} />
       {withdrawn === '1' && (
         <p className="mx-4 mt-3 rounded-xl bg-surface-muted px-4 py-2.5 text-center text-xs text-text/70">
           탈퇴가 완료됐어요. 그동안 함께해 주셔서 고마워요.
@@ -97,6 +103,8 @@ export default async function Home({
       )}
       {/* 책 정보 제공처 변경(예스24) 공지 — 시행 전 공지 기간에만 (2026.11.17) */}
       {sourceNotice.phase === 'upcoming' && <BookSourceNotice startLabel={sourceNotice.startLabel} />}
+      {/* 정원 소식 한 줄 띠 — 운영자가 '홈 상단 띠'로 올린 글 하나, 닫으면 이 기기에서 같은 글은 다시 안 보임 */}
+      {news.strip && <NewsStrip id={news.strip.id} kind={news.strip.kind} title={news.strip.title} />}
       <TopicFilterBar tags={operatorTags} value={{ tag, cat }} />
 
       <main className="flex-1 pb-4">

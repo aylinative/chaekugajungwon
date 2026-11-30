@@ -39,6 +39,7 @@ export async function POST(
     .select('id')
     .eq('user_id', user.id)
     .eq('book_id', bookId)
+    .is('hidden_at', null) // 삭제한 기록은 '읽은 책'으로 치지 않음 — /api/bookmarks·정원 소식 책 카드와 같은 기준(2026.12.01)
     .limit(1)
     .maybeSingle()
   if (myPost) {
