@@ -36,6 +36,12 @@ export default function AppBanner() {
   const [storeUrl, setStoreUrl] = useState<string | null>(null)
 
   useEffect(() => {
+    // 개발 서버 확인용: ?banner=preview면 아이폰 앱 안 브라우저처럼 표시(닫기 기억 무시). 실서비스에선 동작 안 함
+    if (process.env.NODE_ENV === 'development' && new URLSearchParams(location.search).get('banner') === 'preview') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setStoreUrl(IOS_STORE_URL)
+      return
+    }
     if (window.matchMedia('(display-mode: standalone)').matches) return
     try {
       const at = Number(localStorage.getItem(DISMISS_KEY))
@@ -44,7 +50,6 @@ export default function AppBanner() {
       // 저장소를 못 쓰면 닫기 기억 없이 표시
     }
     // 브라우저 정보는 마운트 후에만 알 수 있음(서버·첫 렌더는 null로 같게 — 하이드레이션 안전)
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setStoreUrl(storeUrlFor(navigator.userAgent))
   }, [])
 
