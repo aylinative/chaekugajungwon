@@ -9,7 +9,7 @@ import OnboardingModal from '@/components/onboarding/OnboardingModal'
 import { LoginPromptFromUrl } from '@/components/auth/LoginSheet'
 import FeedSections from '@/components/feed/FeedSections'
 import BookSourceNotice from '@/components/BookSourceNotice'
-import { bookSourcePhase } from '@/lib/bookSource'
+import { bookSourcePhase, nlSourcePhase } from '@/lib/bookSource'
 import { getNewsHomeInfo } from '@/lib/news'
 import NewsStrip from '@/components/news/NewsStrip'
 import type { Metadata } from 'next'
@@ -78,6 +78,7 @@ export default async function Home({
   const filterLabel = tag ? operatorTags.find((t) => t.slug === tag || t.name === tag)?.name ?? tag : cat
   const hasAnyPost = sections.some((s) => s.cards.length > 0)
   const sourceNotice = bookSourcePhase()
+  const nlNotice = nlSourcePhase() // 국립중앙도서관 전환 공지 — 시행 10일 전부터 (2026.12.02)
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
@@ -103,6 +104,7 @@ export default async function Home({
       )}
       {/* 책 정보 제공처 변경(예스24) 공지 — 시행 전 공지 기간에만 (2026.11.17) */}
       {sourceNotice.phase === 'upcoming' && <BookSourceNotice startLabel={sourceNotice.startLabel} />}
+      {nlNotice.phase === 'upcoming' && <BookSourceNotice startLabel={nlNotice.startLabel} kind="nl" />}
       {/* 정원 소식 한 줄 띠 — 운영자가 '홈 상단 띠'로 올린 글 하나, 닫으면 이 기기에서 같은 글은 다시 안 보임 */}
       {news.strip && <NewsStrip id={news.strip.id} kind={news.strip.kind} title={news.strip.title} />}
       <TopicFilterBar tags={operatorTags} value={{ tag, cat }} />

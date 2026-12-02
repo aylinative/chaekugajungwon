@@ -9,7 +9,7 @@ import { readOrderById, readOrderLabel } from '@/lib/readOrder'
 import { getBookDistribution } from '@/lib/distribution'
 import BookmarkButton from '@/components/BookmarkButton'
 import BookIntro from '@/components/book/BookIntro'
-import { isYes24Book } from '@/lib/bookSource'
+import { bookSourceName } from '@/lib/bookSource'
 import RecommendButton, { ThumbIcon } from '@/components/RecommendButton'
 import ShareButton from '@/components/ShareButton'
 import TextDensityMeter from '@/components/TextDensityMeter'
@@ -301,7 +301,7 @@ export default async function PostDetailPage({
           <BookIntro
             description={book?.description ?? null}
             sourceUrl={book?.source_url ?? null}
-            fromYes24={isYes24Book(book?.source_url)}
+            source={bookSourceName(book?.source_url)}
           />
           {/* 나도 추천해요 + 저장 + 공유 — 책 페이지 책 정보 영역과 같은 줄(책 단위). 공유 링크는 이 기록 */}
           {bookId && (

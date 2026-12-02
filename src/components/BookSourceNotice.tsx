@@ -5,8 +5,15 @@ import Link from 'next/link'
 
 // 책 정보 제공처 변경 공지 띠 — 홈 상단, 시행 전(공지 기간)에만 (2026.11.17, 예스24 전환)
 // 약관 '약관의 변경': 시행 7일 전부터 서비스 화면으로 알린다. 닫으면 이 기기에서는 다시 안 보임.
-export default function BookSourceNotice({ startLabel }: { startLabel: string }) {
-  const storageKey = `notice-book-source-${startLabel}`
+// 2026.12.02: 국립중앙도서관 전환(2027.01.02) 공지에도 같이 씀 — 시행 10일 전부터. 닫기 기록은 공지마다 따로(storageKey).
+export default function BookSourceNotice({
+  startLabel,
+  kind = 'yes24',
+}: {
+  startLabel: string
+  kind?: 'yes24' | 'nl'
+}) {
+  const storageKey = kind === 'nl' ? `notice-book-source-nl-${startLabel}` : `notice-book-source-${startLabel}`
   const [hidden, setHidden] = useState(true) // 저장 기록 확인 전엔 숨김(깜빡임 방지)
 
   useEffect(() => {
@@ -23,7 +30,15 @@ export default function BookSourceNotice({ startLabel }: { startLabel: string })
   return (
     <div className="mx-4 mt-3 flex items-start gap-2 rounded-xl bg-surface-muted px-3 py-2.5 text-xs text-text/70">
       <p className="flex-1 leading-relaxed">
-        📢 {startLabel}부터 책 정보(표지·소개 등)를 <b>예스24</b>에서 받아 와요.{' '}
+        {kind === 'nl' ? (
+          <>
+            📢 {startLabel}부터 예스24에 없는 책 정보는 <b>국립중앙도서관</b>에서 받아 와요.{' '}
+          </>
+        ) : (
+          <>
+            📢 {startLabel}부터 책 정보(표지·소개 등)를 <b>예스24</b>에서 받아 와요.{' '}
+          </>
+        )}
         <Link href="/terms" className="text-main underline underline-offset-2">
           약관 보기
         </Link>

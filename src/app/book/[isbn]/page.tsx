@@ -18,7 +18,7 @@ import RecordNudge from '@/components/book/RecordNudge'
 import { groupByAuthor, readOrderById } from '@/lib/readOrder'
 import BookTopics, { type TopicLink } from '@/components/book/BookTopics'
 import BookIntro from '@/components/book/BookIntro'
-import { isYes24Book } from '@/lib/bookSource'
+import { bookSourceName } from '@/lib/bookSource'
 import BookmarkButton from '@/components/BookmarkButton'
 import WishMemoNote from '@/components/book/WishMemoNote'
 import RecommendButton, { ThumbIcon } from '@/components/RecommendButton'
@@ -349,7 +349,7 @@ export default async function BookPage({
           <BookIntro
             description={book.description ?? null}
             sourceUrl={book.source_url}
-            fromYes24={isYes24Book(book.source_url)}
+            source={bookSourceName(book.source_url)}
           />
           {/* 나도 추천해요(책·시기 판단) + 저장 — 둘 다 책 레벨이므로 책 정보 영역에 (2026.08) */}
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/5 pt-3">
