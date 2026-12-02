@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import LegalDoc from '@/components/legal/LegalDoc'
-import { bookSourcePhase } from '@/lib/bookSource'
+import { bookSourcePhase, nlSourcePhase } from '@/lib/bookSource'
 
 export const metadata: Metadata = {
   title: '개인정보처리방침 | 책육아정원',
@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 // ⚠️ 수집 항목·위탁 업체·탈퇴 처리 방식이 바뀌면 이 문서도 함께 고칠 것.
 //    특히 책 검색 API(지금 카카오)나 로그인 수단을 바꾸면 '처리 위탁' 표와 /terms '서비스 내용'을 같이 수정 (CLAUDE.md 13.1 메모)
 // 2026.11.17: 예스24 전환 — YES24_START_AT(lib/bookSource) 전에는 지금 표 + 변경 예정 공지, 그 뒤엔 예스24 줄 추가·새 시행일.
+// 2026.12.02: 국립중앙도서관 전환 — NL_START_AT(2027.01.02) 10일 전부터 공지, 그 뒤엔 카카오는 로그인만·국립중앙도서관 줄 추가·새 시행일.
 const CONTACT = 'aylinative@gmail.com'
 
 // 시행일이 지나면 새 문구로 바뀌도록 1시간마다 다시 만든다
@@ -18,13 +19,21 @@ export const revalidate = 3600
 
 export default function PrivacyPage() {
   const { phase, startLabel } = bookSourcePhase()
+  const nl = nlSourcePhase()
+  const nlActive = nl.phase === 'active'
   const active = phase === 'active'
   return (
     <LegalDoc
       title="개인정보처리방침"
-      effectiveDate={active ? startLabel : '2026년 11월 5일'}
+      effectiveDate={nlActive ? nl.startLabel : active ? startLabel : '2026년 11월 5일'}
       intro={
         <>
+          {nl.phase === 'upcoming' && (
+            <p className="mb-3 rounded-xl bg-main/10 p-3 text-xs">
+              📢 <b>{nl.startLabel}</b>부터 예스24에 없는 책 검색은 카카오 대신 <b>국립중앙도서관</b>에 요청합니다(검색어
+              전달). 바뀌는 곳: 처리 위탁.
+            </p>
+          )}
           {phase === 'upcoming' && (
             <p className="mb-3 rounded-xl bg-main/10 p-3 text-xs">
               📢 <b>{startLabel}</b>부터 책 정보 검색을 <b>㈜예스이십사</b>에 맡깁니다(검색어 전달, 예스24 장애 시에는
@@ -157,15 +166,23 @@ export default function PrivacyPage() {
                   <tr>
                     <td>㈜카카오</td>
                     <td>
-                      {active
-                        ? '카카오 로그인, 책 정보 검색(예스24 장애 시, 검색어 전달)'
-                        : '카카오 로그인, 책 정보 검색(검색어 전달)'}
+                      {nlActive
+                        ? '카카오 로그인'
+                        : active
+                          ? '카카오 로그인, 책 정보 검색(예스24 장애 시, 검색어 전달)'
+                          : '카카오 로그인, 책 정보 검색(검색어 전달)'}
                     </td>
                   </tr>
                   {active && (
                     <tr>
                       <td>㈜예스이십사</td>
                       <td>책 정보 검색(검색어 전달)</td>
+                    </tr>
+                  )}
+                  {nlActive && (
+                    <tr>
+                      <td>국립중앙도서관</td>
+                      <td>책 정보 검색(예스24에 없는 책이나 예스24 장애 시, 검색어 전달)</td>
                     </tr>
                   )}
                   <tr>

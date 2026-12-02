@@ -1,12 +1,14 @@
 import { rerankBooks, type BookItem } from '@/lib/pictureBookRanking';
-import { isYes24Active } from '@/lib/bookSource';
+import { isNlSwitched, isYes24Active } from '@/lib/bookSource';
 import { mergedTarget, MERGED_BOOKS } from '@/lib/mergedBooks';
 
 // 책 검색 공용 (서버 전용) — /api/books/search와 정원 소식(이벤트 페이지 책 찾기)이 같이 쓴다. (2026.12.01 라우트에서 분리)
 // 2026.11.17: 예스24 Open API 전환 준비. YES24_START_AT 이후 예스24, 그 전엔 카카오(lib/bookSource).
 //   예스24가 점검·장애·한도 초과·응답 지연(3초)이면 그 요청은 카카오로 대신한다.
 //   실패가 나면 이 서버 인스턴스는 잠시(5분, 한도 초과는 30초) 예스24를 건너뛴다.
-// ⚠️ 서버 전용. 클라이언트에서 import하지 말 것(예스24 키 노출 방지).
+// 2026.12.02: 2순위를 카카오 → 국립중앙도서관으로(NL_START_AT, 2027-01-02 — 카카오 책 검색 신규 사용 중단).
+//   전환 후: 예스24가 0건이거나 실패하면 국립중앙도서관. 카카오 책 검색은 부르지 않는다.
+// ⚠️ 서버 전용. 클라이언트에서 import하지 말 것(예스24·국립중앙도서관 키 노출 방지).
 // ---------- 공통 ----------
 
 // "ISBN10 ISBN13" 문자열에서 ISBN13(13자리) 우선 추출, 없으면 첫 토큰 fallback
@@ -202,18 +204,157 @@ async function searchYes24(query: string, isIsbn: boolean): Promise<BookItem[]> 
     }));
 }
 
-// 예스24 우선, 안 되면 카카오
+// ---------- 국립중앙도서관 ISBN 서지정보 (https://www.nl.go.kr/seoji/SearchApi.do) ----------
+// 예스24에 없는 책(소규모 출판사 보드북 등)을 채운다. 오래된 책은 표지·소개가 비어 있는 경우가 많다(→ 제목 카드).
+// 같은 ISBN에 판별 행이 여러 개 올 수 있어 EA_ISBN 13자리가 맞는 줄만 쓰고, 세트(EA_ISBN 없음)는 뺀다.
+
+interface NlDoc {
+  TITLE: string;
+  AUTHOR: string; // '글: 삼형제 ;그림: 별나들', '저자 : 박지윤'
+  PUBLISHER: string;
+  PUBLISH_PREDATE: string; // 'YYYYMMDD' (출간 예정일)
+  REAL_PUBLISH_DATE: string;
+  TITLE_URL: string; // 표지 jpg (빈 값 가능, http://)
+  BOOK_INTRODUCTION_URL: string; // 책 소개 txt (빈 값 가능)
+  EA_ISBN: string;
+  FORM_DETAIL: string; // '보드북' 등
+  BOOK_SIZE: string; // '150*150'
+}
+
+const NL_ENDPOINT = 'https://www.nl.go.kr/seoji/SearchApi.do';
+const NL_TIMEOUT_MS = 4000;
+const NL_INTRO_TIMEOUT_MS = 2000;
+const NL_INTRO_MAX = 10; // 소개 txt는 한 권마다 따로 받아야 해서 앞쪽 10권만
+
+// '글: 삼형제 ;그림: 별나들' → '삼형제, 별나들'
+function nlAuthor(raw: string): string {
+  const names = (raw ?? '')
+    .split(/[;,]/)
+    .map((part) => part.replace(/^[^:：]*[:：]\s*/, '').trim())
+    .filter(Boolean);
+  return [...new Set(names)].join(', ');
+}
+
+const httpsUrl = (u: string) => (u ?? '').trim().replace(/^http:\/\//i, 'https://');
+
+// 소개 txt — 대부분 UTF-8, 아니면 EUC-KR로 읽는다. 실패하면 빈 값
+async function nlIntro(url: string): Promise<string> {
+  if (!url) return '';
+  try {
+    const res = await fetch(httpsUrl(url), { signal: AbortSignal.timeout(NL_INTRO_TIMEOUT_MS) });
+    if (!res.ok) return '';
+    const buf = new Uint8Array(await res.arrayBuffer());
+    let text: string;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+    } catch {
+      text = new TextDecoder('euc-kr').decode(buf);
+    }
+    return text.replace(/\s+/g, ' ').trim();
+  } catch {
+    return '';
+  }
+}
+
+async function searchNl(query: string, isIsbn: boolean): Promise<BookItem[]> {
+  const key = process.env.NL_API_KEY;
+  if (!key) throw new Error('국립중앙도서관 키(NL_API_KEY)가 설정되지 않았습니다.');
+  const isbn = query.replace(/[\s-]/g, '');
+  const url = new URL(NL_ENDPOINT);
+  url.searchParams.set('cert_key', key);
+  url.searchParams.set('result_style', 'json');
+  url.searchParams.set('page_no', '1');
+  url.searchParams.set('page_size', String(PAGE_SIZE));
+  if (isIsbn) url.searchParams.set('isbn', isbn);
+  else url.searchParams.set('title', query);
+
+  const res = await fetch(url.toString(), { signal: AbortSignal.timeout(NL_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`국립중앙도서관 검색 오류: ${res.status}`);
+  const data: { docs?: NlDoc[]; RESULT?: string; ERR_CODE?: string; ERR_MESSAGE?: string } | null = await res
+    .json()
+    .catch(() => null);
+  // 인증키 오류·요청 제한 등은 HTTP 200에 오류 표시로 올 수 있다 — docs 목록이 없으면 오류로 본다(결과 없음은 빈 목록)
+  if (!data || !Array.isArray(data.docs) || /error/i.test(data.RESULT ?? '')) {
+    throw new Error(`국립중앙도서관 응답 오류: ${data?.ERR_CODE ?? ''} ${data?.ERR_MESSAGE ?? ''}`.trim());
+  }
+
+  const seen = new Set<string>();
+  const docs = data.docs.filter((d) => {
+    const ea = (d.EA_ISBN ?? '').replace(/[^0-9Xx]/g, '');
+    if (ea.length !== 13 || seen.has(ea)) return false; // 세트·ISBN 없는 줄 제외, 같은 ISBN은 첫 줄만
+    if (isIsbn && isbn.length === 13 && ea !== isbn) return false; // ISBN 검색은 그 ISBN 줄만
+    seen.add(ea);
+    return true;
+  });
+  const intros = await Promise.all(
+    docs.map((d, i) => (i < NL_INTRO_MAX ? nlIntro(d.BOOK_INTRODUCTION_URL) : Promise.resolve('')))
+  );
+  return docs.map((d, i) => {
+    const ea = d.EA_ISBN.replace(/[^0-9Xx]/g, '');
+    const form = (d.FORM_DETAIL ?? '').trim();
+    const size = (d.BOOK_SIZE ?? '').trim();
+    return {
+      title: (d.TITLE ?? '').trim(),
+      author: nlAuthor(d.AUTHOR),
+      publisher: (d.PUBLISHER ?? '').trim(),
+      pubDate: toIsoDate(d.REAL_PUBLISH_DATE) || toIsoDate(d.PUBLISH_PREDATE),
+      cover: httpsUrl(d.TITLE_URL),
+      link: `https://www.nl.go.kr/NL/contents/search.do?kwd=${ea}`, // 국립중앙도서관 검색 결과(그 책)
+      isbn13: ea,
+      isOutOfPrint: false, // 판매 상태 정보 없음
+      description: intros[i],
+      isBoardBook: form === '보드북' || hasBoardBookInTitle(d.TITLE ?? ''),
+      source: 'nl' as const,
+      // 예스24와 같은 규칙 — 출판사+판형+크기가 같으면 같은 판, 판형·크기가 모두 비면 합치지 않음
+      editionKey: !form && !size ? `isbn:${ea}` : [d.PUBLISHER ?? '', form, size].join('|'),
+    };
+  });
+}
+
+// 예스24 결과에 검색어가 제목에 든 책이 하나도 없는지 — 그러면 국립중앙도서관도 찾아 덧붙인다.
+// 예: 『똥싼달』은 예스24에 없는데 제목 검색엔 '똥 싼 바지' 같은 다른 책이 와서 '0건'이 아니다 (2026.12.02)
+const squash = (s: string) => (s ?? '').replace(/\s+/g, '').toLowerCase();
+function missesTitle(items: BookItem[], query: string): boolean {
+  const q = squash(query);
+  return q.length > 0 && !items.some((it) => squash(it.title).includes(q));
+}
+
+// 예스24 우선. 2순위: 전환 전(NL_START_AT 전) = 예스24 실패 시 카카오 /
+// 전환 후 = 예스24 0건·실패 시 국립중앙도서관, 제목 검색에서 예스24에 그 제목이 없으면 국립중앙도서관 결과를 뒤에 덧붙임
 async function searchBooks(query: string, isIsbn: boolean): Promise<BookItem[]> {
+  const switched = isNlSwitched();
+  let yes24Failed = false;
   if (isYes24Active() && Date.now() >= yes24SkipUntil) {
     try {
-      return await searchYes24(query, isIsbn);
+      const items = await searchYes24(query, isIsbn);
+      if (!switched) return items;
+      if (items.length > 0 && (isIsbn || !missesTitle(items, query))) return items;
+      if (items.length > 0) {
+        const extra = await searchNl(query, false).catch((e) => {
+          console.error('국립중앙도서관 덧붙이기 실패(예스24 결과만):', e);
+          return [] as BookItem[];
+        });
+        const have = new Set(items.map((it) => it.isbn13));
+        return [...items, ...extra.filter((it) => !have.has(it.isbn13))];
+      }
     } catch (e) {
       const rateLimited = e instanceof Yes24Error && e.rateLimited;
       yes24SkipUntil = Date.now() + (rateLimited ? 30_000 : 5 * 60_000);
-      console.error('예스24 검색 실패 → 카카오로 대신:', e);
+      yes24Failed = true;
+      console.error('예스24 검색 실패 → 2순위로 대신:', e);
     }
+  } else {
+    yes24Failed = true; // 예스24를 쓰지 않거나 잠시 건너뛰는 중
   }
-  return searchKakao(query, isIsbn);
+  // 예스24를 기다리는 사이 전환 시각이 지났을 수 있어 다시 확인 — 전환 뒤엔 카카오 책 검색을 부르지 않는다
+  if (!isNlSwitched()) return searchKakao(query, isIsbn);
+  try {
+    return await searchNl(query, isIsbn);
+  } catch (e) {
+    console.error('국립중앙도서관 검색 실패:', e);
+    if (yes24Failed) throw e; // 둘 다 안 되면 오류(검색 화면이 '다시 시도' 안내)
+    return []; // 예스24는 정상 0건 — 결과 없음으로
+  }
 }
 
 // 검색 전체 흐름 — ISBN이면 ISBN 검색, 아니면 통합(제목+저자) 검색 + 0건이면 권 번호·부제 떼고 재검색 + 재정렬
