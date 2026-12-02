@@ -33,8 +33,15 @@ export async function middleware(req: NextRequest) {
     }
   )
   // 로그인 쿠키가 있을 때만 확인 — 게스트 요청에 인증 서버 호출을 붙이지 않게
+  // getClaims(2026.12.03, CPU 절감): 토큰이 아직 유효하면 인증 서버를 부르지 않고 서명만 확인,
+  // 만료됐을 때만 갱신해 새 토큰을 쿠키에 쓴다(Supabase 공식 미들웨어 방식). 예전 getUser는 매 요청 인증 서버 왕복.
+  // 여기서는 세션 갱신만 하고 권한 판단은 하지 않는다 — 화면·API는 각자 getUser로 확인.
   if (req.cookies.getAll().some((c) => c.name.startsWith('sb-'))) {
-    await supabase.auth.getUser()
+    try {
+      await supabase.auth.getClaims()
+    } catch {
+      // 깨진 토큰 쿠키(JSON.parse 실패 등)여도 페이지는 그대로 연다 — 로그인 확인은 화면·API가 다시 한다
+    }
   }
 
   const host = (req.headers.get('host') ?? '').toLowerCase()
