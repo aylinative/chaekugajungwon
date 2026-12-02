@@ -135,6 +135,8 @@ OAuth 2.0 (Supabase Auth 연동)
   ■ 좌우 밀기(lib/useSwipe — 영역 안에서만, 왼쪽 끝 24px 무시): 기록 상세 참고사진 크게 보기(PostPhotos), 마이 캘린더 달 넘기기,
     책 정보 카드 → 같은 목록 이전/다음 책(BookSwipeNav + lib/bookNav: 홈 시기 섹션·더보기에서 누른 순서, ?nav=1일 때만).
   ■ 책 페이지 기록: 최신순, 3개 + 펼쳐보기(ExpandableRecords, 우리집 책장과 같은 방식). 카드는 components/book/RecordCard 공용.
+  ■ 홈 공지 묶음(2026.12.03 운영자, components/HomeNoticeStack): 책 정보 출처 공지 → 정원 소식 띠를 아래로 늘어놓지 않고 겹겹이 쌓아 맨 위 하나만,
+    뒤 공지는 카드 가장자리(최대 2장), ✕로 닫으면 다음이 올라옴(피드가 밀리지 않게). 새 홈 공지도 여기에 넣을 것.
   ■ 아이폰 유니버설 링크(2026.11.15): 사이트 모든 화면 링크를 앱으로(/auth·/api 제외). /.well-known/apple-app-site-association → api 라우트(next.config rewrite,
     팀 ID=APPLE_TEAM_ID). 앱: App.entitlements applinks + SceneDelegate가 받은 주소를 웹뷰에 띄움(앱 1.0.1, 앱 ID에 Associated Domains 필요).
     카톡·스레드 등 앱 안 브라우저에선 앱으로 안 넘어갈 수 있음. 사파리 스마트 앱 배너(layout itunes appId 6830438312, 열기=앱 첫 화면).
@@ -718,6 +720,13 @@ SNS 공유
   책 번호는 기존 바코드 유지, 옛 링크 search.daum.net bookId=3760945). 남은 카카오 7권: 토끼 베이커리 시리즈·누가 먹을까(표지 다름)·토실이의 생일·
   숟가락 비행기 포크 기차·Hi 베이비올 아기(전58권)·라면기차·We Play!. 되돌리기 docs/worklog/rollback/ (bookmark_count는 옮긴 뒤 실제 수로 다시 맞춤 — 저장 행을 옮기면 트리거가 안 셈).
 
+■ 2순위 카카오 → 국립중앙도서관(2026.12.02 운영자, data 탭 요청): 카카오(다음) 책 검색 API는 2027-01-02 신규 사용 중단·04-02 종료.
+  lib/bookSource NL_START_AT(없거나 잘못되면 기본 2027-01-02T00:00:00+09:00), 공지는 10일 전(12/23~). 전환 전 = 예스24 실패 시 카카오(지금과 같음) /
+  전환 후 = 예스24 0건·실패 시 국립중앙도서관 ISBN 서지정보(nl.go.kr/seoji/SearchApi.do, 키 NL_API_KEY 서버 전용), 제목 검색에서 예스24 결과 제목에 검색어가 없으면
+  국립중앙도서관 결과를 뒤에 덧붙임(『똥싼달』). 카카오 책 검색은 전환 후 호출 안 함(호출 직전 재확인). lib/bookSearch searchNl:
+  EA_ISBN 13자리만(세트 제외)·저자 '글: ;그림:' 떼기·표지 https·FORM_DETAIL 보드북·소개 txt(앞 10권)·링크 nl.go.kr/NL/contents/search.do?kwd=ISBN.
+  출처 '도서 정보 제공: 국립중앙도서관'(BookIntro source). 국립중앙도서관 책은 절판 정보 없음. /terms·/privacy 공지 기간 📢 + 전환 후 새 문구·시행일.
+  실제 저장 확인(2026.12.03): 『똥싼달』 시험 기록(운영자 계정) — 지울지 운영자 판단.
 ■ 표지 폴백: 표지 없거나 로딩 실패 시 '제목 카드'(src/components/BookCover.tsx). 전 화면 공용.
 
 검색 UX: 기록 폼은 입력 300ms 디바운스 후 자동 검색 → 자동완성 드롭다운(표지+제목)으로 선택.
