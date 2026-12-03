@@ -744,6 +744,7 @@ scope: profile_nickname만 (2026.11.03 프로필 사진 제외 — 카카오 콘
 PKCE 쿠키는 NextResponse.redirect()에 수동으로 배열 수집 후 적용
 ⚠️ 세션 갱신은 src/middleware.ts가 supabase.auth.getClaims()로 처리(2026.11.06 getUser로 도입 → 2026.12.03 getClaims, Vercel CPU 절감.
   유효 토큰은 인증 서버 호출 없이 서명만 확인, 만료 때만 갱신·쿠키 기록. 깨진 쿠키는 무시하고 페이지를 연다. 권한 판단은 화면·API가 각자 getUser로) — 빼면 안 됨(@supabase/ssr 필수 구성).
+  ※ 로컬 서명 확인은 Supabase JWT가 비대칭 키일 때만(2026.12.04 확인: ES256) — HS256(옛 JWT secret)으로 되돌리면 getClaims도 매번 인증 서버를 부른다.
   없을 때: 서버 화면이 만료 토큰을 갱신만 하고 쿠키에 못 써서 브라우저에 옛 토큰이 남음.
 ⚠️ 브라우저 Supabase 클라이언트(lib/supabase.ts)는 '화면 안 잠금'(auth.lock = inTabLock) 사용(2026.11.06) — 기본 브라우저 전체 잠금(navigator.locks)으로 되돌리지 말 것.
   원인 확정: 휴대폰 백그라운드에서 잠든 책육아정원 탭·앱이 로그인 잠금을 쥔 채 멈춰 기록하기의 getUser가 끝없이 대기 → 빈 화면(탭을 다 닫으니 해결).
