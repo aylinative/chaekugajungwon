@@ -1,8 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import FeedToggle from './FeedToggle'
-import { isPrefOff, savePref, PREF_EXCLUDE_MINE } from '@/lib/feedPrefs'
 import { useSearchParams } from 'next/navigation'
 import BookCardItem from './BookCard'
 import TopicFilter from '@/components/feed/TopicFilter'
@@ -55,12 +54,8 @@ export default function GroupBrowser({
     cat: params.get('cat') ?? undefined,
     tags: parseTopicTags(params.getAll('tags'), params.getAll('tag')),
   }))
-  // '내 기록 제외' 기본 켬(2026.11.30 운영자, 홈과 공용 설정 lib/feedPrefs). 주소 ?mine=0이면 끔(뒤로가기 복원), 없으면 기기 설정
-  const urlMine = params.get('mine')
-  const [excludeMine, setExcludeMineState] = useState(() => isLoggedIn && urlMine !== '0')
-  useEffect(() => {
-    if (isLoggedIn && urlMine === null && isPrefOff(PREF_EXCLUDE_MINE)) setExcludeMineState(false) // eslint-disable-line react-hooks/set-state-in-effect -- 브라우저 저장소 확인 후 1회
-  }, [isLoggedIn, urlMine])
+  // '내 기록 제외' 기본 켬 — 들어올 때마다 켠 채로 시작(2026.12.04 운영자, 기기에 '끔'을 기억하지 않음). 주소 ?mine=0이면 끔(뒤로가기 복원)
+  const [excludeMine, setExcludeMineState] = useState(() => isLoggedIn && params.get('mine') !== '0')
   const [sort, setSortState] = useState<CardSort>(() => {
     const v = params.get('sort') as CardSort | null
     return v && SORT_OPTIONS.includes(v) ? v : 'recommend'
@@ -72,7 +67,6 @@ export default function GroupBrowser({
   const setExcludeMine = (update: boolean | ((v: boolean) => boolean)) => {
     const v = typeof update === 'function' ? update(excludeMine) : update
     setExcludeMineState(v)
-    savePref(PREF_EXCLUDE_MINE, v)
     saveToUrl({ filter, excludeMine: v, sort, loggedIn: isLoggedIn })
   }
   const setSort = (v: CardSort) => {

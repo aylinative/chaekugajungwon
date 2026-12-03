@@ -1,11 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import GroupSection from './GroupSection'
 import FeedToggle from './FeedToggle'
 import { openLoginSheet } from '@/components/auth/LoginSheet'
-import { isPrefOff, savePref, PREF_BY_CHILD, PREF_EXCLUDE_MINE } from '@/lib/feedPrefs'
 import {
   sortCardsBy,
   CARD_SORT_LABELS,
@@ -15,7 +14,7 @@ import {
 } from '@/lib/feedShared'
 
 // 홈 피드 섹션 정렬 컨트롤 — 한 줄: [우리 아이 시기 먼저] [내 기록 제외] [정렬] (2026.11.30 운영자 — 꼭 한 줄, 좁으면 글자·토글을 줄임)
-// - '우리 아이 시기 먼저'·'내 기록 제외'는 기본 켬, 직접 끄면 이 기기에 기억(lib/feedPrefs). 토글은 모두에게 보인다:
+// - '우리 아이 시기 먼저'·'내 기록 제외'는 들어올 때마다 켠 채로 시작(2026.12.04 운영자 — 끈 것을 기기에 기억하지 않음). 토글은 모두에게 보인다:
 //   로그인 안 함 → 로그인 시트 / (아이 시기) 아이 정보 없음 → 마이페이지에서 아이 등록 안내.
 // - 아이 시기 먼저 ON: 아이 시기(첫째 순, 중복 제거) 먼저 → 나머지 연령 오름차순(7장). OFF면 연령 오름차순 고정.
 // - 내 기록 제외 ON: 내가 기록한 책 카드를 뺀다. 서버가 시기마다 '12 + 내 기록 수'만큼 보내 줘서 빼고도 12권이 채워진다(lib/feed).
@@ -41,21 +40,13 @@ export default function FeedSections({
   const [sort, setSort] = useState<CardSort>('recommend')
   const [needChildHint, setNeedChildHint] = useState(false)
 
-  // 직접 끈 사람은 다음 방문에도 꺼진 채로 (브라우저 저장소 확인 후 1회)
-  useEffect(() => {
-    if (hasChild && isPrefOff(PREF_BY_CHILD)) setByChild(false) // eslint-disable-line react-hooks/set-state-in-effect -- 브라우저 저장소 확인 후 1회
-    if (isLoggedIn && isPrefOff(PREF_EXCLUDE_MINE)) setExcludeMine(false)
-  }, [hasChild, isLoggedIn])
-
   const toggleByChild = () => {
     if (!isLoggedIn) return openLoginSheet('child')
     if (!hasChild) return setNeedChildHint((v) => !v)
-    savePref(PREF_BY_CHILD, !byChild)
     setByChild(!byChild)
   }
   const toggleExcludeMine = () => {
     if (!isLoggedIn) return openLoginSheet('default')
-    savePref(PREF_EXCLUDE_MINE, !excludeMine)
     setExcludeMine(!excludeMine)
   }
 
