@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { DIARY_TOO_SHORT_MESSAGE, isDiaryLongEnough } from '@/lib/diaryText'
 import { NextResponse } from 'next/server'
 import { RECOMMEND_GROUPS } from '@/lib/groups'
 import { revalidateFeed } from '@/lib/cacheTags'
@@ -91,6 +92,10 @@ export async function POST(request: Request) {
     // 주제 필수 (2026.12.04 운영자) — 새 기록만. 수정(PATCH)은 화면에서만 확인(옛 기록 보호)
     if (!Array.isArray(payload.tags) || payload.tags.length === 0) {
       return NextResponse.json({ error: '주제를 하나 이상 골라주세요.' }, { status: 400 })
+    }
+    // 책육아 일기 5자 이상(공백·문장부호 제외) — lib/diaryText (2026.12.04 운영자)
+    if (!isDiaryLongEnough(payload.memo)) {
+      return NextResponse.json({ error: DIARY_TOO_SHORT_MESSAGE }, { status: 400 })
     }
     if (payload.reading_amount == null) {
       // 0(글 없는 그림책)은 유효값 — falsy가 아니라 null/undefined만 거부

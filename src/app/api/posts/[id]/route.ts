@@ -5,6 +5,7 @@ import { createServerSupabase } from '@/lib/supabase-server'
 import { RECOMMEND_GROUPS } from '@/lib/groups'
 import { resolveTagPicks, type TagPayload } from '@/lib/topicSave'
 import { validDiaryDate } from '@/lib/diaryDate'
+import { DIARY_TOO_SHORT_MESSAGE, isDiaryLongEnough } from '@/lib/diaryText'
 import { insertBook, upgradeBookToYes24 } from '@/lib/bookUpsert'
 
 // post_groups.group_name CHECK는 한글 라벨만 허용 — 폼 값('seed')을 라벨('씨앗')로 변환.
@@ -87,6 +88,10 @@ export async function PATCH(
   const diaryDate = payload.diary_date === undefined ? undefined : validDiaryDate(payload.diary_date)
   if (diaryDate === null) {
     return NextResponse.json({ error: '날짜는 오늘 이전으로 골라주세요.' }, { status: 400 })
+  }
+  // 책육아 일기 5자 이상(공백·문장부호 제외) — lib/diaryText (2026.12.04 운영자)
+  if (!isDiaryLongEnough(payload.memo)) {
+    return NextResponse.json({ error: DIARY_TOO_SHORT_MESSAGE }, { status: 400 })
   }
   if (payload.reading_amount == null) {
     // 0(글 없는 그림책)은 유효값 — null/undefined만 거부
