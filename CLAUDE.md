@@ -135,8 +135,9 @@ OAuth 2.0 (Supabase Auth 연동)
   ■ 좌우 밀기(lib/useSwipe — 영역 안에서만, 왼쪽 끝 24px 무시): 기록 상세 참고사진 크게 보기(PostPhotos), 마이 캘린더 달 넘기기,
     책 정보 카드 → 같은 목록 이전/다음 책(BookSwipeNav + lib/bookNav: 홈 시기 섹션·더보기에서 누른 순서, ?nav=1일 때만).
   ■ 책 페이지 기록: 최신순, 3개 + 펼쳐보기(ExpandableRecords, 우리집 책장과 같은 방식). 카드는 components/book/RecordCard 공용.
-  ■ 홈 공지 묶음(2026.12.03 운영자, components/HomeNoticeStack): 책 정보 출처 공지 → 정원 소식 띠를 아래로 늘어놓지 않고 겹겹이 쌓아 맨 위 하나만,
-    뒤 공지는 카드 가장자리(최대 2장), ✕로 닫으면 다음이 올라옴(피드가 밀리지 않게). 새 홈 공지도 여기에 넣을 것.
+  ■ 홈 공지 묶음(2026.12.04 운영자, components/HomeNoticeStack): 책 정보 출처 공지 → 정원 소식 띠를 '한 줄 넘기기 띠' 하나로(높이 고정 — 피드가 밀리지 않게).
+    2개 이상이면 n/N + 5초 자동 넘김(동작 줄이기 설정·직접 넘기면 멈춤)·좌우 밀기, 누르면 전문(출처 공지=/terms), ✕는 보이는 공지만. 새 홈 공지도 여기에 넣을 것.
+    (같은 날 겹쳐 쌓기 안은 '뒤 공지가 안 보이고 닫아야만 다음이 보여서' 폐기)
   ■ 아이폰 유니버설 링크(2026.11.15): 사이트 모든 화면 링크를 앱으로(/auth·/api 제외). /.well-known/apple-app-site-association → api 라우트(next.config rewrite,
     팀 ID=APPLE_TEAM_ID). 앱: App.entitlements applinks + SceneDelegate가 받은 주소를 웹뷰에 띄움(앱 1.0.1, 앱 ID에 Associated Domains 필요).
     카톡·스레드 등 앱 안 브라우저에선 앱으로 안 넘어갈 수 있음. 사파리 스마트 앱 배너(layout itunes appId 6830438312, 열기=앱 첫 화면).
