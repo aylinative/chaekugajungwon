@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, Suspense } from 'react'
+import { DIARY_TOO_SHORT_MESSAGE, isDiaryLongEnough } from '@/lib/diaryText'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -556,6 +557,11 @@ function RecommendCreateInner() {
 
     if (!memo.trim()) {
       setSubmitError('책육아 일기를 입력해주세요.')
+      return
+    }
+    // 대충 쓴 글 막기 — 공백·문장부호 빼고 5자 이상 (2026.12.04 운영자)
+    if (!isDiaryLongEnough(memo)) {
+      setSubmitError(DIARY_TOO_SHORT_MESSAGE)
       return
     }
 
