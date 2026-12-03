@@ -742,7 +742,8 @@ SNS 공유
 13.2 카카오 로그인 (Supabase Auth 연동)
 scope: profile_nickname만 (2026.11.03 프로필 사진 제외 — 카카오 콘솔 동의항목 '프로필 사진'도 '사용 안 함'). 로그인 흐름은 5.1
 PKCE 쿠키는 NextResponse.redirect()에 수동으로 배열 수집 후 적용
-⚠️ 세션 갱신은 src/middleware.ts가 매 요청 supabase.auth.getUser()로 처리(2026.11.06, @supabase/ssr 필수 구성) — 빼면 안 됨.
+⚠️ 세션 갱신은 src/middleware.ts가 supabase.auth.getClaims()로 처리(2026.11.06 getUser로 도입 → 2026.12.03 getClaims, Vercel CPU 절감.
+  유효 토큰은 인증 서버 호출 없이 서명만 확인, 만료 때만 갱신·쿠키 기록. 깨진 쿠키는 무시하고 페이지를 연다. 권한 판단은 화면·API가 각자 getUser로) — 빼면 안 됨(@supabase/ssr 필수 구성).
   없을 때: 서버 화면이 만료 토큰을 갱신만 하고 쿠키에 못 써서 브라우저에 옛 토큰이 남음.
 ⚠️ 브라우저 Supabase 클라이언트(lib/supabase.ts)는 '화면 안 잠금'(auth.lock = inTabLock) 사용(2026.11.06) — 기본 브라우저 전체 잠금(navigator.locks)으로 되돌리지 말 것.
   원인 확정: 휴대폰 백그라운드에서 잠든 책육아정원 탭·앱이 로그인 잠금을 쥔 채 멈춰 기록하기의 getUser가 끝없이 대기 → 빈 화면(탭을 다 닫으니 해결).
@@ -760,6 +761,8 @@ Server Component의 setAll 쿠키 핸들러는 반드시 try/catch로 감쌀 것
   - books: id, book_key(varchar NOT NULL UNIQUE, 보통 ISBN13·없으면 링크/제목 대체 / 구 aladin_item_id), title, author, publisher,
            published_date(date), cover_image_url, source_url(구 aladin_url), is_out_of_print, fetched_at,
            bookmark_count(integer NOT NULL DEFAULT 0)  ← 2026.07.31 추가 (트리거 자동 동기화)
+           description(text, NULL=소개 없음, 예스24 책 소개 최대 2,000자) ← 2026.11.18
+           ※ 데이터 입력(아카이빙 등)도 source_url은 기본 책 검색 API 링크(지금 예스24). 외부 서점 링크는 ISBN 확인용으로만.
   - posts: id, user_id, book_id(→books), reread(bool), text_density(smallint 1~5), content(메모), created_at, updated_at
   - post_groups: post_id, group_name  ← CHECK 제약: 한글 라벨('씨앗'/'새싹'/'꽃잎'/'열매'/'나무'/'어른')만 허용
   - post_tags: post_id, tag_id(→operator_tags, nullable), custom_tag(nullable), is_operator_tag
@@ -781,6 +784,7 @@ Server Component의 setAll 쿠키 핸들러는 반드시 try/catch로 감쌀 것
              CHECK 제약으로 6개 한글 라벨만 허용(post_groups와 동일).
            ※ 레거시 행은 group_names = '{}' 로 남고 시기 집계에서 자동 제외된다.
   - bookmarks: user_id, book_id(→books), created_at   ← 2026.07.31 변경 (구: post_id)
+           memo(text ≤200, NULL=메모 없음, 읽고 싶은 책 추천이유) ← 2026.11.20
            ※ 저장 단위는 책. UNIQUE(user_id, book_id). 19.2의 /book/[isbn] 구조와 일관.
   - comments: id, post_id, user_id, content, created_at
 기록 저장 순서(src/app/api/recommend/route.ts):
@@ -826,6 +830,8 @@ users 행 생성: 카카오 콜백에서 kakao_id 포함해 insert. 누락 대�
   supabase/add_delete_account.sql         — 회원 탈퇴 함수 delete_my_account()(security definer, 본인만·운영자 불가) 2026.11.03
   supabase/add_login_providers.sql        — users.kakao_id 필수 해제 + auth_provider 2026.11 (구글·Apple 로그인, 코드 배포 전 실행)
   supabase/add_diary_date.sql             — posts.diary_date(책육아 일기 날짜, 기본=기록한 날 KST, 기존 기록 채움) 2026.11.17 ⚠️코드 배포 전 실행
+  supabase/20261118_data_add_books_description.sql — books.description(책 소개, 예스24 전환) 2026.11.18
+  supabase/20261120_data_add_bookmark_memo.sql — bookmarks.memo 2026.11.20
   supabase/seed_sample.sql / cleanup_sample.sql — 확인용 샘플 (⚠️ 배포 전 cleanup 실행 필수)
 
 
