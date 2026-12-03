@@ -135,8 +135,9 @@ OAuth 2.0 (Supabase Auth 연동)
   ■ 좌우 밀기(lib/useSwipe — 영역 안에서만, 왼쪽 끝 24px 무시): 기록 상세 참고사진 크게 보기(PostPhotos), 마이 캘린더 달 넘기기,
     책 정보 카드 → 같은 목록 이전/다음 책(BookSwipeNav + lib/bookNav: 홈 시기 섹션·더보기에서 누른 순서, ?nav=1일 때만).
   ■ 책 페이지 기록: 최신순, 3개 + 펼쳐보기(ExpandableRecords, 우리집 책장과 같은 방식). 카드는 components/book/RecordCard 공용.
-  ■ 홈 공지 묶음(2026.12.03 운영자, components/HomeNoticeStack): 책 정보 출처 공지 → 정원 소식 띠를 아래로 늘어놓지 않고 겹겹이 쌓아 맨 위 하나만,
-    뒤 공지는 카드 가장자리(최대 2장), ✕로 닫으면 다음이 올라옴(피드가 밀리지 않게). 새 홈 공지도 여기에 넣을 것.
+  ■ 홈 공지 묶음(2026.12.04 운영자, components/HomeNoticeStack): 책 정보 출처 공지 → 정원 소식 띠를 '한 줄 넘기기 띠' 하나로(높이 고정 — 피드가 밀리지 않게).
+    2개 이상이면 n/N + 5초 자동 넘김(동작 줄이기 설정·직접 넘기면 멈춤)·좌우 밀기, 누르면 전문(출처 공지=/terms), ✕는 보이는 공지만. 새 홈 공지도 여기에 넣을 것.
+    (같은 날 겹쳐 쌓기 안은 '뒤 공지가 안 보이고 닫아야만 다음이 보여서' 폐기)
   ■ 아이폰 유니버설 링크(2026.11.15): 사이트 모든 화면 링크를 앱으로(/auth·/api 제외). /.well-known/apple-app-site-association → api 라우트(next.config rewrite,
     팀 ID=APPLE_TEAM_ID). 앱: App.entitlements applinks + SceneDelegate가 받은 주소를 웹뷰에 띄움(앱 1.0.1, 앱 ID에 Associated Domains 필요).
     카톡·스레드 등 앱 안 브라우저에선 앱으로 안 넘어갈 수 있음. 사파리 스마트 앱 배너(layout itunes appId 6830438312, 열기=앱 첫 화면).
@@ -742,7 +743,9 @@ SNS 공유
 13.2 카카오 로그인 (Supabase Auth 연동)
 scope: profile_nickname만 (2026.11.03 프로필 사진 제외 — 카카오 콘솔 동의항목 '프로필 사진'도 '사용 안 함'). 로그인 흐름은 5.1
 PKCE 쿠키는 NextResponse.redirect()에 수동으로 배열 수집 후 적용
-⚠️ 세션 갱신은 src/middleware.ts가 매 요청 supabase.auth.getUser()로 처리(2026.11.06, @supabase/ssr 필수 구성) — 빼면 안 됨.
+⚠️ 세션 갱신은 src/middleware.ts가 supabase.auth.getClaims()로 처리(2026.11.06 getUser로 도입 → 2026.12.03 getClaims, Vercel CPU 절감.
+  유효 토큰은 인증 서버 호출 없이 서명만 확인, 만료 때만 갱신·쿠키 기록. 깨진 쿠키는 무시하고 페이지를 연다. 권한 판단은 화면·API가 각자 getUser로) — 빼면 안 됨(@supabase/ssr 필수 구성).
+  ※ 로컬 서명 확인은 Supabase JWT가 비대칭 키일 때만(2026.12.04 확인: ES256) — HS256(옛 JWT secret)으로 되돌리면 getClaims도 매번 인증 서버를 부른다.
   없을 때: 서버 화면이 만료 토큰을 갱신만 하고 쿠키에 못 써서 브라우저에 옛 토큰이 남음.
 ⚠️ 브라우저 Supabase 클라이언트(lib/supabase.ts)는 '화면 안 잠금'(auth.lock = inTabLock) 사용(2026.11.06) — 기본 브라우저 전체 잠금(navigator.locks)으로 되돌리지 말 것.
   원인 확정: 휴대폰 백그라운드에서 잠든 책육아정원 탭·앱이 로그인 잠금을 쥔 채 멈춰 기록하기의 getUser가 끝없이 대기 → 빈 화면(탭을 다 닫으니 해결).
@@ -760,6 +763,8 @@ Server Component의 setAll 쿠키 핸들러는 반드시 try/catch로 감쌀 것
   - books: id, book_key(varchar NOT NULL UNIQUE, 보통 ISBN13·없으면 링크/제목 대체 / 구 aladin_item_id), title, author, publisher,
            published_date(date), cover_image_url, source_url(구 aladin_url), is_out_of_print, fetched_at,
            bookmark_count(integer NOT NULL DEFAULT 0)  ← 2026.07.31 추가 (트리거 자동 동기화)
+           description(text, NULL=소개 없음, 예스24 책 소개 최대 2,000자) ← 2026.11.18
+           ※ 데이터 입력(아카이빙 등)도 source_url은 기본 책 검색 API 링크(지금 예스24). 외부 서점 링크는 ISBN 확인용으로만.
   - posts: id, user_id, book_id(→books), reread(bool), text_density(smallint 1~5), content(메모), created_at, updated_at
   - post_groups: post_id, group_name  ← CHECK 제약: 한글 라벨('씨앗'/'새싹'/'꽃잎'/'열매'/'나무'/'어른')만 허용
   - post_tags: post_id, tag_id(→operator_tags, nullable), custom_tag(nullable), is_operator_tag
@@ -781,6 +786,7 @@ Server Component의 setAll 쿠키 핸들러는 반드시 try/catch로 감쌀 것
              CHECK 제약으로 6개 한글 라벨만 허용(post_groups와 동일).
            ※ 레거시 행은 group_names = '{}' 로 남고 시기 집계에서 자동 제외된다.
   - bookmarks: user_id, book_id(→books), created_at   ← 2026.07.31 변경 (구: post_id)
+           memo(text ≤200, NULL=메모 없음, 읽고 싶은 책 추천이유) ← 2026.11.20
            ※ 저장 단위는 책. UNIQUE(user_id, book_id). 19.2의 /book/[isbn] 구조와 일관.
   - comments: id, post_id, user_id, content, created_at
 기록 저장 순서(src/app/api/recommend/route.ts):
@@ -826,6 +832,8 @@ users 행 생성: 카카오 콜백에서 kakao_id 포함해 insert. 누락 대�
   supabase/add_delete_account.sql         — 회원 탈퇴 함수 delete_my_account()(security definer, 본인만·운영자 불가) 2026.11.03
   supabase/add_login_providers.sql        — users.kakao_id 필수 해제 + auth_provider 2026.11 (구글·Apple 로그인, 코드 배포 전 실행)
   supabase/add_diary_date.sql             — posts.diary_date(책육아 일기 날짜, 기본=기록한 날 KST, 기존 기록 채움) 2026.11.17 ⚠️코드 배포 전 실행
+  supabase/20261118_data_add_books_description.sql — books.description(책 소개, 예스24 전환) 2026.11.18
+  supabase/20261120_data_add_bookmark_memo.sql — bookmarks.memo 2026.11.20
   supabase/seed_sample.sql / cleanup_sample.sql — 확인용 샘플 (⚠️ 배포 전 cleanup 실행 필수)
 
 
