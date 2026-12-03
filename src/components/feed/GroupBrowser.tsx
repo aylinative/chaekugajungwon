@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation'
 import BookCardItem from './BookCard'
 import TopicFilter from '@/components/feed/TopicFilter'
 import { openLoginSheet } from '@/components/auth/LoginSheet'
-import { matchingSlugs, passesFilter, type TopicFilterValue } from '@/lib/topicDisplay'
+import { matchingGroups, parseTopicTags, passesAll, type TopicFilterValue } from '@/lib/topicDisplay'
 import {
   sortCardsBy,
   CARD_SORT_LABELS,
@@ -32,7 +32,8 @@ function saveToUrl(state: { filter: TopicFilterValue; excludeMine: boolean; sort
   set('mine', state.excludeMine || !state.loggedIn ? undefined : '0')
   set('sort', state.sort === 'recommend' ? undefined : state.sort)
   set('cat', state.filter.cat)
-  set('tag', state.filter.tag)
+  set('tags', state.filter.tags?.length ? state.filter.tags.join(',') : undefined)
+  url.searchParams.delete('tag') // 옛 한 개 주소는 tags로 옮김
   window.history.replaceState(window.history.state, '', url.pathname + url.search)
 }
 
@@ -52,7 +53,7 @@ export default function GroupBrowser({
   const params = useSearchParams()
   const [filter, setFilterState] = useState<TopicFilterValue>(() => ({
     cat: params.get('cat') ?? undefined,
-    tag: params.get('tag') ?? undefined,
+    tags: parseTopicTags(params.getAll('tags'), params.getAll('tag')),
   }))
   // '내 기록 제외' 기본 켬(2026.11.30 운영자, 홈과 공용 설정 lib/feedPrefs). 주소 ?mine=0이면 끔(뒤로가기 복원), 없으면 기기 설정
   const urlMine = params.get('mine')
@@ -79,12 +80,12 @@ export default function GroupBrowser({
     saveToUrl({ filter, excludeMine, sort: v, loggedIn: isLoggedIn })
   }
 
-  const match = useMemo(() => matchingSlugs(filter, operatorTags), [filter, operatorTags])
+  const match = useMemo(() => matchingGroups(filter, operatorTags), [filter, operatorTags])
   const mineSet = useMemo(() => new Set(myBookIds), [myBookIds])
   const visible = useMemo(() => {
     const filtered = cards.filter(
       (c) =>
-        passesFilter(c.tagSlugs, match) &&
+        passesAll(c.tagSlugs, match) &&
         (!excludeMine || !mineSet.has(c.bookId))
     )
     return sortCardsBy(filtered, sort)

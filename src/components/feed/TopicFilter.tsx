@@ -2,11 +2,13 @@
 
 import { useMemo } from 'react'
 import { TAG_CATEGORIES } from '@/lib/tagCategories'
-import type { FilterTag, TopicFilterValue } from '@/lib/topicDisplay'
+import { findTag, matchingGroups, type FilterTag, type TopicFilterValue } from '@/lib/topicDisplay'
 
-// 주제 필터 — 큰 분류(가로 스크롤) → 그 안의 주제 칩 → (세부가 있는 주제면) 세부 칩.
+// 주제 필터 — 큰 분류(가로 스크롤) → 그 안의 주제 칩 → (고른 주제에 세부가 있으면) 세부 칩.
 // 큰 분류만 고르면 그 큰 분류 전체(개편 전 숨김 태그 기록 포함)를 보여줌. 고르는 곳이라 '#' 없음.
 // 홈(주소 이동, 서버 필터)과 시기 더보기(화면 안 필터)가 같이 씀 — 동작은 onSelect로 받는다.
+// 2026.12.04 운영자: 주제를 여러 개 고를 수 있다(조합 찾기 — 고른 주제를 모두 가진 책, lib/topicDisplay matchingGroups).
+//   큰 분류 탭을 옮겨도 고른 주제는 유지, 아래 '선택' 줄에서 하나씩 빼거나 모두 지움.
 export default function TopicFilter({
   tags,
   value,
@@ -22,79 +24,129 @@ export default function TopicFilter({
     [active]
   )
 
-  const current = value.tag ? tags.find((t) => t.slug === value.tag) : undefined
-  const cat = value.cat ?? current?.category
-  const topicSlug = current ? (current.level === 'detail' ? current.parent : current.slug) : null
+  // 고른 것(옛 링크의 태그 이름도 slug로)
+  const picked = (value.tags ?? []).map((s) => findTag(s, tags)).filter((t): t is FilterTag => Boolean(t))
+  const pickedSlugs = picked.map((t) => t.slug)
+  const cat = value.cat ?? picked[picked.length - 1]?.category
   const topics = active.filter((t) => t.category === cat && t.level === 'topic').sort((a, b) => a.sortOrder - b.sortOrder)
-  const details = topicSlug
-    ? active.filter((t) => t.parent === topicSlug).sort((a, b) => a.sortOrder - b.sortOrder)
-    : []
+  // 주제가 골라졌는지: 그 주제 또는 그 세부가 골라져 있으면
+  const topicOn = (slug: string) => picked.some((t) => t.slug === slug || t.parent === slug)
+  // 세부 줄: 지금 탭에서 고른 주제 중 세부가 있는 것
+  const detailRows = topics
+    .filter((t) => topicOn(t.slug))
+    .map((t) => ({
+      topic: t,
+      details: active.filter((d) => d.parent === t.slug).sort((a, b) => a.sortOrder - b.sortOrder),
+    }))
+    .filter((r) => r.details.length > 0)
 
   if (cats.length === 0) return null
+
+  const set = (slugs: string[], nextCat = cat) => onSelect({ cat: nextCat, tags: slugs })
+  const toggleTopic = (slug: string) =>
+    topicOn(slug)
+      ? set(pickedSlugs.filter((s) => s !== slug && findTag(s, tags)?.parent !== slug)) // 주제와 그 세부 모두 빼기
+      : set([...pickedSlugs, slug])
+  const toggleDetail = (d: FilterTag) => {
+    const parent = d.parent!
+    if (pickedSlugs.includes(d.slug)) {
+      const rest = pickedSlugs.filter((s) => s !== d.slug)
+      // 그 주제의 마지막 세부를 빼면 주제 고름으로 돌아감
+      const stillDetail = rest.some((s) => findTag(s, tags)?.parent === parent)
+      set(stillDetail ? rest : [...rest, parent])
+    } else {
+      set([...pickedSlugs.filter((s) => s !== parent), d.slug]) // 세부를 고르면 '주제 전체' 대신 그 세부들
+    }
+  }
+  const remove = (t: FilterTag) => set(pickedSlugs.filter((s) => s !== t.slug))
 
   const scroll = 'flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
   const catChip = (on: boolean) =>
     `flex-shrink-0 rounded-full px-3 py-1.5 text-xs font-medium ${on ? 'bg-main text-white' : 'bg-surface-muted text-text/70'}`
   const tagChip = (on: boolean) =>
     `flex-shrink-0 rounded-full px-3 py-1 text-xs ${on ? 'bg-main text-white' : 'bg-surface-accent text-text/70'}`
+  // 큰 분류에 고른 주제가 있으면 표시 점
+  const catHasPick = (c: string) => picked.some((t) => t.category === c)
 
   return (
     <div>
       <div className={`${scroll} pb-2`}>
-        <button type="button" onClick={() => onSelect({})} className={catChip(!cat)}>
+        <button type="button" onClick={() => onSelect({})} className={catChip(!cat && picked.length === 0)}>
           전체
         </button>
         {cats.map((c) => (
           <button
             key={c}
             type="button"
-            onClick={() => onSelect(c === cat && !value.tag ? {} : { cat: c })}
+            // 고른 주제가 없을 때는 예전처럼 큰 분류 전체 보기(같은 분류를 다시 누르면 해제), 있으면 탭만 옮김
+            onClick={() => (picked.length === 0 && c === cat ? onSelect({}) : set(pickedSlugs, c))}
             aria-pressed={c === cat}
-            className={catChip(c === cat)}
+            className={`${catChip(c === cat)} relative`}
           >
             {c}
+            {catHasPick(c) && c !== cat && (
+              <span aria-hidden className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-main" />
+            )}
           </button>
         ))}
       </div>
 
       {cat && topics.length > 0 && (
         <div className="flex flex-wrap gap-2 pb-2">
-          {topics.map((t) => {
-            const on = topicSlug === t.slug
-            return (
-              <button
-                key={t.slug}
-                type="button"
-                onClick={() => onSelect(on && value.tag === t.slug ? { cat } : { cat, tag: t.slug })}
-                aria-pressed={on}
-                className={tagChip(on)}
-              >
-                {t.name}
-              </button>
-            )
-          })}
+          {topics.map((t) => (
+            <button
+              key={t.slug}
+              type="button"
+              onClick={() => toggleTopic(t.slug)}
+              aria-pressed={topicOn(t.slug)}
+              className={tagChip(topicOn(t.slug))}
+            >
+              {t.name}
+            </button>
+          ))}
         </div>
       )}
 
-      {details.length > 0 && (
-        <div className={`${scroll} pb-2`}>
-          <span className="flex-shrink-0 self-center text-[11px] text-text/45">
-            {tags.find((t) => t.slug === topicSlug)?.name} ›
-          </span>
+      {detailRows.map(({ topic, details }) => (
+        <div key={topic.slug} className={`${scroll} pb-2`}>
+          <span className="flex-shrink-0 self-center text-[11px] text-text/45">{topic.name} ›</span>
           {details.map((d) => {
-            const on = value.tag === d.slug
+            const on = pickedSlugs.includes(d.slug)
             return (
-              <button
-                key={d.slug}
-                type="button"
-                onClick={() => onSelect(on ? { cat, tag: topicSlug! } : { cat, tag: d.slug })}
-                aria-pressed={on}
-                className={tagChip(on)}
-              >
+              <button key={d.slug} type="button" onClick={() => toggleDetail(d)} aria-pressed={on} className={tagChip(on)}>
                 {d.name}
               </button>
             )
           })}
+        </div>
+      ))}
+
+      {/* 고른 주제 — 여러 분류에 걸쳐 고른 것도 한눈에, 하나씩 빼기·모두 지우기 */}
+      {picked.length > 0 && (
+        <div className={`${scroll} items-center border-t border-black/5 py-2`}>
+          <span className="flex-shrink-0 text-[11px] text-text/45">
+            {/* 서로 다른 주제가 2개 이상일 때만 '모두 포함'(같은 주제의 세부끼리는 하나라도) */}
+            {(matchingGroups({ tags: pickedSlugs }, tags)?.length ?? 0) > 1 ? '모두 포함' : '선택'}
+          </span>
+          {picked.map((t) => (
+            <button
+              key={t.slug}
+              type="button"
+              onClick={() => remove(t)}
+              aria-label={`${t.name} 빼기`}
+              className="flex flex-shrink-0 items-center gap-1 rounded-full border border-main/40 px-2.5 py-0.5 text-xs text-main"
+            >
+              {t.name}
+              <span aria-hidden className="text-main/60">✕</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => onSelect({ cat })}
+            className="flex-shrink-0 px-1 text-[11px] text-text/45 underline underline-offset-2"
+          >
+            모두 지우기
+          </button>
         </div>
       )}
     </div>

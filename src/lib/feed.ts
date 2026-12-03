@@ -5,7 +5,7 @@ import { sortByGroupRanking } from '@/lib/ranking'
 import { FEED_CACHE_TAG } from '@/lib/cacheTags'
 import type { BookCard, GroupSectionData, OperatorTag, FeedData, GroupCardsData } from '@/lib/feedShared'
 import { HOME_CARDS_PER_GROUP } from '@/lib/feedShared'
-import { displayNames, matchingSlugs, passesFilter, type TopicFilterValue } from '@/lib/topicDisplay'
+import { displayNames, matchingGroups, matchingSlugs, passesAll, passesFilter, type TopicFilterValue } from '@/lib/topicDisplay'
 
 // 홈 피드 = 책 1권 = 카드 1개 (기록 단위 아님 — CLAUDE.md 6.2/17장 책 단위 통합)
 // 같은 책에 기록이 여러 개면 집계값(추천 N명·대표 반응·글밥 대표값)으로 묶는다.
@@ -245,8 +245,9 @@ export async function getFeedData(
 
   const cards = feed?.cards ?? []
   // 주제 = 주제+그 세부 / 세부 = 그 세부 / 큰 분류 = 그 분류의 모든 태그(숨김 포함) — lib/topicDisplay
-  const match = matchingSlugs(filter, feed?.operatorTags ?? [])
-  const filtered = cards.filter((c) => passesFilter(c.tagSlugs, match))
+  // 여러 개 고르면 고른 주제를 모두 가진 책만(2026.12.04)
+  const groupsMatch = matchingGroups(filter, feed?.operatorTags ?? [])
+  const filtered = cards.filter((c) => passesAll(c.tagSlugs, groupsMatch))
 
   const sections: GroupSectionData[] = RECOMMEND_GROUPS.map((g) => {
     const inGroup = filtered.filter((c) => c.groups.includes(g.label))
