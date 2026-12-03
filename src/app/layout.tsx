@@ -9,6 +9,7 @@ import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import { LoginSheetHost } from "@/components/auth/LoginSheet";
 import WelcomeFromUrl from "@/components/onboarding/WelcomeFromUrl";
 import { Analytics } from "@vercel/analytics/next";
+import GoogleAnalytics from "@/components/GoogleAnalytics";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -137,6 +138,8 @@ export default function RootLayout({
         <WelcomeFromUrl />
         {/* 방문 통계(Vercel Web Analytics) — 쿠키 없음, 게스트 포함 방문자 수·페이지·유입 경로 (2026.11.04). /privacy에 명시 */}
         <Analytics />
+        {/* 구글 애널리틱스 — 활성 사용자·재방문을 아이폰 앱·안드로이드 앱·웹별로 (2026.12.04, NEXT_PUBLIC_GA_ID). 운영자 제외 */}
+        <GoogleAnalytics />
       </body>
     </html>
   );

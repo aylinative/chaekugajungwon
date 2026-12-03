@@ -1,0 +1,106 @@
+'use client'
+
+import { useEffect } from 'react'
+import { createClient } from '@/lib/supabase'
+import { isGaOptedOut } from '@/lib/gaOptOut'
+
+// 구글 애널리틱스(GA4) — 활성 사용자·재방문을 이용 환경별로 보기 위해 (2026.12.04 운영자)
+// - 측정 ID: 환경변수 NEXT_PUBLIC_GA_ID(G-…). 없거나 개발 서버면 아무것도 안 함. NEXT_PUBLIC_*라 값 바꾸면 재배포.
+// - 이용 환경: 사용자 속성 app_platform = ios_app | android_app | web
+//     · ios_app: 우리 아이폰 앱(UA에 BookgardeningApp/iOS — capacitor.config appendUserAgent)
+//     · android_app: 우리 안드로이드 앱(TWA — 크롬으로 열려 UA로는 구분 불가). 앱이 열 때 referrer가 android-app://패키지 →
+//       그 탭(세션) 동안 sessionStorage에 기억. localStorage는 같은 크롬의 일반 탭과 공유되므로 쓰지 않음.
+//     · web: 나머지(모바일·PC 브라우저, 앱 안 브라우저, 홈 화면 추가). 아이폰/안드로이드/PC 구분은 GA 기본 '운영체제'로.
+//   ⚠️ GA 관리 → 맞춤 정의에 사용자 범위 측정기준 app_platform을 등록해야 보고서에서 나눠 볼 수 있다.
+// - 운영자 계정(users.is_operator)은 보내지 않음 — 운영자가 관리 화면을 자주 열어 숫자가 부풀지 않게.
+//   로그인은 카카오·구글·Apple 모두 페이지를 새로 불러오므로 마운트 때 한 번 확인하면 충분하다.
+// - 이 기기에서 수집 끄기(localStorage ga:optout=1)면 스크립트를 아예 불러오지 않음 — 개인정보처리방침의 거부 방법.
+// - 광고 기능 끔(구글 신호·광고 개인화). 화면 이동(page_view)은 GA4 '향상된 측정'의 브라우저 기록 변경으로 자동 집계.
+
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID
+const ANDROID_APP_HOST = 'kr.co.bookgardening.app'
+const PLATFORM_KEY = 'ga:platform'
+
+type Gtag = (...args: unknown[]) => void
+
+function fromAndroidApp(): boolean {
+  try {
+    const r = new URL(document.referrer)
+    return r.protocol === 'android-app:' && r.host === ANDROID_APP_HOST
+  } catch {
+    return false
+  }
+}
+
+function detectPlatform(): 'ios_app' | 'android_app' | 'web' {
+  if (/BookgardeningApp\/iOS/.test(navigator.userAgent)) return 'ios_app'
+  const fromApp = fromAndroidApp()
+  try {
+    if (fromApp) sessionStorage.setItem(PLATFORM_KEY, 'android_app')
+    if (sessionStorage.getItem(PLATFORM_KEY) === 'android_app') return 'android_app'
+  } catch {
+    // 저장소를 못 쓰면 첫 화면의 referrer로만 판단
+  }
+  return fromApp ? 'android_app' : 'web'
+}
+
+// 보내도 되면 true. 로그인했는데 운영자인지 확인하지 못하면 이번엔 보내지 않는다(운영자 숫자가 섞이지 않게, 다음 방문에 다시 확인)
+async function allowedToTrack(): Promise<boolean> {
+  if (isGaOptedOut()) return false
+  try {
+    const supabase = createClient()
+    const { data, error } = await supabase.auth.getSession()
+    if (error) return false
+    const uid = data.session?.user.id
+    if (!uid) return true // 로그인 전(게스트)
+    const cacheKey = `ga:op:${uid}`
+    let cached: string | null = null
+    try {
+      cached = sessionStorage.getItem(cacheKey)
+    } catch {}
+    if (cached) return cached === '0'
+    const { data: row, error: rowError } = await supabase.from('users').select('is_operator').eq('id', uid).maybeSingle()
+    if (rowError || !row) return false
+    const op = Boolean(row.is_operator)
+    try {
+      sessionStorage.setItem(cacheKey, op ? '1' : '0')
+    } catch {}
+    return !op
+  } catch {
+    return false
+  }
+}
+
+export default function GoogleAnalytics() {
+  useEffect(() => {
+    if (!GA_ID || process.env.NODE_ENV !== 'production') return
+    let cancelled = false
+    // 플랫폼 판단은 referrer가 남아 있는 첫 화면에서 바로
+    const platform = detectPlatform()
+    allowedToTrack().then((ok) => {
+      if (cancelled || !ok) return
+      const w = window as unknown as { dataLayer: unknown[]; gtag?: Gtag }
+      if (w.gtag) return
+      w.dataLayer = w.dataLayer || []
+      // gtag.js는 arguments 객체 형태를 기대한다
+      w.gtag = function gtag() {
+        // eslint-disable-next-line prefer-rest-params
+        w.dataLayer.push(arguments)
+      }
+      w.gtag('js', new Date())
+      w.gtag('set', 'user_properties', { app_platform: platform })
+      w.gtag('config', GA_ID, {
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+      })
+      const s = document.createElement('script')
+      s.async = true
+      s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`
+      document.head.appendChild(s)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  return null
+}
