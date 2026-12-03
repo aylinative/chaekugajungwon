@@ -14,7 +14,7 @@ export interface FilterTag {
 }
 
 // 2026.12.04 운영자: 주제 여러 개 고르기(조합 찾기) — tags에 고른 주제·세부 slug(고른 순서).
-//   고른 주제를 '모두' 가진 책만(책 단위 — 카드 tagSlugs = 그 책 기록들의 주제 합). 같은 주제 안 세부끼리는 '하나라도'.
+//   고른 주제·세부를 '모두' 가진 책만(책 단위 — 카드 tagSlugs = 그 책 기록들의 주제 합). 같은 주제의 세부끼리도 '모두'.
 //   tags가 비어 있고 cat만 있으면 예전처럼 큰 분류 전체. cat은 tags가 있을 때는 '지금 펼친 분류 탭'일 뿐.
 export interface TopicFilterValue {
   cat?: string // 큰 분류
@@ -76,7 +76,7 @@ export function passesFilter(cardSlugs: string[], match: Set<string> | null): bo
 }
 
 // 여러 개 고르기: 고른 주제마다 '걸리는 slug 묶음' 하나 — 책은 모든 묶음에 하나씩은 걸려야 통과(passesAll).
-// - 주제만 고름: 주제 + 그 세부 / 세부를 고름: 같은 주제에서 고른 세부들 중 하나라도 / 숨김(개편 전) 태그: 그 태그만
+// - 주제: 주제 + 그 세부 / 세부: 그 세부(같은 주제의 세부를 여러 개 고르면 모두 가진 책) / 숨김(개편 전) 태그: 그 태그만
 // - 고른 게 없고 큰 분류만: 그 분류 전체 묶음 하나 / 아무것도 없음: null(필터 없음)
 export function matchingGroups(filter: TopicFilterValue, tags: FilterTag[]): Set<string>[] | null {
   const picked = filter.tags ?? []
@@ -84,27 +84,13 @@ export function matchingGroups(filter: TopicFilterValue, tags: FilterTag[]): Set
     const one = matchingSlugs({ cat: filter.cat }, tags)
     return one ? [one] : null
   }
-  const groups = new Map<string, { topic?: FilterTag; details: string[] }>()
-  const unknown: Set<string>[] = []
-  for (const s of picked) {
+  // 고른 것마다 묶음 하나 — 세부끼리도 '모두'(2026.12.04 운영자: 같은 주제의 세부도 모두 포함)
+  return picked.map((s) => {
     const t = findTag(s, tags)
-    if (!t) {
-      unknown.push(new Set()) // 없는 태그 — 걸리는 책 없음(예전 한 개 필터와 같음)
-      continue
-    }
-    const isDetail = t.level === 'detail' && Boolean(t.parent)
-    const key = isDetail ? t.parent! : t.slug
-    const g = groups.get(key) ?? { details: [] }
-    if (isDetail) g.details.push(t.slug)
-    else g.topic = t
-    groups.set(key, g)
-  }
-  const out = [...groups.entries()].map(([key, g]) => {
-    if (g.details.length > 0) return new Set(g.details)
-    if (g.topic && !g.topic.isActive) return new Set([g.topic.slug])
-    return new Set([key, ...tags.filter((x) => x.parent === key).map((x) => x.slug)])
+    if (!t) return new Set<string>() // 없는 태그 — 걸리는 책 없음(예전 한 개 필터와 같음)
+    if (t.level === 'detail' || !t.isActive) return new Set([t.slug])
+    return new Set([t.slug, ...tags.filter((x) => x.parent === t.slug).map((x) => x.slug)])
   })
-  return [...out, ...unknown]
 }
 
 export function passesAll(cardSlugs: string[], groups: Set<string>[] | null): boolean {

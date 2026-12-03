@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { TAG_CATEGORIES } from '@/lib/tagCategories'
-import { findTag, matchingGroups, type FilterTag, type TopicFilterValue } from '@/lib/topicDisplay'
+import { findTag, type FilterTag, type TopicFilterValue } from '@/lib/topicDisplay'
 
 // 주제 필터 — 큰 분류(가로 스크롤) → 그 안의 주제 칩 → (고른 주제에 세부가 있으면) 세부 칩.
 // 큰 분류만 고르면 그 큰 분류 전체(개편 전 숨김 태그 기록 포함)를 보여줌. 고르는 곳이라 '#' 없음.
@@ -55,7 +55,7 @@ export default function TopicFilter({
       const stillDetail = rest.some((s) => findTag(s, tags)?.parent === parent)
       set(stillDetail ? rest : [...rest, parent])
     } else {
-      set([...pickedSlugs.filter((s) => s !== parent), d.slug]) // 세부를 고르면 '주제 전체' 대신 그 세부들
+      set([...pickedSlugs.filter((s) => s !== parent), d.slug]) // 세부를 고르면 '주제 전체' 대신 그 세부(여러 개면 모두 가진 책)
     }
   }
   const remove = (t: FilterTag) => set(pickedSlugs.filter((s) => s !== t.slug))
@@ -125,8 +125,7 @@ export default function TopicFilter({
       {picked.length > 0 && (
         <div className={`${scroll} items-center border-t border-black/5 py-2`}>
           <span className="flex-shrink-0 text-[11px] text-text/45">
-            {/* 서로 다른 주제가 2개 이상일 때만 '모두 포함'(같은 주제의 세부끼리는 하나라도) */}
-            {(matchingGroups({ tags: pickedSlugs }, tags)?.length ?? 0) > 1 ? '모두 포함' : '선택'}
+            {picked.length > 1 ? '모두 포함' : '선택'}
           </span>
           {picked.map((t) => (
             <button

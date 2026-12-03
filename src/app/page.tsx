@@ -9,7 +9,7 @@ import OnboardingModal from '@/components/onboarding/OnboardingModal'
 import { LoginPromptFromUrl } from '@/components/auth/LoginSheet'
 import FeedSections from '@/components/feed/FeedSections'
 import HomeNoticeStack, { type HomeNotice } from '@/components/HomeNoticeStack'
-import { findTag, firstParam, matchingGroups, parseTopicTags } from '@/lib/topicDisplay'
+import { findTag, firstParam, parseTopicTags } from '@/lib/topicDisplay'
 import { bookSourcePhase, nlSourcePhase } from '@/lib/bookSource'
 import { getNewsHomeInfo } from '@/lib/news'
 import type { Metadata } from 'next'
@@ -124,7 +124,7 @@ export default async function Home({
             <span className="text-3xl">🌱</span>
             <p className="text-sm text-text/60">
               {filterLabel
-                ? (matchingGroups({ tags: pickedTags }, operatorTags)?.length ?? 0) > 1
+                ? pickedNames.length > 1
                   ? `'${filterLabel}' 주제를 모두 가진 그림책은 아직 없어요. 주제를 하나 빼 보세요.`
                   : `'${filterLabel}' 주제의 추천이 아직 없어요.`
                 : '아직 추천된 그림책이 없어요. 첫 기록을 남겨보세요!'}
