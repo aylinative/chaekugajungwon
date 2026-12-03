@@ -1,7 +1,7 @@
-// 구글 애널리틱스 시작 시각 (2026.12.04 운영자 — 개인정보처리방침 '시행 7일 전 공지' 약속을 지켜 12.11 0시 시작)
+// 구글 애널리틱스 시작 시각 (2026.12.04 운영자 — 공지 없이 12.04 바로 시행. 앱 재심사가 아니라 공지 문제임을 확인한 뒤 결정)
 // 이 시각 전: 방침은 지금 문구 + 변경 예정 공지, GA는 아무것도 안 보냄 / 이 시각 뒤: 새 방침 시행 + GA 전송 시작.
 // NEXT_PUBLIC_GA_START_AT로 바꿀 수 있음(NEXT_PUBLIC이라 브라우저·서버 모두 같은 값, 바꾸면 재배포).
-const GA_DEFAULT_START = '2026-12-11T00:00:00+09:00'
+const GA_DEFAULT_START = '2026-12-04T00:00:00+09:00'
 
 export function gaStartAt(): Date {
   const d = new Date(process.env.NEXT_PUBLIC_GA_START_AT || GA_DEFAULT_START)
