@@ -244,3 +244,8 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
   lib/topicDisplay(parseTopicTags·findTag·matchingGroups·passesAll·firstParam), components/feed/TopicFilter·TopicFilterBar(?tags=a,b, replace·스크롤 유지, 빠른 연속 탭 보존),
   app/page.tsx·lib/feed.ts·GroupBrowser 연결, FeedSections hideEmpty(주제 고른 동안 빈 시기 숨김 + 내 기록뿐이면 안내).
   확인: 친구 21권·위로·공감 11권 → 둘 다 2권(그럴 기분이 아니야!·이상한 손님 — DB 대조 일치), 여러 가지 감정+조부모·친척 0권 안내, 옛 ?tag=친구·?cat=가족·반복 주소 정상.
+
+## 2026.12.04 — 기록하기 주제 필수 (운영자)
+[8.1·9장 '주제 태그' 보충 — Deferred TODO '[주제 필수]' 확정] 새 기록·수정 모두 주제 1개 이상이어야 저장(화면 검증, 글밥량 다음 순서).
+  '선택' 표시 삭제(TopicPicker). 서버(POST /api/recommend)도 tags 없으면 400, 고른 주제가 모두 숨김·삭제돼 남는 게 없으면 롤백 400.
+  수정(PATCH)은 서버 검증 안 함(옛 주제 없는 기록 보호 — 화면에서만). 주제 목록을 못 불러오면 화면 검증은 건너뜀(서버는 막음).

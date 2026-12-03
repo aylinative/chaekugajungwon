@@ -548,6 +548,12 @@ function RecommendCreateInner() {
       return
     }
 
+    // 주제 필수 (2026.12.04 운영자 — 주제 조합 찾기의 재료). 주제 목록을 못 불러온 경우엔 막지 않음(고를 수가 없으니)
+    if (topicPicks.length === 0 && (taxonomy?.tags.length ?? 0) > 0) {
+      setSubmitError('주제를 하나 이상 골라주세요.')
+      return
+    }
+
     if (!memo.trim()) {
       setSubmitError('책육아 일기를 입력해주세요.')
       return
