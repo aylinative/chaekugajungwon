@@ -238,3 +238,9 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
 [위 보충 — 2026.12.04 운영자] 겹쳐 쌓기 → '한 줄 넘기기 띠'(1번안)로: 높이 고정 한 줄, 공지 2개 이상이면 'n/N' + 5초마다 다음(동작 줄이기 설정·직접 넘기면 멈춤), 좌우 밀기,
   누르면 전문(출처 공지 = /terms, 정원 소식 = 글), ✕는 보이는 공지만. 출처 공지는 '약관' 배지 + '1월 2일부터 책 정보 출처 변경'(한 줄용 짧은 문구).
   시험 기록 『똥싼달』(post·책 행) DB에서 삭제(2026.12.04).
+
+## 2026.12.04 — 주제 여러 개 고르기(조합 찾기) — 운영자 허락으로 텍소노미 파일도 이 탭에서
+[8.1 '필터 규칙' 보충 — 자세한 내용 docs/taxonomy/DECISIONS.md 17장] 고른 주제를 모두 가진 책만(책 단위, 같은 주제의 세부끼리도 모두 — 운영자 확정).
+  lib/topicDisplay(parseTopicTags·findTag·matchingGroups·passesAll·firstParam), components/feed/TopicFilter·TopicFilterBar(?tags=a,b, replace·스크롤 유지, 빠른 연속 탭 보존),
+  app/page.tsx·lib/feed.ts·GroupBrowser 연결, FeedSections hideEmpty(주제 고른 동안 빈 시기 숨김 + 내 기록뿐이면 안내).
+  확인: 친구 21권·위로·공감 11권 → 둘 다 2권(그럴 기분이 아니야!·이상한 손님 — DB 대조 일치), 여러 가지 감정+조부모·친척 0권 안내, 옛 ?tag=친구·?cat=가족·반복 주소 정상.

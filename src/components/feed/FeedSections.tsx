@@ -27,11 +27,13 @@ export default function FeedSections({
   childGroups,
   myBookIds,
   isLoggedIn,
+  hideEmpty = false,
 }: {
   sections: GroupSectionData[]
   childGroups: string[]
   myBookIds: string[] // 내가 기록한 책(삭제 제외) — 로그인 안 했으면 빈 배열
   isLoggedIn: boolean
+  hideEmpty?: boolean // 주제를 고른 동안 빈 시기는 숨김(조합하면 빈 시기가 많아져서, 2026.12.04)
 }) {
   const hasChild = childGroups.length > 0
   const [byChild, setByChild] = useState(hasChild)
@@ -68,6 +70,13 @@ export default function FeedSections({
         ]
       : sections
 
+  const shownSections = ordered
+    .map((s) => {
+      const shown = (excludeMine ? s.cards.filter((c) => !mine.has(c.bookId)) : s.cards).slice(0, HOME_CARDS_PER_GROUP)
+      return { ...s, cards: sortCardsBy(shown, sort) }
+    })
+    .filter((s) => !hideEmpty || s.cards.length > 0)
+
   return (
     <>
       <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-black/5 px-4 py-2.5">
@@ -101,11 +110,15 @@ export default function FeedSections({
       )}
 
       <div className="divide-y divide-black/5">
-        {ordered.map((s) => {
-          const shown = (excludeMine ? s.cards.filter((c) => !mine.has(c.bookId)) : s.cards).slice(0, HOME_CARDS_PER_GROUP)
-          return <GroupSection key={s.value} section={{ ...s, cards: sortCardsBy(shown, sort) }} />
-        })}
+        {shownSections.map((s) => (
+          <GroupSection key={s.value} section={s} />
+        ))}
       </div>
+      {shownSections.length === 0 && (
+        <p className="px-6 py-16 text-center text-sm text-text/55">
+          고른 주제를 모두 가진 책이 내 기록뿐이에요. &lsquo;내 기록 제외&rsquo;를 끄거나 주제를 하나 빼 보세요.
+        </p>
+      )}
     </>
   )
 }

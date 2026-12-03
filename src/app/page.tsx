@@ -9,6 +9,7 @@ import OnboardingModal from '@/components/onboarding/OnboardingModal'
 import { LoginPromptFromUrl } from '@/components/auth/LoginSheet'
 import FeedSections from '@/components/feed/FeedSections'
 import HomeNoticeStack, { type HomeNotice } from '@/components/HomeNoticeStack'
+import { findTag, firstParam, parseTopicTags } from '@/lib/topicDisplay'
 import { bookSourcePhase, nlSourcePhase } from '@/lib/bookSource'
 import { getNewsHomeInfo } from '@/lib/news'
 import type { Metadata } from 'next'
@@ -36,9 +37,12 @@ export const metadata: Metadata = {
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ tag?: string; cat?: string; onboarding?: string; withdrawn?: string; login?: string; next?: string }>
+  searchParams: Promise<{ tag?: string | string[]; tags?: string | string[]; cat?: string | string[]; onboarding?: string; withdrawn?: string; login?: string; next?: string }>
 }) {
-  const { tag, cat, onboarding, withdrawn, login, next } = await searchParams
+  const { tag, tags: tagsParam, cat: catParam, onboarding, withdrawn, login, next } = await searchParams
+  const cat = firstParam(catParam)
+  // 주제 여러 개(?tags=a,b) + 옛 링크(?tag=) — 2026.12.04 조합 찾기
+  const pickedTags = parseTopicTags(tagsParam, tag)
   // 개발 서버에서만: /?onboarding=preview 로 온보딩 팝업 미리보기 (운영에서는 무시)
   const previewOnboarding = process.env.NODE_ENV === 'development' && onboarding === 'preview'
   const supabase = await createServerSupabase()
@@ -71,10 +75,12 @@ export default async function Home({
 
   // 정원 소식 진입점(헤더 새 글 점·홈 띠)은 피드와 같이 불러온다
   const [{ operatorTags, sections, myBookIds }, news] = await Promise.all([
-    getFeedData(supabase, { tag, cat }, user?.id),
+    getFeedData(supabase, { cat, tags: pickedTags }, user?.id),
     getNewsHomeInfo(supabase),
   ])
-  const filterLabel = tag ? operatorTags.find((t) => t.slug === tag || t.name === tag)?.name ?? tag : cat
+  // 빈 결과 안내용 — 고른 주제 이름들(여러 개면 '친구·위로·공감'), 없으면 큰 분류
+  const pickedNames = pickedTags.map((s) => findTag(s, operatorTags)?.name ?? s)
+  const filterLabel = pickedNames.length > 0 ? pickedNames.join('·') : cat
   const hasAnyPost = sections.some((s) => s.cards.length > 0)
   const sourceNotice = bookSourcePhase()
   const nlNotice = nlSourcePhase() // 국립중앙도서관 전환 공지 — 시행 10일 전부터 (2026.12.02)
@@ -110,7 +116,7 @@ export default async function Home({
       {/* 책 정보 제공처 변경(예스24) 공지 — 시행 전 공지 기간에만 (2026.11.17) */}
       {/* 홈 공지 — 책 정보 출처 변경(시행 전 공지 기간) + 정원 소식 띠를 겹겹이 쌓아 하나씩 (2026.12.03 운영자 — 피드가 밀리지 않게) */}
       <HomeNoticeStack notices={homeNotices} />
-      <TopicFilterBar tags={operatorTags} value={{ tag, cat }} />
+      <TopicFilterBar tags={operatorTags} value={{ cat, tags: pickedTags }} />
 
       <main className="flex-1 pb-4">
         {!hasAnyPost ? (
@@ -118,7 +124,9 @@ export default async function Home({
             <span className="text-3xl">🌱</span>
             <p className="text-sm text-text/60">
               {filterLabel
-                ? `'${filterLabel}' 주제의 추천이 아직 없어요.`
+                ? pickedNames.length > 1
+                  ? `'${filterLabel}' 주제를 모두 가진 그림책은 아직 없어요. 주제를 하나 빼 보세요.`
+                  : `'${filterLabel}' 주제의 추천이 아직 없어요.`
                 : '아직 추천된 그림책이 없어요. 첫 기록을 남겨보세요!'}
             </p>
             <a
@@ -129,7 +137,13 @@ export default async function Home({
             </a>
           </div>
         ) : (
-          <FeedSections sections={sections} childGroups={childGroups} myBookIds={myBookIds} isLoggedIn={Boolean(user)} />
+          <FeedSections
+            sections={sections}
+            childGroups={childGroups}
+            myBookIds={myBookIds}
+            isLoggedIn={Boolean(user)}
+            hideEmpty={pickedTags.length > 0}
+          />
         )}
       </main>
 
