@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import LegalDoc from '@/components/legal/LegalDoc'
 import GaOptOutToggle from '@/components/legal/GaOptOutToggle'
+import { gaPhase } from '@/lib/gaStart'
 import { bookSourcePhase, nlSourcePhase } from '@/lib/bookSource'
 
 export const metadata: Metadata = {
@@ -23,13 +24,23 @@ export default function PrivacyPage() {
   const nl = nlSourcePhase()
   const nlActive = nl.phase === 'active'
   const active = phase === 'active'
+  // 2026.12.04: 구글 애널리틱스 — 7일 전 공지 후 GA_START(12.11) 시행. 시행 전엔 옛 문구 + 공지, 뒤엔 새 문구
+  const ga = gaPhase()
+  const gaOn = ga.phase === 'active'
   return (
     <LegalDoc
       title="개인정보처리방침"
-      // 2026.12.04 구글 애널리틱스 도입(운영자 — 공지 없이 바로 시행). 예스24 시행일(11.25)보다 늦어 이 날짜가 대표
-      effectiveDate={nlActive ? nl.startLabel : '2026년 12월 4일'}
+      effectiveDate={nlActive ? nl.startLabel : gaOn ? ga.startLabel : active ? startLabel : '2026년 11월 5일'}
       intro={
         <>
+          {!gaOn && (
+            <p className="mb-3 rounded-xl bg-main/10 p-3 text-xs">
+              📢 <b>{ga.startLabel}</b>부터 방문자 수·재방문 같은 이용 통계를 보기 위해 <b>구글 애널리틱스</b>(Google LLC,
+              미국)를 사용합니다(쿠키 식별자·본 페이지·유입 경로·기기 정보·이용 환경(앱/웹)·대략적 지역 전달, 사용자 단위 자료
+              14개월 보관, 광고 목적 사용 안 함, 아래 &lsquo;쿠키와 기기 저장소&rsquo;에서 수집 끄기 가능). 바뀌는 곳: 수집하는
+              개인정보, 처리 위탁과 국외 이전, 쿠키와 기기 저장소.
+            </p>
+          )}
           {nl.phase === 'upcoming' && (
             <p className="mb-3 rounded-xl bg-main/10 p-3 text-xs">
               📢 <b>{nl.startLabel}</b>부터 예스24에 없는 책 검색은 카카오 대신 <b>국립중앙도서관</b>에 요청합니다(검색어
@@ -84,7 +95,9 @@ export default function PrivacyPage() {
                     <td>자동 생성</td>
                     <td>
                       로그인 유지를 위한 쿠키, 접속 기록(서버 로그), 기기에 저장되는 화면 설정값, 방문 통계(본 페이지·유입 경로·기기
-                      종류·이용 환경(아이폰 앱·안드로이드 앱·웹) — 개인을 알아볼 수 없는 형태로 집계), 구글 애널리틱스 쿠키 식별자
+                      {gaOn
+                        ? '종류·이용 환경(아이폰 앱·안드로이드 앱·웹) — 개인을 알아볼 수 없는 형태로 집계), 구글 애널리틱스 쿠키 식별자'
+                        : '종류 — 개인을 알아볼 수 없는 형태로 집계)'}
                     </td>
                   </tr>
                 </tbody>
@@ -190,8 +203,9 @@ export default function PrivacyPage() {
                   <tr>
                     <td>Google LLC (미국)</td>
                     <td>
-                      구글 로그인, 이용 통계 분석(Google Analytics — 쿠키 식별자·본 페이지·유입 경로·기기 정보·이용 환경(앱/웹)·대략적
-                      지역을 서비스 이용 시 인터넷으로 전송)
+                      {gaOn
+                        ? '구글 로그인, 이용 통계 분석(Google Analytics — 쿠키 식별자·본 페이지·유입 경로·기기 정보·이용 환경(앱/웹)·대략적 지역을 서비스 이용 시 인터넷으로 전송)'
+                        : '구글 로그인'}
                     </td>
                   </tr>
                   <tr>
@@ -203,9 +217,9 @@ export default function PrivacyPage() {
               <p>
                 Supabase, Vercel, Google, Apple은 미국 회사로, 서비스 운영 과정에서 정보가 해당 회사의 관리 시스템을 통해 처리될 수
                 있습니다(국외 이전). 이전 일시는 서비스 이용 시점이며, 정보는 위 업무 수행 목적으로만 쓰이고 회원 탈퇴 또는
-                위탁 계약 종료 시 삭제됩니다. 국외 이전을 원하지 않으면 회원 탈퇴로 처리를 중단할 수 있습니다. 단, 구글 애널리틱스 자료는 회원 정보와 연결되지
-                않아 탈퇴와 별개로, 사용자·이벤트 단위 자료가 14개월 뒤 자동 삭제되고(방문자 수 같은 집계 숫자만 남음) 아래
-                &lsquo;쿠키와 기기 저장소&rsquo;의 방법으로 수집을 거부할 수 있습니다.
+                위탁 계약 종료 시 삭제됩니다. 국외 이전을 원하지 않으면 회원 탈퇴로 처리를 중단할 수 있습니다.
+                {gaOn &&
+                  ' 단, 구글 애널리틱스 자료는 회원 정보와 연결되지 않아 탈퇴와 별개로, 사용자·이벤트 단위 자료가 14개월 뒤 자동 삭제되고(방문자 수 같은 집계 숫자만 남음) 아래 ‘쿠키와 기기 저장소’의 방법으로 수집을 거부할 수 있습니다.'}
               </p>
             </>
           ),
@@ -236,19 +250,32 @@ export default function PrivacyPage() {
         },
         {
           title: '쿠키와 기기 저장소',
-          body: (
+          body: gaOn ? (
             <>
               <p>
                 로그인 상태를 유지하기 위해 쿠키를 사용하며, 안내 팝업을 이미 봤는지 같은 화면 설정을 기기에 저장합니다. 방문자
-                수·재방문 같은 이용 통계를 보기 위해 구글 애널리틱스 쿠키를 사용합니다(2026년 12월 4일부터). 이 쿠키로 이름·연락처
-                같은 개인을 알아볼 수 있는 정보는 보내지 않으며, 광고 목적으로 쓰지 않습니다(구글 신호·광고 개인화 끔). 광고용
-                쿠키는 사용하지 않습니다. 브라우저 설정에서 쿠키를 지울 수 있지만, 지우면 다시 로그인해야 합니다.
+                수·재방문 같은 이용 통계를 보기 위해 구글 애널리틱스 쿠키를 사용합니다. 이 쿠키로 이름·연락처 같은 개인을 알아볼
+                수 있는 정보는 보내지 않으며, 광고 목적으로 쓰지 않습니다(구글 신호·광고 개인화 끔). 광고용 쿠키는 사용하지
+                않습니다. 브라우저 설정에서 쿠키를 지울 수 있지만, 지우면 다시 로그인해야 합니다.
               </p>
               <p>
                 이용 통계 수집을 원하지 않으면 아래 버튼으로 이 기기(브라우저·앱)에서 끌 수 있습니다. 끄면 구글 애널리틱스를 아예
                 불러오지 않으며, 서비스 이용에는 지장이 없습니다. 기기나 브라우저마다 따로 설정해야 합니다.
               </p>
               <GaOptOutToggle />
+            </>
+          ) : (
+            <>
+              <p>
+                로그인 상태를 유지하기 위해 쿠키를 사용하며, 안내 팝업을 이미 봤는지 같은 화면 설정을 기기에 저장합니다. 광고나
+                외부 분석 도구용 쿠키는 사용하지 않습니다. 방문 통계는 쿠키 없이 개인을 알아볼 수 없는 형태로 집계합니다. 브라우저
+                설정에서 쿠키를 지울 수 있지만, 지우면 다시 로그인해야 합니다.
+              </p>
+              <p>
+                {ga.startLabel}부터 쓰는 구글 애널리틱스 이용 통계를 원하지 않으면, 아래 버튼으로 이 기기(브라우저·앱)에서 미리 끌
+                수 있습니다.
+              </p>
+              <GaOptOutToggle startLabel={ga.startLabel} />
             </>
           ),
         },

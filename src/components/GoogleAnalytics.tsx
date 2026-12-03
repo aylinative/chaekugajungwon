@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { createClient } from '@/lib/supabase'
 import { isGaOptedOut } from '@/lib/gaOptOut'
+import { gaSendingAllowed } from '@/lib/gaStart'
 
 // 구글 애널리틱스(GA4) — 활성 사용자·재방문을 이용 환경별로 보기 위해 (2026.12.04 운영자)
 // - 측정 ID: 환경변수 NEXT_PUBLIC_GA_ID(G-…). 없거나 개발 서버면 아무것도 안 함. NEXT_PUBLIC_*라 값 바꾸면 재배포.
@@ -73,7 +74,8 @@ async function allowedToTrack(): Promise<boolean> {
 
 export default function GoogleAnalytics() {
   useEffect(() => {
-    if (!GA_ID || process.env.NODE_ENV !== 'production') return
+    // 방침 시행 1시간 뒤부터 보냄(lib/gaStart) — /privacy가 1시간마다 새로 만들어져 새 문구로 바뀐 뒤 + 기기 시계 오차 여유
+    if (!GA_ID || process.env.NODE_ENV !== 'production' || !gaSendingAllowed()) return
     let cancelled = false
     // 플랫폼 판단은 referrer가 남아 있는 첫 화면에서 바로
     const platform = detectPlatform()

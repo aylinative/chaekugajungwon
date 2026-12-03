@@ -1047,7 +1047,7 @@ supabase/*.sql
       사용자 속성 app_platform = ios_app(UA BookgardeningApp/iOS) | android_app(TWA — 첫 화면 referrer android-app://kr.co.bookgardening.app을
       그 탭 sessionStorage에 기억) | web. 아이폰/안드로이드/PC 브라우저 구분은 GA 기본 '운영체제'. 운영자 계정은 안 보냄(로그인했는데
       운영자 확인 실패 시도 안 보냄). 광고 기능 끔. 수집 거부 = /privacy의 '수집 끄기' 버튼(localStorage ga:optout, lib/gaOptOut).
-      개인정보처리방침 12.04 바로 시행(운영자 — 7일 공지 생략). GA 관리에서 할 일: 맞춤 정의에 사용자 범위 app_platform 등록,
+      개인정보처리방침은 12.04 공지 → 12.11 0시 시행(7일 전 공지 약속 준수, lib/gaStart — 시행 전엔 GA도 안 보냄·방침은 옛 문구+공지). GA 관리에서 할 일: 맞춤 정의에 사용자 범위 app_platform 등록,
       데이터 보관 14개월, 향상된 측정 '브라우저 기록 변경' 켜짐 확인. ⚠️ 앱스토어 '앱 개인정보'·플레이 '데이터 보안'에 분석 수집 반영 필요.
   □ [측정] DAU/MAU·가입자 수 — 가입자는 Supabase(Authentication→Users / count(*) users)로 지금도 가능.
       DAU/MAU는 접속 이벤트 집계 필요(last_sign_in_at은 세션 유지로 부적합). 권장: PostHog(계정단위 DAU/MAU·리텐션·퍼널,
