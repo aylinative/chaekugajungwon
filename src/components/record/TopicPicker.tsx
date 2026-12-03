@@ -119,7 +119,7 @@ export default function TopicPicker({ taxonomy, picks, onChange, bookTitle, book
   return (
     <div>
       <p className="text-sm font-medium">
-        주제 태그 <span className="ml-1 text-xs font-normal text-text/40">선택</span>
+        주제 태그
       </p>
       <p className="mb-2 mt-1 text-xs text-text/55">내가 고른 주제는 다른 양육자가 책을 찾을 때 도움이 돼요</p>
 

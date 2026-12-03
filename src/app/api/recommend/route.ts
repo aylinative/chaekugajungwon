@@ -88,6 +88,10 @@ export async function POST(request: Request) {
         { status: 400 }
       )
     }
+    // 주제 필수 (2026.12.04 운영자) — 새 기록만. 수정(PATCH)은 화면에서만 확인(옛 기록 보호)
+    if (!Array.isArray(payload.tags) || payload.tags.length === 0) {
+      return NextResponse.json({ error: '주제를 하나 이상 골라주세요.' }, { status: 400 })
+    }
     if (payload.reading_amount == null) {
       // 0(글 없는 그림책)은 유효값 — falsy가 아니라 null/undefined만 거부
       return NextResponse.json({ error: '글밥량을 선택해주세요.' }, { status: 400 })
@@ -232,6 +236,11 @@ export async function POST(request: Request) {
         console.error('Operator tags lookup error:', opTagError)
         await rollbackPost()
         return NextResponse.json({ error: '태그 조회에 실패했습니다.' }, { status: 500 })
+      }
+      if (rows.length === 0) {
+        // 고른 주제가 모두 숨김·삭제돼 하나도 남지 않음 — 주제 없는 기록이 되지 않게
+        await rollbackPost()
+        return NextResponse.json({ error: '고른 주제를 찾지 못했어요. 주제를 다시 골라 주세요.' }, { status: 400 })
       }
       const tagRows = rows.map((r) => ({ post_id: postId, tag_id: r.tag_id, is_operator_tag: true, source: r.source }))
       const { error: tagError } =
