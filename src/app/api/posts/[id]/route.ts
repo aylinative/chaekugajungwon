@@ -5,7 +5,8 @@ import { createServerSupabase } from '@/lib/supabase-server'
 import { RECOMMEND_GROUPS } from '@/lib/groups'
 import { resolveTagPicks, type TagPayload } from '@/lib/topicSave'
 import { validDiaryDate } from '@/lib/diaryDate'
-import { DIARY_TOO_SHORT_MESSAGE, isDiaryLongEnough } from '@/lib/diaryText'
+import { DIARY_TOO_LONG_MESSAGE, DIARY_TOO_SHORT_MESSAGE, isDiaryLongEnough, isDiaryTooLong } from '@/lib/diaryText'
+import { saveDiary } from '@/lib/privateDiary'
 import { insertBook, upgradeBookToYes24 } from '@/lib/bookUpsert'
 
 // post_groups.group_name CHECK는 한글 라벨만 허용 — 폼 값('seed')을 라벨('씨앗')로 변환.
@@ -29,6 +30,7 @@ interface EditPayload {
   tags?: TagPayload[] // 고른 주제·세부 { slug, source } (2026.10 개편)
   is_board_book?: boolean
   memo?: string
+  diary_private?: boolean // 일기 나만 보기 (2026.12.04) — 안 보내면(옛 화면) 지금 상태 유지
   diary_date?: string // 책육아 일기 날짜 'YYYY-MM-DD' (없으면 그대로 둠)
   photo_urls?: string[] // 수정 후 참고사진 전체(순서대로). 없으면 사진은 건드리지 않음(구버전 폼)
 }
@@ -61,7 +63,7 @@ export async function PATCH(
   // 작성자 확인 (숨김 상태는 수정 대상 아님)
   const { data: post, error: lookupError } = await supabase
     .from('posts')
-    .select('id, user_id, book_id')
+    .select('id, user_id, book_id, diary_private')
     .eq('id', postId)
     .is('hidden_at', null)
     .maybeSingle()
@@ -92,6 +94,9 @@ export async function PATCH(
   // 책육아 일기 5자 이상(공백·문장부호 제외) — lib/diaryText (2026.12.04 운영자)
   if (!isDiaryLongEnough(payload.memo)) {
     return NextResponse.json({ error: DIARY_TOO_SHORT_MESSAGE }, { status: 400 })
+  }
+  if (isDiaryTooLong(payload.memo)) {
+    return NextResponse.json({ error: DIARY_TOO_LONG_MESSAGE }, { status: 400 })
   }
   if (payload.reading_amount == null) {
     // 0(글 없는 그림책)은 유효값 — null/undefined만 거부
@@ -197,7 +202,7 @@ export async function PATCH(
       child_reaction: reaction,
       reread: reaction === 3, // 하위 호환
       text_density: payload.reading_amount,
-      content: payload.memo || null,
+      // 일기 글·공개 여부는 아래 saveDiary가 (나만 보기면 posts.content 비우고 본인만 읽는 표에)
       ...(diaryDate ? { diary_date: diaryDate } : {}),
       updated_at: new Date().toISOString(),
     })
@@ -308,6 +313,17 @@ export async function PATCH(
     if (removed.length > 0) {
       const { error: rmError } = await supabase.storage.from('post-images').remove(removed)
       if (rmError) console.error('Post images storage remove error:', rmError)
+    }
+  }
+
+  // 일기 — 나만 보기 / 공개 전환 (lib/privateDiary). 다른 저장이 모두 끝난 뒤 맨 마지막 — 중간에 실패했는데 글만 공개되지 않게
+  {
+    const wasPrivate = Boolean((post as { diary_private?: boolean | null }).diary_private)
+    const isPrivate = typeof payload.diary_private === 'boolean' ? payload.diary_private : wasPrivate
+    const { error: diaryError } = await saveDiary(supabase, postId, user.id, payload.memo ?? '', isPrivate)
+    if (diaryError) {
+      console.error('Diary save error:', diaryError)
+      return NextResponse.json({ error: '일기 저장에 실패했습니다.' }, { status: 500 })
     }
   }
 

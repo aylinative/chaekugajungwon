@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { cache } from 'react'
+import { loadPrivateDiaries } from '@/lib/privateDiary'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabase-server'
@@ -53,6 +54,8 @@ interface BookPostRow {
   content: string | null
   created_at: string
   diary_date: string | null
+  diary_private: boolean | null // 일기 나만 보기 (2026.12.04)
+  private_content?: string | null // 본인이 볼 때만 채움
   author: { nickname: string | null } | null
   post_groups: { group_name: string }[] | null
   post_tags:
@@ -64,7 +67,7 @@ interface BookPostRow {
     | null
 }
 
-const POSTS_SELECT = `id, user_id, text_density, child_reaction, content, created_at, diary_date,
+const POSTS_SELECT = `id, user_id, text_density, child_reaction, content, created_at, diary_date, diary_private,
   author:users!posts_user_id_fkey ( nickname ),
   post_groups ( group_name ),
   post_tags ( custom_tag, is_operator_tag, operator_tags ( id, slug, name, level, parent_id, tag_category ) )`
@@ -234,8 +237,14 @@ export default async function BookPage({
   ])
 
   const distribution = computeBookDistribution(likes, posts)
+  // 일기 나만 보기 — 내 비공개 일기만 본인만 읽는 표에서 가져와 붙임(남의 것은 '🔒 비공개 일기'만) (2026.12.04)
+  const myPrivateIds = user ? posts.filter((p) => p.diary_private && p.user_id === user.id).map((p) => p.id) : []
+  const privateDiaries = await loadPrivateDiaries(supabase, myPrivateIds, user?.id)
+  const viewPosts = privateDiaries.size
+    ? posts.map((p) => (privateDiaries.has(p.id) ? { ...p, private_content: privateDiaries.get(p.id) } : p))
+    : posts
   // 재독 — 사람별 묶음·순번, 내 가장 최근 기록('또 읽었어요'가 이 기록 값으로 채움)
-  const recordGroups = groupByAuthor(posts)
+  const recordGroups = groupByAuthor(viewPosts)
   const readOrder = readOrderById(posts)
   const myLatestPostId = user ? recordGroups.find((g) => g[0].user_id === user.id)?.[0].id ?? null : null
   const bookmarkedByMe = Boolean(

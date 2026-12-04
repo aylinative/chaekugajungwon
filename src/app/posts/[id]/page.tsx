@@ -18,6 +18,7 @@ import BottomTabBar from '@/components/BottomTabBar'
 import PostActionsMenu from '@/components/post/PostActionsMenu'
 import BlockedCover from '@/components/report/BlockedCover'
 import RecordNudge from '@/components/book/RecordNudge'
+import { loadPrivateDiaries } from '@/lib/privateDiary'
 
 const LABEL_TO_BADGE: Record<string, string> = Object.fromEntries(
   RECOMMEND_GROUPS.map((g) => [g.label, g.selectedClass])
@@ -30,6 +31,7 @@ interface RawDetail {
   content: string | null
   created_at: string
   diary_date: string | null
+  diary_private: boolean | null // 일기 나만 보기 — 글은 본인만 읽는 표에 (2026.12.04)
   user_id: string
   book: {
     id: string
@@ -56,7 +58,7 @@ interface RawDetail {
   post_images: { image_url: string; sort_order: number }[] | null
 }
 
-const DETAIL_SELECT = `id, text_density, child_reaction, content, created_at, diary_date, user_id,
+const DETAIL_SELECT = `id, text_density, child_reaction, content, created_at, diary_date, diary_private, user_id,
   book:books ( * ),
   author:users!posts_user_id_fkey ( nickname ),
   post_groups ( group_name ),
@@ -137,6 +139,10 @@ export default async function PostDetailPage({
 
   const isOperator = await getIsOperator(supabase, user?.id)
   const isOwner = Boolean(user && user.id === post.user_id)
+  // 일기 나만 보기: 본인은 본인만 읽는 표에서 글을 가져와 보여 주고, 남에게는 '🔒 비공개 일기'만 (2026.12.04)
+  const diaryPrivate = Boolean(post.diary_private)
+  const privateDiary = diaryPrivate && isOwner ? (await loadPrivateDiaries(supabase, [post.id], user?.id)).get(post.id) ?? '' : ''
+  const diaryText = diaryPrivate ? privateDiary : post.content ?? ''
   const canModeratePost = isOwner || isOperator // 게시물 숨김 권한
   // 내가 차단한 사람의 기록이면 내용 대신 안내(애플 1.2 차단 — 나에게만 안 보임, 2026.11.03)
   let isBlocked = false
@@ -401,10 +407,13 @@ export default async function PostDetailPage({
           </div>
 
           {/* 추천 이유 */}
-          {post.content && (
-            <p className="whitespace-pre-wrap rounded-xl bg-surface-muted p-3 text-sm leading-relaxed text-text/80">
-              {post.content}
-            </p>
+          {diaryText ? (
+            <div className="rounded-xl bg-surface-muted p-3">
+              {diaryPrivate && <p className="mb-1 text-[11px] text-text/45">🔒 나만 보기</p>}
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-text/80">{diaryText}</p>
+            </div>
+          ) : (
+            diaryPrivate && <p className="text-xs text-text/40">🔒 비공개 일기</p>
           )}
 
           {/* 사진 */}
