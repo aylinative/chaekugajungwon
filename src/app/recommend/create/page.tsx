@@ -1101,27 +1101,29 @@ function RecommendCreateInner() {
               placeholder={`최소 ${DIARY_MIN_CHARS}자 이상으로 읽어주기 꿀팁, 아이와 나눈 대화 등을 자유롭게 적어보세요.`}
               aria-describedby="diary-count"
               maxLength={DIARY_MAX_CHARS}
-              className="w-full rounded-2xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-main"
+              className="block w-full rounded-2xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-main"
             />
-            {/* 글자 수 — 최소 5자 전엔 '3 / 최소 5자', 채우면 '12자'. 공백·문장부호는 안 셈(lib/diaryText, 2026.12.04 운영자) */}
-            <p id="diary-count" aria-live="polite" className="mt-1 text-right text-[11px] tabular-nums text-text/45">
-              {diaryCharCount(memo) < DIARY_MIN_CHARS
-                ? `${diaryCharCount(memo)} / 최소 ${DIARY_MIN_CHARS}자`
-                : `${diaryCharCount(memo)}자`}
-            </p>
-            {/* 일기 나만 보기 (2026.12.04 운영자) — 글만 본인에게, 반응·시기·글밥량·주제는 그대로 공개 */}
-            <label className="mt-1 flex cursor-pointer items-start gap-2">
-              <input
-                type="checkbox"
-                checked={diaryPrivate}
-                onChange={(e) => setDiaryPrivate(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-main"
-              />
-              <span className="text-sm">
-                🔒 일기 나만 보기
-                <span className="mt-0.5 block text-xs text-text/50">반응·시기는 다른 양육자에게 보여요</span>
-              </span>
-            </label>
+            {/* 일기 칸 바로 아래 한 줄: 왼쪽 '🔒 나만 보기'(일기에 딸린 설정이라 칸에 붙여 둠), 오른쪽 글자 수 (2026.12.04 운영자)
+                - '비공개'보다 '나만 보기': 누가 보는지가 바로 읽히고, 상세·책 페이지의 '🔒 나만 보기' 표시와 같은 말
+                - 안내('반응·시기는 다른 양육자에게 보여요')는 켰을 때만 — 평소엔 한 줄로 짧게
+                - 글자 수: 최소 5자 전엔 '3 / 최소 5자', 채우면 '12자'. 공백·문장부호는 안 셈(lib/diaryText) */}
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-text/70">
+                <input
+                  type="checkbox"
+                  checked={diaryPrivate}
+                  onChange={(e) => setDiaryPrivate(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-main"
+                />
+                🔒 나만 보기
+              </label>
+              <p id="diary-count" aria-live="polite" className="text-[11px] tabular-nums text-text/45">
+                {diaryCharCount(memo) < DIARY_MIN_CHARS
+                  ? `${diaryCharCount(memo)} / 최소 ${DIARY_MIN_CHARS}자`
+                  : `${diaryCharCount(memo)}자`}
+              </p>
+            </div>
+            {diaryPrivate && <p className="mt-0.5 text-[11px] text-text/45">일기 글만 숨겨요. 반응·시기는 다른 양육자에게 보여요</p>}
 
             {/* 참고사진 — 새 기록·수정 모두 (2026.11.06): 촬영/파일 선택으로 추가, 사진마다 회전·교체·삭제 */}
             <div className="mt-3">
