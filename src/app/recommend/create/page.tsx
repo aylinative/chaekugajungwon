@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, Suspense } from 'react'
-import { DIARY_TOO_SHORT_MESSAGE, isDiaryLongEnough } from '@/lib/diaryText'
+import { DIARY_MIN_CHARS, DIARY_TOO_SHORT_MESSAGE, diaryCharCount, isDiaryLongEnough } from '@/lib/diaryText'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -89,6 +89,10 @@ function RecommendCreateInner() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const replaceInputRef = useRef<HTMLInputElement>(null)
   const [submitError, setSubmitError] = useState('')
+  // 저장 전 확인 문구는 입력을 고치면 바로 지움(예: 주제를 고르면 '주제를 하나 이상 골라주세요'가 사라짐, 2026.12.04 운영자)
+  useEffect(() => {
+    setSubmitError('') // eslint-disable-line react-hooks/set-state-in-effect -- 입력이 바뀌면 이전 확인 문구 지우기
+  }, [selectedBook, selectedGroups, selectedReaction, selectedAmount, topicPicks, memo])
   const [editLoaded, setEditLoaded] = useState(false) // 수정 모드: 기존 기록 프리필 완료
   const [submitSuccess, setSubmitSuccess] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -1072,9 +1076,16 @@ function RecommendCreateInner() {
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               rows={4}
-              placeholder="읽어주기 꿀팁, 아이와 나눈 대화 등을 자유롭게 적어보세요."
+              placeholder={`최소 ${DIARY_MIN_CHARS}자 이상으로 읽어주기 꿀팁, 아이와 나눈 대화 등을 자유롭게 적어보세요.`}
+              aria-describedby="diary-count"
               className="w-full rounded-2xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-main"
             />
+            {/* 글자 수 — 최소 5자 전엔 '3 / 최소 5자', 채우면 '12자'. 공백·문장부호는 안 셈(lib/diaryText, 2026.12.04 운영자) */}
+            <p id="diary-count" aria-live="polite" className="mt-1 text-right text-[11px] tabular-nums text-text/45">
+              {diaryCharCount(memo) < DIARY_MIN_CHARS
+                ? `${diaryCharCount(memo)} / 최소 ${DIARY_MIN_CHARS}자`
+                : `${diaryCharCount(memo)}자`}
+            </p>
 
             {/* 참고사진 — 새 기록·수정 모두 (2026.11.06): 촬영/파일 선택으로 추가, 사진마다 회전·교체·삭제 */}
             <div className="mt-3">
