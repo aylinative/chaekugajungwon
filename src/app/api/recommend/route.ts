@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { DIARY_TOO_SHORT_MESSAGE, isDiaryLongEnough } from '@/lib/diaryText'
+import { DIARY_TOO_LONG_MESSAGE, DIARY_TOO_SHORT_MESSAGE, isDiaryLongEnough, isDiaryTooLong } from '@/lib/diaryText'
 import { NextResponse } from 'next/server'
 import { RECOMMEND_GROUPS } from '@/lib/groups'
 import { revalidateFeed } from '@/lib/cacheTags'
@@ -32,6 +32,7 @@ interface RecommendPayload {
   tags?: TagPayload[] // 고른 주제·세부 { slug, source } (2026.10 개편)
   is_board_book?: boolean // 보드북 여부(책 속성)
   memo?: string
+  diary_private?: boolean // 일기 나만 보기 — 글은 post_private_diaries(본인만), posts.content는 비움 (2026.12.04)
   again_of?: string // '또 읽었어요'로 들어온 재독 기록 — 같은 책의 내 기록 id (2026.11.23)
   diary_date?: string // 책육아 일기 날짜 'YYYY-MM-DD' — 없거나 잘못되면 DB 기본값(오늘, KST)
   photo_urls?: string[] // Storage 업로드 후 public URL (폼에서 업로드 완료된 것만)
@@ -96,6 +97,9 @@ export async function POST(request: Request) {
     // 책육아 일기 5자 이상(공백·문장부호 제외) — lib/diaryText (2026.12.04 운영자)
     if (!isDiaryLongEnough(payload.memo)) {
       return NextResponse.json({ error: DIARY_TOO_SHORT_MESSAGE }, { status: 400 })
+    }
+    if (isDiaryTooLong(payload.memo)) {
+      return NextResponse.json({ error: DIARY_TOO_LONG_MESSAGE }, { status: 400 })
     }
     if (payload.reading_amount == null) {
       // 0(글 없는 그림책)은 유효값 — falsy가 아니라 null/undefined만 거부
@@ -189,6 +193,7 @@ export async function POST(request: Request) {
       bookId = insertedBook.id
     }
 
+    const diaryPrivate = payload.diary_private === true
     // --- 2) 게시물(posts) 생성 ---
     const { data: insertedPost, error: postInsertError } = await supabase
       .from('posts')
@@ -198,7 +203,9 @@ export async function POST(request: Request) {
         child_reaction: reaction,
         reread: reaction === 3, // '자꾸 꺼내봐요' = 재독 (하위 호환용)
         text_density: payload.reading_amount,
-        content: payload.memo || null,
+        // 나만 보기면 공개 칸은 비우고 깃발만 — 글은 아래에서 post_private_diaries에 (DB CHECK: 깃발이면 content 비어야 함)
+        content: diaryPrivate ? null : payload.memo || null,
+        diary_private: diaryPrivate,
         ...(validDiaryDate(payload.diary_date) ? { diary_date: validDiaryDate(payload.diary_date) } : {}),
       })
       .select('id')
@@ -213,6 +220,18 @@ export async function POST(request: Request) {
     // 이후 단계 실패 시 고아 게시물이 남지 않도록 롤백용 헬퍼
     const rollbackPost = async () => {
       await supabase.from('posts').delete().eq('id', postId)
+    }
+
+    // --- 2-1) 나만 보기 일기 글 — 본인만 읽는 표에. 실패하면 기록도 되돌림(글이 사라지지 않게) ---
+    if (diaryPrivate) {
+      const { error: diaryError } = await supabase
+        .from('post_private_diaries')
+        .insert({ post_id: postId, user_id: user.id, content: payload.memo ?? '' })
+      if (diaryError) {
+        console.error('Private diary insert error:', diaryError)
+        await rollbackPost()
+        return NextResponse.json({ error: '일기 저장에 실패했습니다.' }, { status: 500 })
+      }
     }
 
     // --- 3) 추천 그룹(post_groups): 폼 값('seed')을 한글 라벨('씨앗')로 변환해 저장 ---

@@ -26,6 +26,8 @@ export interface RecordCardPost {
   content: string | null
   created_at: string
   diary_date?: string | null // 책육아 일기 날짜(있으면 이걸 표시)
+  diary_private?: boolean | null // 일기 나만 보기 (2026.12.04) — 남에게는 '🔒 비공개 일기'만
+  private_content?: string | null // 나만 보기 일기 글 — 본인이 볼 때만 채워짐(본인만 읽는 표)
   author: { nickname: string | null } | null
   post_groups: { group_name: string }[] | null
   post_images?: { image_url: string; sort_order: number }[] | null
@@ -96,14 +98,19 @@ export default function RecordCard({
           )}
         </div>
 
-        {p.content && (
-          <p
-            className={`mt-2 whitespace-pre-wrap text-sm leading-relaxed text-text/80 ${
-              full ? '' : 'line-clamp-3'
-            }`}
-          >
-            {p.content}
-          </p>
+        {(p.diary_private ? p.private_content : p.content) ? (
+          <>
+            {p.diary_private && <p className="mt-2 text-[11px] text-text/45">🔒 나만 보기</p>}
+            <p
+              className={`${p.diary_private ? 'mt-0.5' : 'mt-2'} whitespace-pre-wrap text-sm leading-relaxed text-text/80 ${
+                full ? '' : 'line-clamp-3'
+              }`}
+            >
+              {p.diary_private ? p.private_content : p.content}
+            </p>
+          </>
+        ) : (
+          p.diary_private && <p className="mt-2 text-xs text-text/40">🔒 비공개 일기</p>
         )}
       </Link>
 

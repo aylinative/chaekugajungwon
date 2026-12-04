@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, Suspense } from 'react'
-import { DIARY_TOO_SHORT_MESSAGE, isDiaryLongEnough } from '@/lib/diaryText'
+import { DIARY_MAX_CHARS, DIARY_MIN_CHARS, DIARY_TOO_SHORT_MESSAGE, diaryCharCount, isDiaryLongEnough } from '@/lib/diaryText'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -79,6 +79,8 @@ function RecommendCreateInner() {
   const [taxonomy, setTaxonomy] = useState<TaxonomyData | null>(null)
   const [isBoardBook, setIsBoardBook] = useState(false) // 보드북 여부(책 속성)
   const [memo, setMemo] = useState('')
+  const [diaryPrivate, setDiaryPrivate] = useState(false) // 일기 나만 보기 — 기본 꺼짐(또 읽었어요도 꺼짐) (2026.12.04)
+  const [privateLoadFailed, setPrivateLoadFailed] = useState(false) // 수정: 나만 보기 글을 못 불러오면 저장 막음(빈 글로 덮어쓰지 않게)
   // 책육아 일기 날짜 — 기본 오늘(KST), 바꿀 수 있음. 마이 캘린더가 이 날짜 기준 (2026.11.17)
   const [diaryDate, setDiaryDate] = useState(() => todayKST())
   // 참고사진 (2026.11.06 — 새 기록·수정 모두에서 추가·촬영·회전·교체·삭제).
@@ -89,6 +91,10 @@ function RecommendCreateInner() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const replaceInputRef = useRef<HTMLInputElement>(null)
   const [submitError, setSubmitError] = useState('')
+  // 저장 전 확인 문구는 입력을 고치면 바로 지움(예: 주제를 고르면 '주제를 하나 이상 골라주세요'가 사라짐, 2026.12.04 운영자)
+  useEffect(() => {
+    setSubmitError('') // eslint-disable-line react-hooks/set-state-in-effect -- 입력이 바뀌면 이전 확인 문구 지우기
+  }, [selectedBook, selectedGroups, selectedReaction, selectedAmount, topicPicks, memo])
   const [editLoaded, setEditLoaded] = useState(false) // 수정 모드: 기존 기록 프리필 완료
   const [submitSuccess, setSubmitSuccess] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -225,7 +231,7 @@ function RecommendCreateInner() {
       const { data } = await supabase
         .from('posts')
         .select(
-          `id, user_id, book_id, child_reaction, text_density, content, diary_date,
+          `id, user_id, book_id, child_reaction, text_density, content, diary_date, diary_private,
            book:books ( title, author, publisher, published_date, cover_image_url, source_url, book_key, is_out_of_print, is_board_book ),
            post_groups ( group_name ),
            post_tags ( source, operator_tags ( slug, is_active ) ),
@@ -242,6 +248,7 @@ function RecommendCreateInner() {
         text_density: number | null
         content: string | null
         diary_date: string | null
+        diary_private: boolean | null
         book: {
           title: string | null
           author: string | null
@@ -318,6 +325,17 @@ function RecommendCreateInner() {
         return
       }
       setMemo(row.content ?? '')
+      // 나만 보기 일기 — 글은 본인만 읽는 표에 있음(posts.content는 비어 있음)
+      if (row.diary_private) {
+        setDiaryPrivate(true)
+        const { data: priv, error: privError } = await supabase
+          .from('post_private_diaries')
+          .select('content')
+          .eq('post_id', loadId)
+          .maybeSingle()
+        if (privError || !priv) setPrivateLoadFailed(true)
+        else setMemo((priv as { content: string }).content)
+      }
       if (row.diary_date) setDiaryDate(row.diary_date)
       setPhotos(
         [...(row.post_images ?? [])]
@@ -386,6 +404,7 @@ function RecommendCreateInner() {
     t: topicPicks,
     bb: isBoardBook,
     m: memo,
+    mp: diaryPrivate, // 일기 나만 보기만 바꿔도 이탈 확인
     dd: diaryDate,
     p: photos.map((p) => `${p.key}:${p.rotation}`),
   })
@@ -529,6 +548,11 @@ function RecommendCreateInner() {
       return
     }
 
+    if (privateLoadFailed) {
+      setSubmitError('나만 보기 일기를 불러오지 못했어요. 새로고침한 뒤 다시 수정해 주세요.')
+      return
+    }
+
     if (duplicatePostId) {
       setSubmitError("이미 기록한 책이에요. '또 읽었어요'로 새 기록을 남겨 주세요.")
       return
@@ -599,6 +623,7 @@ function RecommendCreateInner() {
             tags: topicPicks.map((p) => ({ slug: p.slug, source: p.source })),
             is_board_book: isBoardBook,
             memo,
+            diary_private: diaryPrivate,
             diary_date: diaryDate,
             photo_urls: editPhotoUrls,
           }),
@@ -641,6 +666,7 @@ function RecommendCreateInner() {
         tags: topicPicks.map((p) => ({ slug: p.slug, source: p.source })),
         is_board_book: isBoardBook,
         memo,
+        diary_private: diaryPrivate,
         diary_date: diaryDate,
         photo_urls: uploadedUrls,
         ...(againId ? { again_of: againId } : {}),
@@ -1072,9 +1098,30 @@ function RecommendCreateInner() {
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               rows={4}
-              placeholder="읽어주기 꿀팁, 아이와 나눈 대화 등을 자유롭게 적어보세요."
+              placeholder={`최소 ${DIARY_MIN_CHARS}자 이상으로 읽어주기 꿀팁, 아이와 나눈 대화 등을 자유롭게 적어보세요.`}
+              aria-describedby="diary-count"
+              maxLength={DIARY_MAX_CHARS}
               className="w-full rounded-2xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-main"
             />
+            {/* 글자 수 — 최소 5자 전엔 '3 / 최소 5자', 채우면 '12자'. 공백·문장부호는 안 셈(lib/diaryText, 2026.12.04 운영자) */}
+            <p id="diary-count" aria-live="polite" className="mt-1 text-right text-[11px] tabular-nums text-text/45">
+              {diaryCharCount(memo) < DIARY_MIN_CHARS
+                ? `${diaryCharCount(memo)} / 최소 ${DIARY_MIN_CHARS}자`
+                : `${diaryCharCount(memo)}자`}
+            </p>
+            {/* 일기 나만 보기 (2026.12.04 운영자) — 글만 본인에게, 반응·시기·글밥량·주제는 그대로 공개 */}
+            <label className="mt-1 flex cursor-pointer items-start gap-2">
+              <input
+                type="checkbox"
+                checked={diaryPrivate}
+                onChange={(e) => setDiaryPrivate(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-main"
+              />
+              <span className="text-sm">
+                🔒 일기 나만 보기
+                <span className="mt-0.5 block text-xs text-text/50">반응·시기는 다른 양육자에게 보여요</span>
+              </span>
+            </label>
 
             {/* 참고사진 — 새 기록·수정 모두 (2026.11.06): 촬영/파일 선택으로 추가, 사진마다 회전·교체·삭제 */}
             <div className="mt-3">
