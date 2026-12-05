@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation'
 import BookCardItem from './BookCard'
 import TopicFilter from '@/components/feed/TopicFilter'
 import { openLoginSheet } from '@/components/auth/LoginSheet'
-import { matchingGroups, parseTopicTags, passesAll, type TopicFilterValue } from '@/lib/topicDisplay'
+import { availableSlugs, matchingGroups, parseTopicTags, passesAll, type TopicFilterValue } from '@/lib/topicDisplay'
 import {
   sortCardsBy,
   CARD_SORT_LABELS,
@@ -86,12 +86,17 @@ export default function GroupBrowser({
   }, [cards, match, excludeMine, mineSet, sort])
   // 책 페이지에서 좌우로 넘길 목록 = 지금 보이는 순서(필터·정렬 반영)
   const navIsbns = useMemo(() => visible.map((c) => c.isbn), [visible])
+  // 주제를 고른 뒤에는 지금 보이는 책(내 기록 제외 반영)에 붙은 주제만 더 고를 수 있게 (2026.12.05)
+  const available = useMemo(
+    () => (filter.tags?.length ? availableSlugs(visible, operatorTags) : null),
+    [filter.tags, visible, operatorTags]
+  )
 
   return (
     <div>
       {/* 주제 필터 — 큰 분류 → 주제 → 세부 (홈과 같은 UI, 화면 안 필터) */}
       <div className="mb-1">
-        <TopicFilter tags={operatorTags} value={filter} onSelect={setFilter} />
+        <TopicFilter tags={operatorTags} value={filter} onSelect={setFilter} available={available} />
       </div>
       {/* 내 기록 제외 토글 + 정렬 드롭다운 (한 줄) */}
       <div className="flex items-center justify-between gap-2 py-2">

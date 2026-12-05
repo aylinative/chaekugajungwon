@@ -9,34 +9,49 @@ import { findTag, type FilterTag, type TopicFilterValue } from '@/lib/topicDispl
 // 홈(주소 이동, 서버 필터)과 시기 더보기(화면 안 필터)가 같이 씀 — 동작은 onSelect로 받는다.
 // 2026.12.04 운영자: 주제를 여러 개 고를 수 있다(조합 찾기 — 고른 주제를 모두 가진 책, lib/topicDisplay matchingGroups).
 //   큰 분류 탭을 옮겨도 고른 주제는 유지, 아래 '선택' 줄에서 하나씩 빼거나 모두 지움.
+// 2026.12.05 운영자: 하나 이상 고른 뒤에는 '지금 걸린 책에 붙은 주제'(available, lib/topicDisplay availableSlugs)만 남김
+//   — 눌러도 책이 안 바뀌는(기록 없는) 칩이 보이지 않게. 고른 칩은 늘 보임. 아무것도 안 골랐을 때는 전부 보임.
 export default function TopicFilter({
   tags,
   value,
   onSelect,
+  available,
+  lockAdd = false,
 }: {
   tags: FilterTag[]
   value: TopicFilterValue
   onSelect: (next: TopicFilterValue) => void
+  available?: string[] | null
+  lockAdd?: boolean // 더 고르기를 잠깐 막음(홈: 고른 뒤 서버의 새 목록이 오기 전) — 고른 칩 빼기는 그대로
 }) {
   const active = useMemo(() => tags.filter((t) => t.isActive), [tags])
-  const cats = useMemo(
-    () => TAG_CATEGORIES.filter((c) => active.some((t) => t.category === c)),
-    [active]
-  )
+  const availableSet = useMemo(() => (available ? new Set(available) : null), [available])
 
   // 고른 것(옛 링크의 태그 이름도 slug로)
   const picked = (value.tags ?? []).map((s) => findTag(s, tags)).filter((t): t is FilterTag => Boolean(t))
   const pickedSlugs = picked.map((t) => t.slug)
-  const cat = value.cat ?? picked[picked.length - 1]?.category
-  const topics = active.filter((t) => t.category === cat && t.level === 'topic').sort((a, b) => a.sortOrder - b.sortOrder)
   // 주제가 골라졌는지: 그 주제 또는 그 세부가 골라져 있으면
   const topicOn = (slug: string) => picked.some((t) => t.slug === slug || t.parent === slug)
-  // 세부 줄: 지금 탭에서 고른 주제 중 세부가 있는 것
+  // 더 고를 수 있는 칩인지 — 고른 게 없거나(첫 선택) 목록을 못 받았으면 전부
+  const narrowing = picked.length > 0 && availableSet !== null
+  const canPick = (slug: string) => !narrowing || availableSet!.has(slug)
+  const shownTopic = (t: FilterTag) => topicOn(t.slug) || canPick(t.slug)
+  const shownDetail = (d: FilterTag) => pickedSlugs.includes(d.slug) || canPick(d.slug)
+
+  const cat = value.cat ?? picked[picked.length - 1]?.category
+  // 큰 분류 탭: 남은 주제가 있는 분류만(지금 펼친 탭은 그대로 둠 — 탭이 갑자기 사라지지 않게)
+  const cats = TAG_CATEGORIES.filter(
+    (c) => c === cat || active.some((t) => t.category === c && t.level === 'topic' && shownTopic(t))
+  )
+  const topics = active
+    .filter((t) => t.category === cat && t.level === 'topic' && shownTopic(t))
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+  // 세부 줄: 지금 탭에서 고른 주제 중 (남은) 세부가 있는 것
   const detailRows = topics
     .filter((t) => topicOn(t.slug))
     .map((t) => ({
       topic: t,
-      details: active.filter((d) => d.parent === t.slug).sort((a, b) => a.sortOrder - b.sortOrder),
+      details: active.filter((d) => d.parent === t.slug && shownDetail(d)).sort((a, b) => a.sortOrder - b.sortOrder),
     }))
     .filter((r) => r.details.length > 0)
 
@@ -64,7 +79,7 @@ export default function TopicFilter({
   const catChip = (on: boolean) =>
     `flex-shrink-0 rounded-full px-3 py-1.5 text-xs font-medium ${on ? 'bg-main text-white' : 'bg-surface-muted text-text/70'}`
   const tagChip = (on: boolean) =>
-    `flex-shrink-0 rounded-full px-3 py-1 text-xs ${on ? 'bg-main text-white' : 'bg-surface-accent text-text/70'}`
+    `flex-shrink-0 rounded-full px-3 py-1 text-xs disabled:opacity-50 ${on ? 'bg-main text-white' : 'bg-surface-accent text-text/70'}`
   // 큰 분류에 고른 주제가 있으면 표시 점
   const catHasPick = (c: string) => picked.some((t) => t.category === c)
 
@@ -98,6 +113,7 @@ export default function TopicFilter({
               key={t.slug}
               type="button"
               onClick={() => toggleTopic(t.slug)}
+              disabled={lockAdd && !topicOn(t.slug)}
               aria-pressed={topicOn(t.slug)}
               className={tagChip(topicOn(t.slug))}
             >
@@ -113,7 +129,14 @@ export default function TopicFilter({
           {details.map((d) => {
             const on = pickedSlugs.includes(d.slug)
             return (
-              <button key={d.slug} type="button" onClick={() => toggleDetail(d)} aria-pressed={on} className={tagChip(on)}>
+              <button
+                key={d.slug}
+                type="button"
+                onClick={() => toggleDetail(d)}
+                disabled={lockAdd && !on}
+                aria-pressed={on}
+                className={tagChip(on)}
+              >
                 {d.name}
               </button>
             )
