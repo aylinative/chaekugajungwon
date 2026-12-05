@@ -74,7 +74,7 @@ export default async function Home({
   }
 
   // 정원 소식 진입점(헤더 새 글 점·홈 띠)은 피드와 같이 불러온다
-  const [{ operatorTags, sections, myBookIds }, news] = await Promise.all([
+  const [{ operatorTags, sections, myBookIds, availableTags, availableTagsNotMine }, news] = await Promise.all([
     getFeedData(supabase, { cat, tags: pickedTags }, user?.id),
     getNewsHomeInfo(supabase),
   ])
@@ -116,7 +116,10 @@ export default async function Home({
       {/* 책 정보 제공처 변경(예스24) 공지 — 시행 전 공지 기간에만 (2026.11.17) */}
       {/* 홈 공지 — 책 정보 출처 변경(시행 전 공지 기간) + 정원 소식 띠를 겹겹이 쌓아 하나씩 (2026.12.03 운영자 — 피드가 밀리지 않게) */}
       <HomeNoticeStack notices={homeNotices} />
-      <TopicFilterBar tags={operatorTags} value={{ cat, tags: pickedTags }} />
+      <TopicFilterBar tags={operatorTags} value={{ cat, tags: pickedTags }} available={availableTags}
+        availableNotMine={availableTagsNotMine}
+        isLoggedIn={Boolean(user)}
+      />
 
       <main className="flex-1 pb-4">
         {!hasAnyPost ? (

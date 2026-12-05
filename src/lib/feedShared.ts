@@ -36,7 +36,12 @@ export interface FeedData {
   operatorTags: OperatorTag[]
   sections: GroupSectionData[]
   myBookIds: string[] // 내가 기록한 책(삭제 제외) — 홈 '내 기록 제외'용, 로그인 안 했으면 빈 배열
+  availableTags: string[] | null // 주제를 고른 뒤 더 고를 수 있는 주제 slug(걸린 책들의 주제) — 안 골랐으면 null (2026.12.05)
+  availableTagsNotMine: string[] | null // 위와 같되 내 기록 책을 뺀 것 — 홈 '내 기록 제외'가 켜져 있을 때
 }
+
+// 홈 '내 기록 제외' 토글(FeedSections)이 바뀔 때 주제 필터 바(TopicFilterBar)에 알리는 창 이벤트 — detail: 켜짐 여부
+export const EXCLUDE_MINE_EVENT = 'feed:exclude-mine'
 
 // 홈 시기 섹션 미리보기 권 수. 서버는 '이 수 + 그 시기의 내 기록 수'만큼 보내고, 화면이 내 기록을 뺀 뒤 이 수로 자른다
 export const HOME_CARDS_PER_GROUP = 12

@@ -5,7 +5,7 @@ import { sortByGroupRanking } from '@/lib/ranking'
 import { FEED_CACHE_TAG } from '@/lib/cacheTags'
 import type { BookCard, GroupSectionData, OperatorTag, FeedData, GroupCardsData } from '@/lib/feedShared'
 import { HOME_CARDS_PER_GROUP } from '@/lib/feedShared'
-import { displayNames, matchingGroups, matchingSlugs, passesAll, passesFilter, type TopicFilterValue } from '@/lib/topicDisplay'
+import { availableSlugs, displayNames, matchingGroups, matchingSlugs, passesAll, passesFilter, type TopicFilterValue } from '@/lib/topicDisplay'
 
 // 홈 피드 = 책 1권 = 카드 1개 (기록 단위 아님 — CLAUDE.md 6.2/17장 책 단위 통합)
 // 같은 책에 기록이 여러 개면 집계값(추천 N명·대표 반응·글밥 대표값)으로 묶는다.
@@ -264,7 +264,17 @@ export async function getFeedData(
     }
   })
 
-  return { operatorTags: feed?.operatorTags ?? [], sections, myBookIds }
+  // 주제를 하나 이상 골랐으면, 걸린 책 전체(시기 12권 자르기 전)의 주제 — 필터 바가 더 고를 칩을 이것만 남김
+  // '내 기록 제외'(기본 켬)일 때는 내 기록 책을 뺀 쪽 — 내 책에만 붙은 주제를 눌러 0권이 되지 않게
+  // 홈 시기 섹션에 들어가는 책만(시기가 없는 책은 홈에 안 나옴)
+  const picking = Boolean(filter.tags?.length)
+  const shownBooks = filtered.filter((c) => c.groups.some((l) => RECOMMEND_GROUPS.some((g) => g.label === l)))
+  const availableTags = picking ? availableSlugs(shownBooks, feed?.operatorTags ?? []) : null
+  const availableTagsNotMine = picking
+    ? availableSlugs(shownBooks.filter((c) => !myBookSet.has(c.bookId)), feed?.operatorTags ?? [])
+    : null
+
+  return { operatorTags: feed?.operatorTags ?? [], sections, myBookIds, availableTags, availableTagsNotMine }
 }
 
 // 그룹 전체보기: 해당 시기 카드 전체(캡 없음)를 홈과 동일한 랭킹으로 정렬해 반환.

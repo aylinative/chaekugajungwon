@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import GroupSection from './GroupSection'
 import FeedToggle from './FeedToggle'
@@ -11,6 +11,7 @@ import {
   HOME_CARDS_PER_GROUP,
   type CardSort,
   type GroupSectionData,
+  EXCLUDE_MINE_EVENT,
 } from '@/lib/feedShared'
 
 // 홈 피드 섹션 정렬 컨트롤 — 한 줄: [우리 아이 시기 먼저] [내 기록 제외] [정렬] (2026.11.30 운영자 — 꼭 한 줄, 좁으면 글자·토글을 줄임)
@@ -49,6 +50,11 @@ export default function FeedSections({
     if (!isLoggedIn) return openLoginSheet('default')
     setExcludeMine(!excludeMine)
   }
+
+  // 주제 필터 바가 더 고를 칩을 맞추도록 알림(내 기록 책에만 붙은 주제 숨김/표시) — 다시 그려질 때(빈 결과 뒤 등)도 알림
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(EXCLUDE_MINE_EVENT, { detail: excludeMine }))
+  }, [excludeMine])
 
   const mine = new Set(myBookIds)
   const ordered =

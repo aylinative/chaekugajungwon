@@ -96,3 +96,17 @@ export function matchingGroups(filter: TopicFilterValue, tags: FilterTag[]): Set
 export function passesAll(cardSlugs: string[], groups: Set<string>[] | null): boolean {
   return !groups || groups.every((g) => cardSlugs.some((s) => g.has(s)))
 }
+
+// 2026.12.05 운영자: 주제를 하나 이상 고른 뒤에는 '지금 걸린 책에 붙은 주제'만 더 고를 수 있게.
+// 걸린 책들의 태그 slug 합 + 세부가 붙은 책이면 그 상위 주제도(주제 필터는 주제+세부를 같이 잡으므로).
+export function availableSlugs(cards: { tagSlugs: string[] }[], tags: FilterTag[]): string[] {
+  const bySlug = new Map(tags.map((t) => [t.slug, t]))
+  const out = new Set<string>()
+  for (const c of cards)
+    for (const s of c.tagSlugs) {
+      out.add(s)
+      const parent = bySlug.get(s)?.parent
+      if (parent) out.add(parent)
+    }
+  return [...out]
+}
