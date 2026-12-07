@@ -19,6 +19,9 @@ import { gaSendingAllowed } from '@/lib/gaStart'
 // - 광고 기능 끔(구글 신호·광고 개인화). 화면 이동(page_view)은 GA4 '향상된 측정'의 브라우저 기록 변경으로 자동 집계.
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID
+// 구글 태그 관리자(GTM) 컨테이너 (2026.12.07 운영자 — 나중에 다른 태그용). GA와 같은 조건(운영자 제외·수집 끄기·시행일)으로 함께 불러옴.
+// ⚠️ GA는 위 GA_ID로 이미 직접 보내므로 이 컨테이너 안에 GA4 태그(G-06B7SEE8ZL)를 또 넣으면 방문이 두 번 집계된다.
+const GTM_ID = 'GTM-WHM7TW7S'
 const ANDROID_APP_HOST = 'kr.co.bookgardening.app'
 const PLATFORM_KEY = 'ga:platform'
 
@@ -99,6 +102,11 @@ export default function GoogleAnalytics() {
       s.async = true
       s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`
       document.head.appendChild(s)
+      // GTM 컨테이너 — 위와 같은 dataLayer를 씀(운영자가 준 설치 코드: gtm.js + gtag('js'), 'js'는 위에서 이미 넣음)
+      const t = document.createElement('script')
+      t.async = true
+      t.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`
+      document.head.appendChild(t)
     })
     return () => {
       cancelled = true
