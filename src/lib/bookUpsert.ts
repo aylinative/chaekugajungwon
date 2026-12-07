@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isYes24Book } from '@/lib/bookSource'
+import { getYes24Detail } from '@/lib/yes24Detail'
 
 // books 행 만들기·찾기 공용 (2026.11.17)
 // ※ 기록 저장(/api/recommend)·기록 수정(/api/posts/[id])·읽고 싶은 책 담기(/api/bookmarks)가 같은 규칙
@@ -120,4 +121,30 @@ export async function findOrCreateBook(
   }
   console.error('Book insert error:', insertError)
   return { error: '책 정보 저장에 실패했습니다.' }
+}
+
+// 표지·소개가 빈 책(큐레이션 — 운영자가 기록 없이 등록, 예스24 표지·소개를 DB에 두지 않음, 2026.12.08)을
+// 기록·담기가 '성공한 뒤에' 예스24(ISBN)로 채운다. 기록·담기된 책은 저장해도 되는 예스24 약관 범위.
+// 정원 소식 연결 등 다른 경로에서는 부르지 않는다. 실패해도 기록·담기는 그대로(화면은 하루 캐시 폴백으로 보임).
+export async function fillMissingBookInfo(supabase: SupabaseClient, bookId: string) {
+  const { data } = await supabase
+    .from('books')
+    .select('book_key, source_url, cover_image_url, description')
+    .eq('id', bookId)
+    .maybeSingle()
+  const book = data as { book_key: string; source_url: string | null; cover_image_url: string | null; description?: string | null } | null
+  if (!book || (book.cover_image_url && book.description)) return
+  const detail = await getYes24Detail(book.book_key)
+  if (!detail) return
+  const row: Record<string, unknown> = {}
+  if (!book.cover_image_url && detail.cover) {
+    row.cover_image_url = detail.cover
+    row.is_out_of_print = detail.isOutOfPrint
+  }
+  const description = cleanDescription(detail.description ?? undefined)
+  if (!book.description && description) row.description = description
+  if (!isYes24Book(book.source_url) && detail.link) row.source_url = detail.link
+  if (Object.keys(row).length === 0) return
+  const { error } = await withDescriptionFallback<null>(row, (r) => supabase.from('books').update(r).eq('id', bookId))
+  if (error) console.error('Book fill (yes24) error:', error)
 }

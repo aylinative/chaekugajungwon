@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createServerSupabase } from '@/lib/supabase-server'
-import { findOrCreateBook, type CatalogBookInput } from '@/lib/bookUpsert'
+import { fillMissingBookInfo, findOrCreateBook, type CatalogBookInput } from '@/lib/bookUpsert'
 
 // 검색 결과의 책을 '아이와 읽고 싶은 책'에 담는다 (2026.11.17).
 // 아직 아무도 기록하지 않아 books 행이 없는 책도 담을 수 있게, 책을 찾거나 만든 뒤 저장한다.
@@ -61,5 +61,6 @@ export async function POST(request: Request) {
 
   // 마이페이지·책 페이지의 저장 상태 반영 (기존 저장 API와 같은 처리 — 피드 캐시는 건드리지 않음)
   revalidatePath('/', 'layout')
+  await fillMissingBookInfo(supabase, found.id) // 표지·소개가 빈 책(큐레이션) — 담기 성공 뒤 예스24로 (2026.12.08)
   return NextResponse.json({ bookmarked: true, bookId: found.id, bookKey: found.bookKey })
 }

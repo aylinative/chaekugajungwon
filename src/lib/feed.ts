@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { unstable_cache } from 'next/cache'
 import { RECOMMEND_GROUPS, sortGroupLabelsByAge } from '@/lib/groups'
 import { sortByGroupRanking } from '@/lib/ranking'
+import { getYes24Details } from '@/lib/yes24Detail'
 import { FEED_CACHE_TAG } from '@/lib/cacheTags'
 import type { BookCard, GroupSectionData, OperatorTag, FeedData, GroupCardsData } from '@/lib/feedShared'
 import { HOME_CARDS_PER_GROUP } from '@/lib/feedShared'
@@ -32,7 +33,7 @@ const FEED_CARD_COLUMNS =
   'op_slugs, op_categories, custom_topics'
 
 // 카드 형태가 바뀌면 올린다 — 배포 후에도 남는 옛 캐시(다른 형태)를 쓰지 않게.
-const PUBLIC_FEED_CACHE_KEY = ['public-feed', 'v3'] // v3: 주제 개편(op_slugs·tagSlugs)
+const PUBLIC_FEED_CACHE_KEY = ['public-feed', 'v4'] // v3: 주제 개편(op_slugs·tagSlugs) / v4: 큐레이션 책(isCurated·표지 캐시, 2026.12.08)
 
 export type { BookCard, GroupSectionData, OperatorTag, FeedData, GroupCardsData, CardSort } from '@/lib/feedShared'
 export { CARD_SORT_LABELS, sortCardsBy } from '@/lib/feedShared'
@@ -104,7 +105,15 @@ function topicsFor(row: FeedCardRow, bySlug: Map<string, OperatorTag>): string[]
   return result
 }
 
+// 큐레이션 책(기록 없이 운영자가 등록) — 뷰가 운영자 시기마다 0을 넣는다(group_post_counts 값이 모두 0).
+// ⚠️ 뷰의 새 칸 is_curated는 읽지 않는다(뷰를 바꾸기 전 배포 때 오류가 나서 — data 탭 요청 2026.12.08)
+const isCuratedRow = (row: FeedCardRow) => {
+  const counts = Object.values(row.group_post_counts ?? {})
+  return counts.length > 0 && counts.every((c) => c === 0)
+}
+
 function toCard(row: FeedCardRow, bySlug: Map<string, OperatorTag>): BookCard {
+  const curated = isCuratedRow(row)
   return {
     bookId: row.book_id,
     isbn: row.book_key ?? '',
@@ -112,7 +121,7 @@ function toCard(row: FeedCardRow, bySlug: Map<string, OperatorTag>): BookCard {
     cover: row.cover_image_url,
     recordCount: row.record_count,
     recommendUserCount: row.recommend_count,
-    reaction: row.reaction ?? 2,
+    reaction: curated ? 0 : row.reaction ?? 2, // 큐레이션 책은 반응 없음(0 → 카드에 캡션 안 보임)
     density: row.density,
     groups: sortGroupLabelsByAge(Object.keys(row.group_post_counts)), // 시기는 순서형 — 항상 연령 오름차순
     topics: topicsFor(row, bySlug),
@@ -122,6 +131,7 @@ function toCard(row: FeedCardRow, bySlug: Map<string, OperatorTag>): BookCard {
     bookmarkCount: row.bookmark_count,
     bookmarkedByMe: false,
     isBoardBook: row.is_board_book,
+    isCurated: curated,
   }
 }
 
@@ -181,7 +191,14 @@ const getPublicFeed = unstable_cache(
       }
     }
     const bySlug = new Map(operatorTags.map((t) => [t.slug, t]))
-    return { operatorTags, cards: rows.map((r) => toCard(r, bySlug)), groupRecordCounts }
+    const cards = rows.map((r) => toCard(r, bySlug))
+    // 표지가 빈 책(큐레이션 책 — DB에 예스24 표지를 저장하지 않음)은 예스24에서 불러와 채움(하루 캐시, lib/yes24Detail). 실패하면 제목 카드
+    const noCover = cards.filter((c) => !c.cover && /^\d{13}$/.test(c.isbn))
+    if (noCover.length > 0) {
+      const details = await getYes24Details(noCover.map((c) => c.isbn))
+      for (const c of noCover) c.cover = details.get(c.isbn)?.cover ?? null
+    }
+    return { operatorTags, cards, groupRecordCounts }
   },
   PUBLIC_FEED_CACHE_KEY,
   { tags: [FEED_CACHE_TAG], revalidate: 60 } // 쓰기 시 즉시 만료, 60초는 누락 대비 안전망
