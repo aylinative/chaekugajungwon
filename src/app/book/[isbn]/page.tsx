@@ -17,7 +17,6 @@ import ExpandableRecords from '@/components/book/ExpandableRecords'
 import RecordSwipeRow from '@/components/book/RecordSwipeRow'
 import RecordNudge from '@/components/book/RecordNudge'
 import RecordNudgeLoginButton from '@/components/book/RecordNudgeLoginButton'
-import { getYes24Detail } from '@/lib/yes24Detail'
 import { groupByAuthor, readOrderById } from '@/lib/readOrder'
 import BookTopics, { type TopicLink } from '@/components/book/BookTopics'
 import BookIntro from '@/components/book/BookIntro'
@@ -48,9 +47,6 @@ interface BookRow {
   description?: string | null // 책 소개 — books.description 칸이 생긴 뒤부터 (data 탭, 2026.11.17)
   operator_density?: number | null // 큐레이션 책(기록 없이 운영자가 등록) 글밥량 — 기록이 없을 때만 표시 (2026.12.08)
 }
-
-// 표지가 빈 책(큐레이션 책 — 예스24 표지·소개를 DB에 저장하지 않음)은 예스24에서 불러와 하루 캐시(lib/yes24Detail)
-const getCoverFallback = cache(async (isbn: string, complete: boolean) => (complete ? null : getYes24Detail(isbn)))
 
 // 운영자가 책에 단 주제(book_topics, 2026.12.08 큐레이션) — 세부가 있으면 그 주제는 생략(#겨울만, 표시 규칙과 같음)
 const getBookTopics = cache(async (bookId: string): Promise<TopicLink[]> => {
@@ -156,7 +152,7 @@ export async function generateMetadata({
     recordCount > 0
       ? `${book.title} — ${recordCount}개의 책육아 기록과 추천 시기를 확인해보세요.`
       : `${book.title} — 아이와 함께 읽고 우리 아이 반응을 첫 기록으로 남겨 보세요.`
-  const image = book.cover_image_url || (await getCoverFallback(isbn, false))?.cover || undefined
+  const image = book.cover_image_url || undefined
 
   return {
     title,
@@ -289,17 +285,9 @@ export default async function BookPage({
   // 기록이 있으면 기록들의 최빈값, 없으면 운영자 값(큐레이션 책)
   const densityMode = posts.length > 0 ? modeOf(posts.map((p) => p.text_density)) : book.operator_density ?? null
   // 주제 = 기록들의 주제(빈도순) + 운영자가 책에 단 주제 중 아직 없는 것
-  const [recordTopics, operatorTopics, coverFallback] = await Promise.all([
-    Promise.resolve(aggregateTopics(posts)),
-    getBookTopics(book.id),
-    getCoverFallback(isbn, Boolean(book.cover_image_url && book.description)), // 표지·소개 둘 중 하나라도 비면 예스24에서
-  ])
+  const recordTopics = aggregateTopics(posts)
+  const operatorTopics = await getBookTopics(book.id)
   const topics = [...recordTopics, ...operatorTopics.filter((t) => !recordTopics.some((r) => r.name === t.name))]
-  const coverUrl = book.cover_image_url || coverFallback?.cover || null
-  const introText = book.description || coverFallback?.description || null
-  // 소개를 예스24에서 불러왔으면 출처도 예스24(링크는 그 상품)
-  const introFromYes24 = !book.description && Boolean(coverFallback?.description)
-  const introSourceUrl = introFromYes24 ? coverFallback?.link ?? book.source_url : book.source_url
 
   // 내 추천 여부 (책 단위 — 책 정보 카드의 추천 버튼 상태용) + 내가 이 책을 기록했는지(넛지용)
   let myGroups: string[] = []
@@ -344,10 +332,10 @@ export default async function BookPage({
           <div className="flex gap-4">
             <div className="h-32 w-24 flex-shrink-0">
               <div className="h-full w-full overflow-hidden rounded-lg bg-surface-muted">
-                {coverUrl ? (
+                {book.cover_image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={coverUrl}
+                    src={book.cover_image_url}
                     alt={book.title ?? ''}
                     className="h-full w-full object-cover"
                   />
@@ -392,9 +380,9 @@ export default async function BookPage({
           </div>
           {/* 책 소개 2줄 + 더보기, 예스24 책이면 출처 — 구분선 위(책 정보 묶음의 끝) (2026.11.17) */}
           <BookIntro
-            description={introText}
-            sourceUrl={introSourceUrl}
-            source={introFromYes24 ? 'yes24' : bookSourceName(book.source_url)}
+            description={book.description ?? null}
+            sourceUrl={book.source_url}
+            source={bookSourceName(book.source_url)}
           />
           {/* 나도 추천해요(책·시기 판단) + 저장 — 둘 다 책 레벨이므로 책 정보 영역에 (2026.08) */}
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/5 pt-3">

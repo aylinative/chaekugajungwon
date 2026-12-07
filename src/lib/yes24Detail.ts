@@ -1,7 +1,7 @@
-// 예스24 책 한 권 정보(ISBN13) — 표지·소개가 비어 있는 책용 (2026.12.08, 큐레이션 책)
-// - 큐레이션 책(기록 없이 운영자가 등록)은 운영자 원칙상 예스24 표지·소개를 DB에 저장하지 않는다 → 화면에 보일 때 불러와 하루 캐시.
-// - 기록·담기된 책은 저장해도 되는 예스24 약관 범위라, 기록·담기 때 lib/bookUpsert가 이 값으로 DB를 채운다.
-// - fetch 캐시(revalidate 86400)라 같은 ISBN은 하루 한 번만 부른다. 실패·없음은 null(화면은 제목 카드로).
+// 예스24 책 한 권 정보(ISBN13) — 표지·소개가 비어 있는 책을 채우는 안전장치용 (2026.12.08)
+// - 기록·담기가 성공한 뒤 lib/bookUpsert fillMissingBookInfo가 이 값으로 DB를 채운다(표지 없이 들어온 책 대비).
+//   (큐레이션 책도 표지·소개를 DB에 저장 — 운영자 정정 2026.12.08. 화면용 하루 캐시는 두지 않음)
+// - 실패·없음은 null.
 // ⚠️ 서버 전용(예스24 키). 클라이언트에서 import하지 말 것.
 
 export interface Yes24BookDetail {
@@ -70,11 +70,4 @@ export async function getYes24Detail(isbn13: string | null | undefined): Promise
   } catch {
     return null
   }
-}
-
-// 여러 권 — 표지가 빈 책만 넘길 것. ISBN별 Map(없거나 실패한 책은 빠짐)
-export async function getYes24Details(isbns: string[]): Promise<Map<string, Yes24BookDetail>> {
-  const unique = [...new Set(isbns.filter(Boolean))]
-  const results = await Promise.all(unique.map(async (i) => [i, await getYes24Detail(i)] as const))
-  return new Map(results.filter((r): r is readonly [string, Yes24BookDetail] => r[1] !== null))
 }
