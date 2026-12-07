@@ -2,7 +2,6 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { unstable_cache } from 'next/cache'
 import { RECOMMEND_GROUPS, sortGroupLabelsByAge } from '@/lib/groups'
 import { sortByGroupRanking } from '@/lib/ranking'
-import { getYes24Details } from '@/lib/yes24Detail'
 import { FEED_CACHE_TAG } from '@/lib/cacheTags'
 import type { BookCard, GroupSectionData, OperatorTag, FeedData, GroupCardsData } from '@/lib/feedShared'
 import { HOME_CARDS_PER_GROUP } from '@/lib/feedShared'
@@ -33,7 +32,7 @@ const FEED_CARD_COLUMNS =
   'op_slugs, op_categories, custom_topics'
 
 // 카드 형태가 바뀌면 올린다 — 배포 후에도 남는 옛 캐시(다른 형태)를 쓰지 않게.
-const PUBLIC_FEED_CACHE_KEY = ['public-feed', 'v4'] // v3: 주제 개편(op_slugs·tagSlugs) / v4: 큐레이션 책(isCurated·표지 캐시, 2026.12.08)
+const PUBLIC_FEED_CACHE_KEY = ['public-feed', 'v4'] // v3: 주제 개편(op_slugs·tagSlugs) / v4: 큐레이션 책(isCurated, 2026.12.08)
 
 export type { BookCard, GroupSectionData, OperatorTag, FeedData, GroupCardsData, CardSort } from '@/lib/feedShared'
 export { CARD_SORT_LABELS, sortCardsBy } from '@/lib/feedShared'
@@ -191,14 +190,7 @@ const getPublicFeed = unstable_cache(
       }
     }
     const bySlug = new Map(operatorTags.map((t) => [t.slug, t]))
-    const cards = rows.map((r) => toCard(r, bySlug))
-    // 표지가 빈 책(큐레이션 책 — DB에 예스24 표지를 저장하지 않음)은 예스24에서 불러와 채움(하루 캐시, lib/yes24Detail). 실패하면 제목 카드
-    const noCover = cards.filter((c) => !c.cover && /^\d{13}$/.test(c.isbn))
-    if (noCover.length > 0) {
-      const details = await getYes24Details(noCover.map((c) => c.isbn))
-      for (const c of noCover) c.cover = details.get(c.isbn)?.cover ?? null
-    }
-    return { operatorTags, cards, groupRecordCounts }
+    return { operatorTags, cards: rows.map((r) => toCard(r, bySlug)), groupRecordCounts }
   },
   PUBLIC_FEED_CACHE_KEY,
   { tags: [FEED_CACHE_TAG], revalidate: 60 } // 쓰기 시 즉시 만료, 60초는 누락 대비 안전망
