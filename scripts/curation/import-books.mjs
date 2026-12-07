@@ -15,7 +15,8 @@
 //
 // 원칙:
 //   · 키는 .env.local(DATABASE_URL·YES24_API_KEY)에서 읽기만 하고 출력하지 않는다. .env.local은 커밋하지 않는다(.gitignore).
-//   · 예스24 표지·소개는 DB에 저장하지 않는다(화면이 캐시). 새 책 행에는 제목·저자·출판사·출간일·예스24 링크·절판·보드북만.
+//   · 책의 객관 정보(제목·저자·출판사·출간일·표지·소개·예스24 링크·절판·보드북)는 예스24에서 받아 저장한다(2026.12.08 운영자).
+//     이미 있는 책은 표지·소개가 비어 있을 때만 채운다(있는 값은 바꾸지 않음). 이용자 주관 기록(일기·반응 등)은 만들지 않는다.
 //   · 같은 책·같은 주제는 다시 넣지 않는다(여러 번 실행해도 결과 같음). 운영자 주제는 지우지 않는다(추가만).
 import fs from 'node:fs'
 import path from 'node:path'
@@ -68,6 +69,16 @@ function isbn13Ok(s) {
   let t = 0
   for (let i = 0; i < 12; i++) t += Number(s[i]) * (i % 2 ? 3 : 1)
   return (10 - (t % 10)) % 10 === Number(s[12])
+}
+
+// 소개 HTML → 평문(앱 lib/bookSearch plainText와 같은 규칙), 최대 2,000자(lib/bookUpsert와 같음)
+function plainText(html) {
+  const s = (html ?? '')
+    .replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ').trim()
+  return s ? s.slice(0, 2000) : null
 }
 
 function toIsoDate(d) {
@@ -149,7 +160,7 @@ async function main() {
       if (!tagIds.size) errors.push(`${line}행: 주제가 하나도 없음`)
 
       const { rows: found } = await client.query(
-        `select b.id, b.title, b.operator_groups, b.operator_density,
+        `select b.id, b.title, b.operator_groups, b.operator_density, b.cover_image_url, b.description,
                 (select count(*)::int from posts p where p.book_id = b.id and p.hidden_at is null) as posts,
                 (select count(*)::int from posts p where p.book_id = b.id and p.hidden_at is null and p.child_reaction >= 2) as feed_posts,
                 coalesce((select array_agg(tag_id::text) from book_topics bt where bt.book_id = b.id), '{}') as tag_ids
@@ -158,15 +169,20 @@ async function main() {
       )
       const book = found[0] ?? null
       let yes = null
-      if (!book) {
+      // 새 책이거나, 있는 책이라도 표지·소개가 비어 있으면 예스24에서 받는다
+      const needInfo = !book || !book.cover_image_url || !book.description
+      if (needInfo) {
         yesKey ??= readEnv('YES24_API_KEY')
         await sleep(1000)
         yes = await yes24Detail(isbn, yesKey)
-        if (!yes) errors.push(`${line}행: 예스24에 없는 ISBN (${isbn}) — 국립중앙도서관 책은 따로 처리`)
-        else if (yes.title.replace(/\s/g, '') !== title.replace(/\s/g, '')) {
+        if (!yes && !book) errors.push(`${line}행: 예스24에 없는 ISBN (${isbn}) — 국립중앙도서관 책은 따로 처리`)
+        else if (yes && !book && yes.title.replace(/\s/g, '') !== title.replace(/\s/g, '')) {
           errors.push(`${line}행: CSV 제목 '${title}' ≠ 예스24 제목 '${yes.title}' — CSV를 고치거나 확인 후 다시`)
         }
       }
+      // 있는 책의 빈 표지·소개 채우기(있는 값은 그대로)
+      const fillCover = book && !book.cover_image_url && yes?.cover ? yes.cover : null
+      const fillDesc = book && !book.description ? plainText(yes?.contentDetail?.bookIntroduction) : null
       // 홈에 큐레이션으로 나오려면(반응 2 이상 기록이 없을 때) 추천 시기가 있어야 한다
       if (!periods.length && !(book?.feed_posts > 0)) errors.push(`${line}행: 기록 없는 책은 추천 시기(periods)가 필요`)
       const haveTags = new Set(book?.tag_ids ?? [])
@@ -175,7 +191,7 @@ async function main() {
       const groupsChanged = periods.length > 0 &&
         (book ? JSON.stringify([...book.operator_groups].sort()) !== JSON.stringify([...periods].sort()) : true)
       const densityChanged = density !== null && (book?.operator_density ?? null) !== density
-      plan.push({ line, isbn, title, book, yes, periods, density, addTags, groupsChanged, densityChanged })
+      plan.push({ line, isbn, title, book, yes, periods, density, addTags, groupsChanged, densityChanged, fillCover, fillDesc })
     }
 
     // 미리보기
@@ -191,6 +207,7 @@ async function main() {
       '주제 추가': p.addTags.map((id) => byId.get(id)?.name).join(',') || '-',
       시기: p.groupsChanged ? p.periods.join(',') : '(같음)',
       글밥량: p.densityChanged ? p.density : '-',
+      '표지·소개': !p.book ? '새로 저장' : [p.fillCover && '표지', p.fillDesc && '소개'].filter(Boolean).join('·') + (p.fillCover || p.fillDesc ? ' 채움' : '') || '-',
     })))
     if (errors.length) {
       console.log(`\n❌ 오류 ${errors.length}건 — 고친 뒤 다시 실행하세요(아무것도 반영하지 않음):`)
@@ -198,7 +215,7 @@ async function main() {
       process.exitCode = 1
       return
     }
-    const changes = plan.filter((p) => !p.book || p.addTags.length || p.groupsChanged || p.densityChanged)
+    const changes = plan.filter((p) => !p.book || p.addTags.length || p.groupsChanged || p.densityChanged || p.fillCover || p.fillDesc)
     if (!changes.length) { console.log('\n바뀔 것이 없습니다.'); return }
     if (!APPLY) { console.log(`\n미리보기만 했습니다. 반영하려면 --apply 를 붙여 다시 실행하세요. (바뀔 책 ${changes.length}권)`); return }
 
@@ -211,17 +228,24 @@ async function main() {
         const y = p.yes
         const { rows: ins } = await client.query(
           `insert into books (book_key, title, author, publisher, published_date, source_url, is_out_of_print, is_board_book,
-                              operator_groups, operator_density)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+                              operator_groups, operator_density, cover_image_url, description)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
            on conflict (book_key) do nothing returning id`,
           [p.isbn, p.title, y.author ?? null, y.publisher ?? null, toIsoDate(y.publishDate), y.link ?? null,
            /절판|품절/.test(y.itemStatus ?? ''), y.itemFormat === '보드북' || /보드북/.test(y.title),
-           p.periods, p.density]
+           p.periods, p.density, y.cover || null, plainText(y.contentDetail?.bookIntroduction)]
         )
         if (!ins[0]) throw new Error(`${p.line}행: 그 사이 같은 책이 생김 — 다시 실행하세요`)
         bookId = ins[0].id
         inserted++
-      } else if (p.groupsChanged || p.densityChanged) {
+      } else if (p.groupsChanged || p.densityChanged || p.fillCover || p.fillDesc) {
+        if (p.fillCover || p.fillDesc) {
+          // 비어 있을 때만 채움(그 사이 누가 채웠으면 그대로)
+          await client.query(
+            `update books set cover_image_url = coalesce(cover_image_url, $2), description = coalesce(description, $3) where id = $1`,
+            [bookId, p.fillCover, p.fillDesc]
+          )
+        }
         const u = await client.query(
           `update books set operator_groups = case when $4 then $2::text[] else operator_groups end,
                             operator_density = coalesce($3, operator_density) where id = $1`,
@@ -240,7 +264,7 @@ async function main() {
       }
     }
     await client.query('commit')
-    console.log(`\n✅ 반영 완료: 새 책 ${inserted}권, 시기·글밥량 바뀐 책 ${updated}권, 주제 연결 ${topicRows}개`)
+    console.log(`\n✅ 반영 완료: 새 책 ${inserted}권, 표지·소개·시기·글밥량 바뀐 책 ${updated}권, 주제 연결 ${topicRows}개`)
     console.log('   홈 집계 뷰(20261208_data_curation_feed_view.sql)가 적용돼 있어야 홈에 보입니다.')
   } catch (e) {
     await client.query('rollback').catch(() => {})
