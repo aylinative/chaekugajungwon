@@ -16,6 +16,8 @@ import RecordCard from '@/components/book/RecordCard'
 import ExpandableRecords from '@/components/book/ExpandableRecords'
 import RecordSwipeRow from '@/components/book/RecordSwipeRow'
 import RecordNudge from '@/components/book/RecordNudge'
+import RecordNudgeLoginButton from '@/components/book/RecordNudgeLoginButton'
+import { getYes24Detail } from '@/lib/yes24Detail'
 import { groupByAuthor, readOrderById } from '@/lib/readOrder'
 import BookTopics, { type TopicLink } from '@/components/book/BookTopics'
 import BookIntro from '@/components/book/BookIntro'
@@ -44,7 +46,24 @@ interface BookRow {
   is_out_of_print: boolean | null
   bookmark_count: number
   description?: string | null // 책 소개 — books.description 칸이 생긴 뒤부터 (data 탭, 2026.11.17)
+  operator_density?: number | null // 큐레이션 책(기록 없이 운영자가 등록) 글밥량 — 기록이 없을 때만 표시 (2026.12.08)
 }
+
+// 표지가 빈 책(큐레이션 책 — 예스24 표지·소개를 DB에 저장하지 않음)은 예스24에서 불러와 하루 캐시(lib/yes24Detail)
+const getCoverFallback = cache(async (isbn: string, complete: boolean) => (complete ? null : getYes24Detail(isbn)))
+
+// 운영자가 책에 단 주제(book_topics, 2026.12.08 큐레이션) — 세부가 있으면 그 주제는 생략(#겨울만, 표시 규칙과 같음)
+const getBookTopics = cache(async (bookId: string): Promise<TopicLink[]> => {
+  const supabase = await createServerSupabase()
+  const { data } = await supabase
+    .from('book_topics')
+    .select('operator_tags ( id, slug, name, level, parent_id )')
+    .eq('book_id', bookId)
+  type Tag = { id: string; slug: string; name: string; level: string; parent_id: string | null }
+  const tags = ((data as { operator_tags: Tag | null }[] | null) ?? []).flatMap((r) => (r.operator_tags ? [r.operator_tags] : []))
+  const parentsWithDetail = new Set(tags.filter((t) => t.level === 'detail' && t.parent_id).map((t) => t.parent_id))
+  return tags.filter((t) => !(t.level === 'topic' && parentsWithDetail.has(t.id))).map((t) => ({ name: t.name, slug: t.slug }))
+})
 
 interface BookPostRow {
   id: string
@@ -133,8 +152,11 @@ export async function generateMetadata({
   const recordCount = posts.length
   const periodPart = label ? ` - ${label}(${AGE_LABEL_FULL[label] ?? ''})` : ''
   const title = `${book.title}${periodPart} 그림책 추천 | 책육아정원`
-  const description = `${book.title} — ${recordCount}개의 책육아 기록과 추천 시기를 확인해보세요.`
-  const image = book.cover_image_url ?? undefined
+  const description =
+    recordCount > 0
+      ? `${book.title} — ${recordCount}개의 책육아 기록과 추천 시기를 확인해보세요.`
+      : `${book.title} — 아이와 함께 읽고 우리 아이 반응을 첫 기록으로 남겨 보세요.`
+  const image = book.cover_image_url || (await getCoverFallback(isbn, false))?.cover || undefined
 
   return {
     title,
@@ -262,8 +284,22 @@ export default async function BookPage({
     myWishMemo = (memoRow as { memo: string | null } | null)?.memo ?? ''
   }
   const pubInfo = [book.publisher, book.published_date].filter(Boolean).join(' · ')
-  const densityMode = posts.length > 0 ? modeOf(posts.map((p) => p.text_density)) : null
-  const topics = aggregateTopics(posts)
+  // 기록 0개 책(큐레이션 등) — 그 책을 골라 둔 기록하기
+  const firstRecordHref = `/recommend/create?book=${encodeURIComponent(decodeURIComponent(isbn))}`
+  // 기록이 있으면 기록들의 최빈값, 없으면 운영자 값(큐레이션 책)
+  const densityMode = posts.length > 0 ? modeOf(posts.map((p) => p.text_density)) : book.operator_density ?? null
+  // 주제 = 기록들의 주제(빈도순) + 운영자가 책에 단 주제 중 아직 없는 것
+  const [recordTopics, operatorTopics, coverFallback] = await Promise.all([
+    Promise.resolve(aggregateTopics(posts)),
+    getBookTopics(book.id),
+    getCoverFallback(isbn, Boolean(book.cover_image_url && book.description)), // 표지·소개 둘 중 하나라도 비면 예스24에서
+  ])
+  const topics = [...recordTopics, ...operatorTopics.filter((t) => !recordTopics.some((r) => r.name === t.name))]
+  const coverUrl = book.cover_image_url || coverFallback?.cover || null
+  const introText = book.description || coverFallback?.description || null
+  // 소개를 예스24에서 불러왔으면 출처도 예스24(링크는 그 상품)
+  const introFromYes24 = !book.description && Boolean(coverFallback?.description)
+  const introSourceUrl = introFromYes24 ? coverFallback?.link ?? book.source_url : book.source_url
 
   // 내 추천 여부 (책 단위 — 책 정보 카드의 추천 버튼 상태용) + 내가 이 책을 기록했는지(넛지용)
   let myGroups: string[] = []
@@ -308,10 +344,10 @@ export default async function BookPage({
           <div className="flex gap-4">
             <div className="h-32 w-24 flex-shrink-0">
               <div className="h-full w-full overflow-hidden rounded-lg bg-surface-muted">
-                {book.cover_image_url ? (
+                {coverUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={book.cover_image_url}
+                    src={coverUrl}
                     alt={book.title ?? ''}
                     className="h-full w-full object-cover"
                   />
@@ -356,9 +392,9 @@ export default async function BookPage({
           </div>
           {/* 책 소개 2줄 + 더보기, 예스24 책이면 출처 — 구분선 위(책 정보 묶음의 끝) (2026.11.17) */}
           <BookIntro
-            description={book.description ?? null}
-            sourceUrl={book.source_url}
-            source={bookSourceName(book.source_url)}
+            description={introText}
+            sourceUrl={introSourceUrl}
+            source={introFromYes24 ? 'yes24' : bookSourceName(book.source_url)}
           />
           {/* 나도 추천해요(책·시기 판단) + 저장 — 둘 다 책 레벨이므로 책 정보 영역에 (2026.08) */}
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/5 pt-3">
@@ -416,8 +452,21 @@ export default async function BookPage({
             책육아 기록 {posts.length > 0 && `${posts.length}`}
           </h2>
           {posts.length === 0 ? (
-            <div className="rounded-2xl bg-surface px-6 py-10 text-center shadow-sm">
+            <div className="rounded-2xl bg-surface px-6 py-8 text-center shadow-sm">
               <p className="text-sm text-text/50">아직 기록이 없어요.</p>
+              <p className="mt-1 text-xs text-text/45">우리 아이 반응을 처음으로 남겨 주세요.</p>
+              {user ? (
+                <Link href={firstRecordHref} className="mt-3 inline-block rounded-xl bg-main px-4 py-2 text-sm font-medium text-white">
+                  첫 기록 남기기
+                </Link>
+              ) : (
+                <RecordNudgeLoginButton
+                  next={firstRecordHref}
+                  className="mt-3 inline-block rounded-xl bg-main px-4 py-2 text-sm font-medium text-white"
+                >
+                  첫 기록 남기기
+                </RecordNudgeLoginButton>
+              )}
             </div>
           ) : (
             // 사람별로 묶고(최근 읽은 순), 같은 사람의 재독은 한 줄에서 가로로 넘김 — 최신 회차 먼저 (2026.11.23)
@@ -454,7 +503,9 @@ export default async function BookPage({
         </section>
 
         {/* 기여 넛지(벽 아님, 로그인 전에도 — 누르면 로그인 시트): 아직 기록 안 함 → 기록 남기기 / 기록함 → 또 읽었어요 (components/book/RecordNudge) */}
-        <RecordNudge bookKey={decodeURIComponent(isbn)} myLatestPostId={myLatestPostId} isLoggedIn={Boolean(user)} />
+        {posts.length > 0 && (
+          <RecordNudge bookKey={decodeURIComponent(isbn)} myLatestPostId={myLatestPostId} isLoggedIn={Boolean(user)} />
+        )}
       </main>
 
       <BottomTabBar />

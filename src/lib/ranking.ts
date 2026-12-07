@@ -4,6 +4,8 @@
 //    새 기록은 계속 위에 노출해 작성자 이탈을 막되, 오래된 다수는 매일 순서를 섞어 생동감을 준다.)
 // - 임계값 이상 → 추천 수 → 대표 반응 → 매일 랜덤(동점 tie-break)
 // 6개 섹션이 서로 다른 정렬 상태일 수 있다. 통일하려 하지 말 것.
+// - 큐레이션 책(기록 없이 운영자가 등록, 2026.12.08)은 섹션마다 기록 있는 책 뒤에, 큐레이션끼리는 매일 랜덤.
+//   기록이 생기면 뷰가 큐레이션 표시를 떼서 자동으로 위 규칙으로 돌아간다.
 export const RANKING_SWITCH_THRESHOLD = 5
 
 // 새 기록으로 간주해 상단 노출을 보장하는 기간(최신순 유지) — 이후엔 매일 랜덤 풀로 편입.
@@ -14,6 +16,7 @@ interface Rankable {
   recommendUserCount: number
   reaction: number
   latestCreatedAt: string
+  isCurated?: boolean
 }
 
 // 날짜(KST) 시드 — 하루 안에선 같은 순서(요청마다 안 흔들림), 자정(KST)마다 갱신.
@@ -40,6 +43,17 @@ export function sortByGroupRanking<T extends Rankable>(
   const now = Date.now()
   const isRecent = (c: T) => now - Date.parse(c.latestCreatedAt) < RECENT_MS
 
+  const curated = cards.filter((c) => c.isCurated).sort(dailyShuffle)
+  const recorded = cards.filter((c) => !c.isCurated)
+  return [...rankRecorded(recorded, groupRecordCount, dailyShuffle, isRecent), ...curated]
+}
+
+function rankRecorded<T extends Rankable>(
+  cards: T[],
+  groupRecordCount: number,
+  dailyShuffle: (a: T, b: T) => number,
+  isRecent: (c: T) => boolean
+): T[] {
   if (groupRecordCount < RANKING_SWITCH_THRESHOLD) {
     return [...cards].sort((a, b) => {
       const ra = isRecent(a)

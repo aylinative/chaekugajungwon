@@ -20,6 +20,7 @@ export interface BookCard {
   bookmarkCount: number // books.bookmark_count (트리거 동기화 값)
   bookmarkedByMe: boolean
   isBoardBook: boolean // 보드북 여부(씨앗·새싹 배지용)
+  isCurated: boolean // 큐레이션 책 — 기록 없이 운영자가 책+주제+추천 시기로 등록(2026.12.08). 반응 캡션 없음, 섹션 맨 뒤
 }
 
 export interface GroupSectionData {

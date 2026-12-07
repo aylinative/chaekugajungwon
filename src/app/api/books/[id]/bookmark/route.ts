@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createServerSupabase } from '@/lib/supabase-server'
+import { fillMissingBookInfo } from '@/lib/bookUpsert'
 
 // 저장(북마크) 토글 API. 단위는 book_id (post_id 아님 — CLAUDE.md 12장).
 // bookmark_count는 DB 트리거(trg_bookmarks_count)가 자동 갱신하므로 여기서 증감하지 않는다.
@@ -61,6 +62,9 @@ export async function POST(
     console.error('Bookmark insert error:', error)
     return NextResponse.json({ error: '저장에 실패했습니다.' }, { status: 500 })
   }
+
+  // 표지·소개가 빈 책(큐레이션)은 담기가 성공한 뒤에 예스24로 채움 (2026.12.08)
+  await fillMissingBookInfo(supabase, bookId)
 
   // 홈 피드·책 페이지·마이페이지의 저장 상태 캐시 무효화 (다른 화면에서 눌러도 서로 반영)
   revalidatePath('/', 'layout')

@@ -61,7 +61,7 @@ export default function BookCardItem({
 
       {/* 대표 반응 (최빈) — 없어도 자리 예약 */}
       <div className="min-h-[1.1rem]">
-        {REACTION_BY_VALUE[card.reaction] && (
+        {!card.isCurated && REACTION_BY_VALUE[card.reaction] && (
           <p className="flex items-center gap-1 text-[11px] font-medium text-point">
             <span className="text-sm leading-none">
               {REACTION_BY_VALUE[card.reaction].emoji}

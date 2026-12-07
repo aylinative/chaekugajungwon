@@ -7,7 +7,7 @@ import { resolveTagPicks, type TagPayload } from '@/lib/topicSave'
 import { validDiaryDate } from '@/lib/diaryDate'
 import { DIARY_TOO_LONG_MESSAGE, DIARY_TOO_SHORT_MESSAGE, isDiaryLongEnough, isDiaryTooLong } from '@/lib/diaryText'
 import { saveDiary } from '@/lib/privateDiary'
-import { insertBook, upgradeBookToYes24 } from '@/lib/bookUpsert'
+import { fillMissingBookInfo, insertBook, upgradeBookToYes24 } from '@/lib/bookUpsert'
 
 // post_groups.group_name CHECK는 한글 라벨만 허용 — 폼 값('seed')을 라벨('씨앗')로 변환.
 const GROUP_VALUE_TO_LABEL: Record<string, string> = Object.fromEntries(
@@ -326,6 +326,9 @@ export async function PATCH(
       return NextResponse.json({ error: '일기 저장에 실패했습니다.' }, { status: 500 })
     }
   }
+
+  // 책을 바꿔 표지·소개가 빈 책(큐레이션)을 고른 경우 — 수정이 끝난 뒤 예스24로 채움 (2026.12.08)
+  if (effectiveBookId) await fillMissingBookInfo(supabase, effectiveBookId)
 
   // 홈·책 페이지·상세·마이페이지 캐시 반영
   revalidatePath('/', 'layout')

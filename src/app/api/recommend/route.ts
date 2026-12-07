@@ -7,7 +7,7 @@ import { revalidateFeed } from '@/lib/cacheTags'
 import { resolveTagPicks, type TagPayload } from '@/lib/topicSave'
 import { ensureUserRow } from '@/lib/ensureUser'
 import { validDiaryDate } from '@/lib/diaryDate'
-import { insertBook, upgradeBookToYes24 } from '@/lib/bookUpsert'
+import { fillMissingBookInfo, insertBook, upgradeBookToYes24 } from '@/lib/bookUpsert'
 
 // post_groups.group_name CHECK 제약은 한글 라벨('씨앗' 등)만 허용.
 // 폼에서 넘어오는 그룹 값('seed' 등)을 한글 라벨로 변환.
@@ -301,6 +301,9 @@ export async function POST(request: Request) {
     if (unbookmarkError) {
       console.error('Auto-unbookmark error:', unbookmarkError)
     }
+
+    // 표지·소개가 빈 책(큐레이션)은 기록이 성공한 뒤에 예스24로 채움 — 실패해도 기록은 그대로 (2026.12.08)
+    await fillMissingBookInfo(supabase, bookId)
 
     // 홈 피드·그룹 더보기 캐시 즉시 만료 — 새 기록이 바로 보이게
     revalidateFeed()
