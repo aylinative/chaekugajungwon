@@ -286,3 +286,24 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
   약관 공지 닫기 기록은 쿠키로 옮겨 서버에서 판단(추천안). 다음: Step 1(집계 SQL·하루 캐시).
 [위 큐레이션 보충 — 2026.12.08 data 탭 정정] 큐레이션 책도 예스24 표지·소개를 DB에 저장(data 탭이 30권 채움 확인). 화면용 하루 캐시(6번)는 뺌 —
   홈 카드·책 페이지는 다른 책처럼 DB 값. 기록·담기 성공 뒤 표지·소개가 비어 있으면 채우는 안전장치(fillMissingBookInfo, lib/yes24Detail)는 유지.
+
+## 2026.12.08 — 홈 숫자 띠(home-stats) Step 1: 집계 함수 + 하루 캐시
+[CLAUDE.md 반영은 Step 4에서] DB 함수 public.get_site_stats() — 운영 DB에 이 탭이 적용(운영자 지시, 12.08). SQL 파일 보관은 data 탭 몫(supabase/ 담당).
+  오늘 0시(KST) 전까지('어제까지'): record_count(지운 기록 제외) / book_count(기록 1개 이상 책, 큐레이션만 된 책 제외) /
+  member_count(가입자 전체) / week_record_count(어제까지 7일) / as_of. 운영자·테스트 계정 포함(운영자 결정), 탈퇴는 DB에서 삭제돼 자동 제외.
+  security definer, anon·authenticated 실행 권한. 적용 시점 값 578·493·229·103(미리 센 값과 일치), 게스트 REST 호출 200 확인.
+  ```sql
+  create or replace function public.get_site_stats() returns json language sql stable security definer set search_path = public as $$
+    with c as (select (date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul') as t)
+    select json_build_object(
+      'record_count', (select count(*) from posts p, c where p.hidden_at is null and p.created_at < c.t),
+      'book_count', (select count(distinct p.book_id) from posts p, c where p.hidden_at is null and p.created_at < c.t),
+      'member_count', (select count(*) from users u, c where u.created_at < c.t),
+      'week_record_count', (select count(*) from posts p, c where p.hidden_at is null and p.created_at >= c.t - interval '7 days' and p.created_at < c.t),
+      'as_of', (select t from c));
+  $$;
+  revoke all on function public.get_site_stats() from public;
+  grant execute on function public.get_site_stats() to anon, authenticated;
+  -- 되돌리기: drop function if exists public.get_site_stats();
+  ```
+  서버: src/lib/siteStats.ts getSiteStats() — unstable_cache 키에 오늘 날짜(KST) → 하루 1회 집계, 실패는 캐시 안 하고 null(띠 안 보임). 아직 화면에서 안 씀(Step 2).
