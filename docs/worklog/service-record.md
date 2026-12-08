@@ -307,3 +307,11 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
   -- 되돌리기: drop function if exists public.get_site_stats();
   ```
   서버: src/lib/siteStats.ts getSiteStats() — unstable_cache 키에 오늘 날짜(KST) → 하루 1회 집계, 실패는 캐시 안 하고 null(띠 안 보임). 아직 화면에서 안 씀(Step 2).
+
+## 2026.12.08 — 홈 숫자 띠 Step 2: 띠 자리 하나 + 숫자 띠
+[CLAUDE.md 반영은 Step 4에서] 홈 상단 띠 자리 하나를 서버가 정함(lib/homeStrip): ① 약관(출처) 공지 열림 → 공지 띠 ② 비로그인 1~3번째 방문 → 숫자 띠(components/home/StatsBand)
+  ③ 그 밖 → 정원 소식 띠 ④ 없으면 없음. 숫자 집계 실패 시 숫자 띠 없이 ③으로.
+  쿠키: bg_visits('횟수.YYYY-MM-DD', 같은 날 1번, 1년 — 브라우저 VisitCounter가 서버가 정한 날짜로 기록) / bg_notice_closed(닫은 공지 id 최근 20개, 1년).
+  닫기 기록을 localStorage → 쿠키로(서버가 처음부터 빼고 그림). 예전 localStorage 닫기 기록은 처음 한 번 쿠키로 옮김(그 한 번은 띠가 잠깐 보였다 사라질 수 있음).
+  숫자 띠: '어제까지 책육아 기록 N개 · 그림책 N권', 44px, 시안 색 #E6EDE0, 애니메이션·닫기 없음, 379px 이하에선 '어제까지' 생략.
+  ⚠️ Step 4 개인정보처리방침 9장에 두 쿠키(방문 횟수·닫은 공지) 함께 적을 것.
