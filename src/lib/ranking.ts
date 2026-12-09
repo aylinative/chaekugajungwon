@@ -48,6 +48,23 @@ export function sortByGroupRanking<T extends Rankable>(
   return [...rankRecorded(recorded, groupRecordCount, dailyShuffle, isRecent), ...curated]
 }
 
+// 홈 시기 섹션 미리보기 전용(2026.12.10 운영자): 기록 책이 12칸을 다 채워 큐레이션 책이 안 보이던 문제 —
+// 정렬된 목록(기록 책 → 큐레이션)에서 every번째 칸마다 큐레이션 책을 하나씩 끼운다(4 → 4·8·12번째).
+// 기록 책끼리·큐레이션끼리의 순서는 그대로. 한쪽이 떨어지면 남은 쪽으로 채움. 시기 더보기는 기존대로(기록 책 뒤).
+export function interleaveCurated<T extends { isCurated?: boolean }>(ranked: T[], every = 4): T[] {
+  const recorded = ranked.filter((c) => !c.isCurated)
+  const curated = ranked.filter((c) => c.isCurated)
+  const out: T[] = []
+  let r = 0
+  let c = 0
+  while (r < recorded.length || c < curated.length) {
+    const curatedSlot = (out.length + 1) % every === 0
+    if ((curatedSlot && c < curated.length) || r >= recorded.length) out.push(curated[c++])
+    else out.push(recorded[r++])
+  }
+  return out
+}
+
 function rankRecorded<T extends Rankable>(
   cards: T[],
   groupRecordCount: number,
