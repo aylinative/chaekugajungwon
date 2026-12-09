@@ -172,6 +172,7 @@ export default async function Home({
             myBookIds={myBookIds}
             isLoggedIn={Boolean(user)}
             hideEmpty={pickedTags.length > 0}
+            filter={{ cat, tags: pickedTags }}
           />
         )}
       </main>
