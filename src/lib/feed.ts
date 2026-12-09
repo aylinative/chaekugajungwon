@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { unstable_cache } from 'next/cache'
 import { RECOMMEND_GROUPS, sortGroupLabelsByAge } from '@/lib/groups'
-import { sortByGroupRanking } from '@/lib/ranking'
+import { interleaveCurated, sortByGroupRanking } from '@/lib/ranking'
 import { FEED_CACHE_TAG } from '@/lib/cacheTags'
 import type { BookCard, GroupSectionData, OperatorTag, FeedData, GroupCardsData } from '@/lib/feedShared'
 import { HOME_CARDS_PER_GROUP } from '@/lib/feedShared'
@@ -261,10 +261,16 @@ export async function getFeedData(
   const sections: GroupSectionData[] = RECOMMEND_GROUPS.map((g) => {
     const inGroup = filtered.filter((c) => c.groups.includes(g.label))
     const ranked = sortByGroupRanking(inGroup, feed?.groupRecordCounts[g.label] ?? 0)
-    // 내 기록을 빼고도 12권이 남게, 상위에 섞인 내 기록 수만큼 더 보낸다
-    let take = HOME_CARDS_PER_GROUP
-    for (let i = 0; i < ranked.length && i < take; i++) if (myBookSet.has(ranked[i].bookId)) take++
-    const top = ranked.slice(0, take)
+    // 화면(FeedSections)이 '내 기록 제외' 상태에 맞춰 큐레이션 책을 4칸마다 끼우고 12권으로 자른다(lib/ranking interleaveCurated).
+    // 그래서 두 상태(내 기록 포함/제외) 모두의 12권이 들어가게 합쳐서, 순서는 정렬 그대로 보낸다
+    const notMine = ranked.filter((c) => !myBookSet.has(c.bookId))
+    const pick = new Set(
+      [
+        ...interleaveCurated(ranked).slice(0, HOME_CARDS_PER_GROUP),
+        ...interleaveCurated(notMine).slice(0, HOME_CARDS_PER_GROUP),
+      ].map((c) => c.bookId)
+    )
+    const top = ranked.filter((c) => pick.has(c.bookId))
     return {
       value: g.value,
       label: g.label,

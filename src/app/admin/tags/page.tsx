@@ -13,6 +13,21 @@ const thirtyDaysAgo = () => new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toIS
 
 const SOURCE_LABEL: Record<string, string> = { recommend: '추천 주제', others: '다른 양육자 줄', all: '주제 더보기' }
 
+// 1,000행씩 끝까지 읽기 — 실패하면 ok=false(화면은 열리되 숫자는 '?'로)
+async function fetchAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>
+): Promise<{ rows: T[]; ok: boolean }> {
+  const size = 1000
+  const rows: T[] = []
+  for (let from = 0; ; from += size) {
+    const { data, error } = await page(from, from + size - 1)
+    if (error || !data) return { rows, ok: false }
+    rows.push(...(data as T[]))
+    if (data.length < size) break
+  }
+  return { rows, ok: true }
+}
+
 export default async function AdminTagsPage() {
   const supabase = await createServerSupabase()
   const {
@@ -25,13 +40,24 @@ export default async function AdminTagsPage() {
   }
 
   const since = thirtyDaysAgo()
-  const [{ data }, { data: tagLinks }, { data: recent }, { data: suggestions }] = await Promise.all([
+  const [{ data }, tagLinks, bookTopics, { data: recent }, { data: suggestions }] = await Promise.all([
     supabase
       .from('operator_tags')
       .select('id, slug, name, level, parent_id, tag_category, is_active, sort_order, chip_example, search_aliases, intro_keywords, intro_excludes')
       .order('sort_order', { ascending: true }),
-    // 태그별 사용 수(연결된 기록 수)
-    supabase.from('post_tags').select('tag_id').not('tag_id', 'is', null),
+    // 태그별 사용 수(연결된 기록 수) + 그 기록의 책 — 1,000행 넘어도 끝까지(API 한 번에 1,000행 제한)
+    fetchAll<{ tag_id: string; posts: { book_id: string; hidden_at: string | null } | null }>((from, to) =>
+      supabase
+        .from('post_tags')
+        .select('tag_id, posts(book_id, hidden_at)')
+        .not('tag_id', 'is', null)
+        .order('id')
+        .range(from, to)
+    ),
+    // 운영자가 책에 붙인 주제(큐레이션 책 등, book_topics)
+    fetchAll<{ book_id: string; tag_id: string }>((from, to) =>
+      supabase.from('book_topics').select('book_id, tag_id').order('book_id').order('tag_id').range(from, to)
+    ),
     // 출처 통계: 최근 30일 기록에 새로 저장된 태그의 고른 경로
     supabase
       .from('post_tags')
@@ -45,15 +71,26 @@ export default async function AdminTagsPage() {
   ])
 
   const useCount = new Map<string, number>()
-  for (const row of (tagLinks as { tag_id: string }[] | null) ?? []) {
-    useCount.set(row.tag_id, (useCount.get(row.tag_id) ?? 0) + 1)
+  // 태그별 책 수 = 이 주제가 붙은 책(삭제 안 된 기록의 책 ∪ 운영자가 책에 붙인 주제), 같은 책은 1권
+  const tagBooks = new Map<string, Set<string>>()
+  const addBook = (tagId: string, bookId: string) => {
+    let set = tagBooks.get(tagId)
+    if (!set) tagBooks.set(tagId, (set = new Set()))
+    set.add(bookId)
   }
-  const tags: AdminTag[] = ((data as Omit<AdminTag, 'uses'>[] | null) ?? []).map((t) => ({
+  for (const row of tagLinks.rows) {
+    useCount.set(row.tag_id, (useCount.get(row.tag_id) ?? 0) + 1)
+    if (row.posts && !row.posts.hidden_at) addBook(row.tag_id, row.posts.book_id)
+  }
+  for (const row of bookTopics.rows) addBook(row.tag_id, row.book_id)
+  const tags: AdminTag[] = ((data as Omit<AdminTag, 'uses' | 'books'>[] | null) ?? []).map((t) => ({
     ...t,
     search_aliases: t.search_aliases ?? [],
     intro_keywords: t.intro_keywords ?? [],
     intro_excludes: t.intro_excludes ?? [],
-    uses: useCount.get(t.id) ?? 0,
+    // 조회가 중간에 실패하면 0으로 보이지 않게 null('?') — 숨긴 태그 삭제 버튼도 감춤
+    uses: tagLinks.ok ? (useCount.get(t.id) ?? 0) : null,
+    books: tagLinks.ok && bookTopics.ok ? (tagBooks.get(t.id)?.size ?? 0) : null,
   }))
 
   const sourceCount: Record<string, number> = { recommend: 0, others: 0, all: 0 }

@@ -20,7 +20,8 @@ export interface AdminTag {
   search_aliases: string[]
   intro_keywords: string[]
   intro_excludes: string[]
-  uses: number // 이 태그가 붙은 기록 수
+  uses: number | null // 이 태그가 붙은 기록 수(null = 조회 실패)
+  books: number | null // 이 태그가 붙은 책 수(삭제 안 된 기록의 책 + 운영자가 책에 붙인 주제, 같은 책은 1권)
 }
 
 const input = 'w-full rounded-lg border border-black/10 bg-surface px-2 py-1.5 text-xs outline-none focus:border-main'
@@ -90,7 +91,7 @@ export default function TagManager({ tags }: { tags: AdminTag[] }) {
           <span className={`min-w-0 flex-1 truncate text-sm ${t.is_active ? 'text-text' : 'text-text/40 line-through'}`}>
             {t.level === 'detail' && <span className="text-text/40">› </span>}
             {t.name}
-            <span className="ml-1.5 text-[11px] text-text/40">기록 {t.uses}</span>
+            <span className="ml-1.5 text-[11px] text-text/40">기록 {t.uses ?? '?'} · 책 {t.books ?? '?'}</span>
             {!t.is_active && <span className="ml-1.5 text-[11px] text-text/40">숨김</span>}
           </span>
           <button type="button" onClick={() => (editing ? setEditingId(null) : startEdit(t))} className="text-xs text-main">
@@ -104,7 +105,7 @@ export default function TagManager({ tags }: { tags: AdminTag[] }) {
           >
             {t.is_active ? '숨김' : '보이기'}
           </button>
-          {!t.is_active && t.uses === 0 && (
+          {!t.is_active && t.uses === 0 && t.books === 0 && (
             <button
               type="button"
               disabled={pending}
