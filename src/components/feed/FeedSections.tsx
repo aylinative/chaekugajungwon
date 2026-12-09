@@ -28,12 +28,14 @@ export default function FeedSections({
   myBookIds,
   isLoggedIn,
   hideEmpty = false,
+  filter,
 }: {
   sections: GroupSectionData[]
   childGroups: string[]
   myBookIds: string[] // 내가 기록한 책(삭제 제외) — 로그인 안 했으면 빈 배열
   isLoggedIn: boolean
   hideEmpty?: boolean // 주제를 고른 동안 빈 시기는 숨김(조합하면 빈 시기가 많아져서, 2026.12.04)
+  filter?: { cat?: string; tags?: string[] } // 홈에서 고른 주제 — 시기 더보기로 그대로 넘김
 }) {
   const hasChild = childGroups.length > 0
   const [byChild, setByChild] = useState(hasChild)
@@ -55,6 +57,14 @@ export default function FeedSections({
   useEffect(() => {
     window.dispatchEvent(new CustomEvent(EXCLUDE_MINE_EVENT, { detail: excludeMine }))
   }, [excludeMine])
+
+  // 시기 더보기 주소 = 홈과 같은 조건(시기 더보기 GroupBrowser가 읽는 주소 값과 같은 이름, 2026.12.10 운영자 — 주제가 풀린 채 열리던 문제)
+  const moreParams = new URLSearchParams()
+  if (filter?.cat) moreParams.set('cat', filter.cat)
+  if (filter?.tags?.length) moreParams.set('tags', filter.tags.join(','))
+  if (sort !== 'recommend') moreParams.set('sort', sort)
+  if (isLoggedIn && !excludeMine) moreParams.set('mine', '0')
+  const moreQuery = moreParams.toString()
 
   const mine = new Set(myBookIds)
   const ordered =
@@ -108,7 +118,7 @@ export default function FeedSections({
 
       <div className="divide-y divide-black/5">
         {shownSections.map((s) => (
-          <GroupSection key={s.value} section={s} />
+          <GroupSection key={s.value} section={s} moreQuery={moreQuery} />
         ))}
       </div>
       {shownSections.length === 0 && (

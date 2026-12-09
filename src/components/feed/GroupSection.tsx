@@ -24,8 +24,10 @@ const AGE_LABEL: Record<string, string> = Object.fromEntries(
 
 export default function GroupSection({
   section,
+  moreQuery = '',
 }: {
   section: GroupSectionData
+  moreQuery?: string // 더보기 주소에 붙일 홈 상태(주제·정렬·내 기록 제외) — 시기 더보기가 같은 조건으로 열리게(2026.12.10 운영자)
 }) {
   // 책 페이지에서 좌우로 넘길 목록 = 이 섹션에 보이는 순서 그대로
   const navIsbns = section.cards.map((c) => c.isbn)
@@ -45,7 +47,7 @@ export default function GroupSection({
           <span className="text-xs text-text/50">{AGE_LABEL[section.value] ?? ''}</span>
         </div>
         {section.cards.length > 0 && (
-          <Link href={`/group/${section.value}`} className="text-xs text-text/40">
+          <Link href={`/group/${section.value}${moreQuery ? `?${moreQuery}` : ''}`} className="text-xs text-text/40">
             더보기 ›
           </Link>
         )}

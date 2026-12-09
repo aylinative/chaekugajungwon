@@ -6,6 +6,7 @@ import { RECOMMEND_GROUPS, AGE_LABEL_FULL } from '@/lib/groups'
 import { getGroupCards, fetchOperatorTags } from '@/lib/feed'
 import GroupBrowser from '@/components/feed/GroupBrowser'
 import BottomTabBar from '@/components/BottomTabBar'
+import GroupHomeLink from '@/components/feed/GroupHomeLink'
 
 const BADGE_BY_VALUE: Record<string, string> = Object.fromEntries(
   RECOMMEND_GROUPS.map((g) => [g.value, g.selectedClass])
@@ -58,9 +59,7 @@ export default async function GroupPage({
   return (
     <div className="flex min-h-screen flex-col bg-bg">
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-black/5 bg-bg/90 px-4 pb-3 pt-safe-3 backdrop-blur">
-        <Link href="/" className="text-sm text-main">
-          ‹ 홈
-        </Link>
+        <GroupHomeLink />
         <span
           aria-label={data.label}
           className={`flex h-7 w-7 items-center justify-center rounded-full text-base ${
