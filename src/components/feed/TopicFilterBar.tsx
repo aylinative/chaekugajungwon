@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { EXCLUDE_MINE_EVENT, type OperatorTag } from '@/lib/feedShared'
+import type { OperatorTag } from '@/lib/feedShared'
+import { useFeedToggle } from '@/lib/feedToggles'
 import type { TopicFilterValue } from '@/lib/topicDisplay'
 import TopicFilter from '@/components/feed/TopicFilter'
 
@@ -20,12 +21,14 @@ export default function TopicFilterBar({
   available,
   availableNotMine,
   isLoggedIn = false,
+  excludeMinePref = true,
 }: {
   tags: OperatorTag[]
   value: TopicFilterValue
   available?: string[] | null
   availableNotMine?: string[] | null
   isLoggedIn?: boolean
+  excludeMinePref?: boolean // 서버가 세션 쿠키로 읽은 '내 기록 제외'(FeedSections와 같은 값)
 }) {
   const router = useRouter()
   // 칩을 빠르게 연달아 눌러도 앞서 고른 것이 빠지지 않게 — 서버 응답 전에도 화면 값(local)을 기준으로 고른다.
@@ -35,13 +38,9 @@ export default function TopicFilterBar({
   if (local.key !== key) setLocal({ key, value })
   const pending = norm(local.value) !== norm(value)
 
-  // '내 기록 제외' 토글 상태 — FeedSections와 같은 기본값(로그인했으면 켬)
-  const [excludeMine, setExcludeMine] = useState(isLoggedIn)
-  useEffect(() => {
-    const on = (e: Event) => setExcludeMine(Boolean((e as CustomEvent<boolean>).detail))
-    window.addEventListener(EXCLUDE_MINE_EVENT, on)
-    return () => window.removeEventListener(EXCLUDE_MINE_EVENT, on)
-  }, [])
+  // '내 기록 제외' — FeedSections와 같은 세션 쿠키 값을 직접 읽음(첫 화면부터 같게, lib/feedToggles 2026.12.10)
+  const [excludeMinePrefNow] = useFeedToggle('excludeMine', excludeMinePref)
+  const excludeMine = isLoggedIn && excludeMinePrefNow
 
   const go = (next: TopicFilterValue) => {
     setLocal({ key: local.key, value: next })

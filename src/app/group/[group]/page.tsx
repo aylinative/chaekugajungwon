@@ -7,6 +7,8 @@ import { getGroupCards, fetchOperatorTags } from '@/lib/feed'
 import GroupBrowser from '@/components/feed/GroupBrowser'
 import BottomTabBar from '@/components/BottomTabBar'
 import GroupHomeLink from '@/components/feed/GroupHomeLink'
+import { cookies } from 'next/headers'
+import { FEED_TOGGLE_COOKIES, toggleOn } from '@/lib/feedToggleCookies'
 
 const BADGE_BY_VALUE: Record<string, string> = Object.fromEntries(
   RECOMMEND_GROUPS.map((g) => [g.value, g.selectedClass])
@@ -44,11 +46,12 @@ export default async function GroupPage({
   if (!data) notFound()
 
   // 주제 필터 탭용 운영자 태그 + '내 기록 제외' 토글용 내가 기록한 책 id
-  const [operatorTags, myPostRows] = await Promise.all([
+  const [operatorTags, myPostRows, cookieStore] = await Promise.all([
     fetchOperatorTags(supabase),
     user
       ? supabase.from('posts').select('book_id').eq('user_id', user.id).is('hidden_at', null)
       : Promise.resolve({ data: null }),
+    cookies(),
   ])
   const myBookIds = [
     ...new Set(
@@ -93,6 +96,7 @@ export default async function GroupPage({
             myBookIds={myBookIds}
             isLoggedIn={Boolean(user)}
             showBoardBook={data.value === 'seed' || data.value === 'sprout'}
+            excludeMinePref={toggleOn(cookieStore.get(FEED_TOGGLE_COOKIES.excludeMine)?.value)}
           />
         )}
       </main>

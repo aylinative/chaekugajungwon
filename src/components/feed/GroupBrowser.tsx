@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import FeedToggle from './FeedToggle'
 import { useSearchParams } from 'next/navigation'
+import { useFeedToggle } from '@/lib/feedToggles'
 import BookCardItem from './BookCard'
 import TopicFilter from '@/components/feed/TopicFilter'
 import { openLoginSheet } from '@/components/auth/LoginSheet'
@@ -24,11 +25,10 @@ import {
 const SORT_OPTIONS: CardSort[] = ['recommend', 'published', 'title']
 
 // 주소 갱신만(화면 이동 없음) — 뒤로가기로 돌아오면 이 주소로 다시 그려진다
-function saveToUrl(state: { filter: TopicFilterValue; excludeMine: boolean; sort: CardSort; loggedIn: boolean }) {
+function saveToUrl(state: { filter: TopicFilterValue; sort: CardSort }) {
   const url = new URL(window.location.href)
   const set = (k: string, v: string | undefined) => (v ? url.searchParams.set(k, v) : url.searchParams.delete(k))
-  // 기본 켬 — 로그인한 사람이 직접 끈 경우만 주소에 남김(로그인 전엔 꺼져 보여도 남기지 않음 — 그 주소로 로그인해 들어오면 끈 게 아님)
-  set('mine', state.excludeMine || !state.loggedIn ? undefined : '0')
+  url.searchParams.delete('mine') // '내 기록 제외'는 주소 대신 세션 쿠키(lib/feedToggles, 2026.12.10)
   set('sort', state.sort === 'recommend' ? undefined : state.sort)
   set('cat', state.filter.cat)
   set('tags', state.filter.tags?.length ? state.filter.tags.join(',') : undefined)
@@ -42,36 +42,34 @@ export default function GroupBrowser({
   myBookIds,
   isLoggedIn,
   showBoardBook,
+  excludeMinePref: serverExcludeMine,
 }: {
   cards: BookCard[]
   operatorTags: OperatorTag[]
   myBookIds: string[]
   isLoggedIn: boolean
   showBoardBook: boolean
+  excludeMinePref: boolean // 서버가 세션 쿠키로 읽은 '내 기록 제외'
 }) {
   const params = useSearchParams()
   const [filter, setFilterState] = useState<TopicFilterValue>(() => ({
     cat: params.get('cat') ?? undefined,
     tags: parseTopicTags(params.getAll('tags'), params.getAll('tag')),
   }))
-  // '내 기록 제외' 기본 켬 — 들어올 때마다 켠 채로 시작(2026.12.04 운영자, 기기에 '끔'을 기억하지 않음). 주소 ?mine=0이면 끔(뒤로가기 복원)
-  const [excludeMine, setExcludeMineState] = useState(() => isLoggedIn && params.get('mine') !== '0')
+  // '내 기록 제외' — 세션 시작 땐 켬, 그 세션 동안은 홈과 같은 마지막 선택(lib/feedToggles 세션 쿠키, 2026.12.10 운영자)
+  const [excludeMinePref, setExcludeMinePref] = useFeedToggle('excludeMine', serverExcludeMine)
+  const excludeMine = isLoggedIn && excludeMinePref
   const [sort, setSortState] = useState<CardSort>(() => {
     const v = params.get('sort') as CardSort | null
     return v && SORT_OPTIONS.includes(v) ? v : 'recommend'
   })
   const setFilter = (v: TopicFilterValue) => {
     setFilterState(v)
-    saveToUrl({ filter: v, excludeMine, sort, loggedIn: isLoggedIn })
-  }
-  const setExcludeMine = (update: boolean | ((v: boolean) => boolean)) => {
-    const v = typeof update === 'function' ? update(excludeMine) : update
-    setExcludeMineState(v)
-    saveToUrl({ filter, excludeMine: v, sort, loggedIn: isLoggedIn })
+    saveToUrl({ filter: v, sort })
   }
   const setSort = (v: CardSort) => {
     setSortState(v)
-    saveToUrl({ filter, excludeMine, sort: v, loggedIn: isLoggedIn })
+    saveToUrl({ filter, sort: v })
   }
 
   const match = useMemo(() => matchingGroups(filter, operatorTags), [filter, operatorTags])
@@ -105,7 +103,7 @@ export default function GroupBrowser({
         <FeedToggle
           label="내 기록 제외"
           on={excludeMine}
-          onClick={() => (isLoggedIn ? setExcludeMine((v) => !v) : openLoginSheet('default'))}
+          onClick={() => (isLoggedIn ? setExcludeMinePref(!excludeMine) : openLoginSheet('default'))}
         />
 
         <select

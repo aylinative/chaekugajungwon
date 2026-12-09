@@ -16,6 +16,7 @@ import { cookies } from 'next/headers'
 import StatsBand from '@/components/home/StatsBand'
 import VisitCounter from '@/components/home/VisitCounter'
 import { getSiteStats } from '@/lib/siteStats'
+import { FEED_TOGGLE_COOKIES, toggleOn } from '@/lib/feedToggleCookies'
 import { CLOSED_NOTICES_COOKIE, STATS_BAND_MAX_VISIT, VISITS_COOKIE, kstToday, noticeId, parseClosedNotices, visitNumber } from '@/lib/homeStrip'
 import type { Metadata } from 'next'
 
@@ -145,6 +146,7 @@ export default async function Home({
       <TopicFilterBar tags={operatorTags} value={{ cat, tags: pickedTags }} available={availableTags}
         availableNotMine={availableTagsNotMine}
         isLoggedIn={Boolean(user)}
+        excludeMinePref={toggleOn(cookieStore.get(FEED_TOGGLE_COOKIES.excludeMine)?.value)}
       />
 
       <main className="flex-1 pb-4">
@@ -173,6 +175,10 @@ export default async function Home({
             isLoggedIn={Boolean(user)}
             hideEmpty={pickedTags.length > 0}
             filter={{ cat, tags: pickedTags }}
+            togglePrefs={{
+              byChild: toggleOn(cookieStore.get(FEED_TOGGLE_COOKIES.byChild)?.value),
+              excludeMine: toggleOn(cookieStore.get(FEED_TOGGLE_COOKIES.excludeMine)?.value),
+            }}
           />
         )}
       </main>

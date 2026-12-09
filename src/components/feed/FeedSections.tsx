@@ -1,21 +1,21 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import GroupSection from './GroupSection'
 import FeedToggle from './FeedToggle'
 import { openLoginSheet } from '@/components/auth/LoginSheet'
+import { useFeedToggle, type FeedTogglePrefs } from '@/lib/feedToggles'
 import {
   sortCardsBy,
   CARD_SORT_LABELS,
   HOME_CARDS_PER_GROUP,
   type CardSort,
   type GroupSectionData,
-  EXCLUDE_MINE_EVENT,
 } from '@/lib/feedShared'
 
 // 홈 피드 섹션 정렬 컨트롤 — 한 줄: [우리 아이 시기 먼저] [내 기록 제외] [정렬] (2026.11.30 운영자 — 꼭 한 줄, 좁으면 글자·토글을 줄임)
-// - '우리 아이 시기 먼저'·'내 기록 제외'는 들어올 때마다 켠 채로 시작(2026.12.04 운영자 — 끈 것을 기기에 기억하지 않음). 토글은 모두에게 보인다:
+// - '우리 아이 시기 먼저'·'내 기록 제외'는 세션을 시작할 때 켬, 그 세션 동안은 마지막 선택을 홈·시기 더보기·뒤로 가기에서 그대로(lib/feedToggles, 2026.12.10 운영자). 토글은 모두에게 보인다:
 //   로그인 안 함 → 로그인 시트 / (아이 시기) 아이 정보 없음 → 마이페이지에서 아이 등록 안내.
 // - 아이 시기 먼저 ON: 아이 시기(첫째 순, 중복 제거) 먼저 → 나머지 연령 오름차순(7장). OFF면 연령 오름차순 고정.
 // - 내 기록 제외 ON: 내가 기록한 책 카드를 뺀다. 서버가 시기마다 '12 + 내 기록 수'만큼 보내 줘서 빼고도 12권이 채워진다(lib/feed).
@@ -29,6 +29,7 @@ export default function FeedSections({
   isLoggedIn,
   hideEmpty = false,
   filter,
+  togglePrefs,
 }: {
   sections: GroupSectionData[]
   childGroups: string[]
@@ -36,34 +37,33 @@ export default function FeedSections({
   isLoggedIn: boolean
   hideEmpty?: boolean // 주제를 고른 동안 빈 시기는 숨김(조합하면 빈 시기가 많아져서, 2026.12.04)
   filter?: { cat?: string; tags?: string[] } // 홈에서 고른 주제 — 시기 더보기로 그대로 넘김
+  togglePrefs: FeedTogglePrefs // 서버가 세션 쿠키로 읽은 토글 상태(첫 화면을 서버와 같게)
 }) {
   const hasChild = childGroups.length > 0
-  const [byChild, setByChild] = useState(hasChild)
-  const [excludeMine, setExcludeMine] = useState(isLoggedIn)
+  const [byChildPref, setByChildPref] = useFeedToggle('byChild', togglePrefs.byChild)
+  const [excludeMinePref, setExcludeMinePref] = useFeedToggle('excludeMine', togglePrefs.excludeMine)
+  const byChild = hasChild && byChildPref
+  const excludeMine = isLoggedIn && excludeMinePref
   const [sort, setSort] = useState<CardSort>('recommend')
   const [needChildHint, setNeedChildHint] = useState(false)
 
   const toggleByChild = () => {
     if (!isLoggedIn) return openLoginSheet('child')
     if (!hasChild) return setNeedChildHint((v) => !v)
-    setByChild(!byChild)
+    setByChildPref(!byChild)
   }
   const toggleExcludeMine = () => {
     if (!isLoggedIn) return openLoginSheet('default')
-    setExcludeMine(!excludeMine)
+    setExcludeMinePref(!excludeMine)
   }
 
-  // 주제 필터 바가 더 고를 칩을 맞추도록 알림(내 기록 책에만 붙은 주제 숨김/표시) — 다시 그려질 때(빈 결과 뒤 등)도 알림
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent(EXCLUDE_MINE_EVENT, { detail: excludeMine }))
-  }, [excludeMine])
+  // 주제 필터 바(TopicFilterBar)는 같은 세션 쿠키를 직접 읽어 더 고를 칩을 맞춘다(lib/feedToggles)
 
   // 시기 더보기 주소 = 홈과 같은 조건(시기 더보기 GroupBrowser가 읽는 주소 값과 같은 이름, 2026.12.10 운영자 — 주제가 풀린 채 열리던 문제)
   const moreParams = new URLSearchParams()
   if (filter?.cat) moreParams.set('cat', filter.cat)
   if (filter?.tags?.length) moreParams.set('tags', filter.tags.join(','))
   if (sort !== 'recommend') moreParams.set('sort', sort)
-  if (isLoggedIn && !excludeMine) moreParams.set('mine', '0')
   const moreQuery = moreParams.toString()
 
   const mine = new Set(myBookIds)
