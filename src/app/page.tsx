@@ -12,6 +12,8 @@ import HomeNoticeStack, { type HomeNotice } from '@/components/HomeNoticeStack'
 import { findTag, firstParam, parseTopicTags } from '@/lib/topicDisplay'
 import { bookSourcePhase, nlSourcePhase } from '@/lib/bookSource'
 import { getNewsHomeInfo } from '@/lib/news'
+import { cookies } from 'next/headers'
+import { FEED_TOGGLE_COOKIES, toggleOn } from '@/lib/feedToggleCookies'
 import type { Metadata } from 'next'
 
 // 홈 canonical을 실서비스 도메인 루트로 고정 (베타 도메인 중복 색인 방지, 브랜드 검색 대응)
@@ -74,9 +76,10 @@ export default async function Home({
   }
 
   // 정원 소식 진입점(헤더 새 글 점·홈 띠)은 피드와 같이 불러온다
-  const [{ operatorTags, sections, myBookIds, availableTags, availableTagsNotMine }, news] = await Promise.all([
+  const [{ operatorTags, sections, myBookIds, availableTags, availableTagsNotMine }, news, cookieStore] = await Promise.all([
     getFeedData(supabase, { cat, tags: pickedTags }, user?.id),
     getNewsHomeInfo(supabase),
+    cookies(), // 홈 토글 세션 쿠키(lib/feedToggleCookies)
   ])
   // 빈 결과 안내용 — 고른 주제 이름들(여러 개면 '친구·위로·공감'), 없으면 큰 분류
   const pickedNames = pickedTags.map((s) => findTag(s, operatorTags)?.name ?? s)
@@ -119,6 +122,7 @@ export default async function Home({
       <TopicFilterBar tags={operatorTags} value={{ cat, tags: pickedTags }} available={availableTags}
         availableNotMine={availableTagsNotMine}
         isLoggedIn={Boolean(user)}
+        excludeMinePref={toggleOn(cookieStore.get(FEED_TOGGLE_COOKIES.excludeMine)?.value)}
       />
 
       <main className="flex-1 pb-4">
@@ -147,6 +151,10 @@ export default async function Home({
             isLoggedIn={Boolean(user)}
             hideEmpty={pickedTags.length > 0}
             filter={{ cat, tags: pickedTags }}
+            togglePrefs={{
+              byChild: toggleOn(cookieStore.get(FEED_TOGGLE_COOKIES.byChild)?.value),
+              excludeMine: toggleOn(cookieStore.get(FEED_TOGGLE_COOKIES.excludeMine)?.value),
+            }}
           />
         )}
       </main>
