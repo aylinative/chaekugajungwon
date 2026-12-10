@@ -96,6 +96,8 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<NewsCatalogBook[]>([])
   const [searching, setSearching] = useState(false)
+  // 책 이름 검색 칸 — 넣은 책이 없으면 늘 보이고, 있으면 '+ 책 추가'를 눌렀을 때만(2026.12.10 운영자 — 여러 권 넣을 수 있는 게 안 보였음)
+  const [adding, setAdding] = useState(false)
 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -139,6 +141,7 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
         setLinkMessage(`「${data.book.title}」을(를) 넣었어요.`)
       } else if (data.items.length === 0) {
         setLinkMessage('이 페이지에서 책 목록을 찾지 못했어요. 아래에서 책 이름으로 검색해 넣어 주세요.')
+        setAdding(true) // 넣은 책이 있어도 검색 칸을 연다(안내와 화면이 맞게)
         if (data.pageTitle) setQuery(data.pageTitle.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim())
       } else {
         setPages((ps) => [...ps, { url, site: data.site, pageTitle: data.pageTitle, items: data.items }])
@@ -210,12 +213,17 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
     return () => {
       clearTimeout(timer)
       controller.abort()
+      setSearching(false) // 취소한 검색의 '검색 중…'이 남지 않게
     }
   }, [query])
 
   function addBook(book: NewsCatalogBook) {
     const key = `m:${bookKeyOf(book)}`
     setPicked((ps) => (ps.some((p) => p.key === key) ? ps : [...ps, { key, book, display: displayOf(book) }]))
+    // 넣었으면 검색 칸을 닫고 '+ 책 추가'로 — 다음 책을 바로 넣을 수 있게
+    setQuery('')
+    setResults([])
+    setAdding(false)
   }
   const removePicked = (key: string) => setPicked((ps) => ps.filter((p) => p.key !== key))
 
@@ -415,29 +423,45 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
               )
             })}
 
-            {/* 책 이름으로 넣은 책(검색·상품 링크·수정 화면의 기존 책) */}
+            {/* 책 이름으로 넣은 책(검색·상품 링크·수정 화면의 기존 책) — 넣은 순서대로 글에 나옴, 줄마다 [삭제] */}
             {otherPicked.length > 0 && (
-              <ul className="divide-y divide-black/5">
-                {otherPicked.map((p) => (
-                  <li key={p.key} className="rounded-lg bg-surface-muted px-2 py-2">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked
-                        onChange={() => removePicked(p.key)}
-                        aria-label={`${p.display.title} 빼기`}
-                        className="h-[18px] w-[18px] shrink-0 accent-[var(--main)]"
-                      />
-                      <BookCover src={p.display.cover} title={p.display.title} size="sm" className="h-10 w-7 shrink-0 rounded-sm" />
-                      <span className="min-w-0 flex-1 text-sm text-text">{p.display.title}</span>
-                    </div>
-                    {noteRow(p)}
-                  </li>
-                ))}
-              </ul>
+              <div className="space-y-1">
+                <p className="text-xs text-text/55">넣은 책 {otherPicked.length}권 · 넣은 순서대로 글에 나와요</p>
+                <ul className="space-y-1.5">
+                  {otherPicked.map((p) => (
+                    <li key={p.key} className="rounded-lg bg-surface-muted px-2 py-2">
+                      <div className="flex items-center gap-2.5">
+                        <BookCover src={p.display.cover} title={p.display.title} size="sm" className="h-10 w-7 shrink-0 rounded-sm" />
+                        <span className="min-w-0 flex-1 text-sm text-text">{p.display.title}</span>
+                        <button
+                          type="button"
+                          onClick={() => removePicked(p.key)}
+                          aria-label={`${p.display.title} 삭제`}
+                          className="shrink-0 rounded-full border border-black/10 bg-surface px-3 py-1.5 text-xs text-text/60"
+                        >
+                          삭제
+                        </button>
+                      </div>
+                      {noteRow(p)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* 책 추가 — 넣은 책이 있으면 버튼을 눌러 검색 칸 열기 */}
+            {picked.length > 0 && !adding && (
+              <button
+                type="button"
+                onClick={() => setAdding(true)}
+                className="w-full rounded-lg border border-main/40 py-2.5 text-sm font-medium text-main"
+              >
+                + 책 추가
+              </button>
             )}
 
             {/* 책 이름 검색 */}
+            {(picked.length === 0 || adding) && (
             <div className="space-y-1.5">
               <div className="relative">
                 <input
@@ -449,6 +473,7 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
                   placeholder="책 이름으로 넣기 (신간 소개)"
                   aria-label="책 이름 검색"
                   autoComplete="off"
+                  autoFocus={adding}
                   className="w-full rounded-lg border border-black/10 bg-bg px-2.5 py-2 pr-16 text-sm outline-none focus:border-main"
                 />
                 {searching && <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-text/40">검색 중…</span>}
@@ -471,14 +496,28 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
                           onClick={() => addBook(b)}
                           className="shrink-0 rounded-full border border-main/40 px-3 py-1.5 text-xs font-medium text-main disabled:border-transparent disabled:bg-main/10"
                         >
-                          {added ? '넣음 ✓' : '넣기'}
+                          {added ? '추가됨 ✓' : '추가'}
                         </button>
                       </li>
                     )
                   })}
                 </ul>
               )}
+              {adding && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdding(false)
+                    setQuery('')
+                    setResults([])
+                  }}
+                  className="w-full py-1.5 text-xs text-text/50"
+                >
+                  추가 취소
+                </button>
+              )}
             </div>
+            )}
           </section>
         )}
 

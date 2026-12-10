@@ -13,7 +13,11 @@ import { findTag, firstParam, parseTopicTags } from '@/lib/topicDisplay'
 import { bookSourcePhase, nlSourcePhase } from '@/lib/bookSource'
 import { getNewsHomeInfo } from '@/lib/news'
 import { cookies } from 'next/headers'
+import DailyStatsBanner from '@/components/home/DailyStatsBanner'
+import StatsIconButton from '@/components/home/StatsIconButton'
+import { getSiteStats } from '@/lib/siteStats'
 import { FEED_TOGGLE_COOKIES, toggleOn } from '@/lib/feedToggleCookies'
+import { CLOSED_NOTICES_COOKIE, noticeId, parseClosedNotices } from '@/lib/homeStrip'
 import type { Metadata } from 'next'
 
 // 홈 canonical을 실서비스 도메인 루트로 고정 (베타 도메인 중복 색인 방지, 브랜드 검색 대응)
@@ -79,8 +83,9 @@ export default async function Home({
   const [{ operatorTags, sections, myBookIds, availableTags, availableTagsNotMine }, news, cookieStore] = await Promise.all([
     getFeedData(supabase, { cat, tags: pickedTags }, user?.id),
     getNewsHomeInfo(supabase),
-    cookies(), // 홈 토글 세션 쿠키(lib/feedToggleCookies)
+    cookies(),
   ])
+  const siteStats = await getSiteStats() // 하루 1회 캐시(lib/siteStats) — 하루 한 번 숫자 배너용, 실패하면 배너 없음
   // 빈 결과 안내용 — 고른 주제 이름들(여러 개면 '친구·위로·공감'), 없으면 큰 분류
   const pickedNames = pickedTags.map((s) => findTag(s, operatorTags)?.name ?? s)
   const filterLabel = pickedNames.length > 0 ? pickedNames.join('·') : cat
@@ -93,6 +98,10 @@ export default async function Home({
     ...(nlNotice.phase === 'upcoming' ? [{ type: 'source' as const, source: 'nl' as const, startLabel: nlNotice.startLabel }] : []),
     ...(news.strip ? [{ type: 'news' as const, id: news.strip.id, kind: news.strip.kind, title: news.strip.title }] : []),
   ]
+
+  // 홈 공지 띠 — 닫은 공지는 쿠키(bg_notice_closed)로 서버가 처음부터 빼고 그림(뜬 뒤 사라지며 피드가 튀지 않게, lib/homeStrip 2026.12.08)
+  const closedNotices = new Set(parseClosedNotices(cookieStore.get(CLOSED_NOTICES_COOKIE)?.value))
+  const openNotices = homeNotices.filter((n) => !closedNotices.has(noticeId(n)))
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
@@ -116,9 +125,20 @@ export default async function Home({
           탈퇴가 완료됐어요. 그동안 함께해 주셔서 고마워요.
         </p>
       )}
-      {/* 책 정보 제공처 변경(예스24) 공지 — 시행 전 공지 기간에만 (2026.11.17) */}
-      {/* 홈 공지 — 책 정보 출처 변경(시행 전 공지 기간) + 정원 소식 띠를 겹겹이 쌓아 하나씩 (2026.12.03 운영자 — 피드가 밀리지 않게) */}
-      <HomeNoticeStack notices={homeNotices} />
+      {/* 홈 공지 — 책 정보 출처(약관) 공지 + 정원 소식 띠를 한 줄 넘기기 띠 하나로 (2026.12.03 운영자 — 피드가 밀리지 않게) */}
+      {/* 공지 띠 + 오른쪽 숫자 아이콘(하루 숫자 배너가 날아 들어가는 곳, 누르면 다시 보기 — 2026.12.11 운영자) */}
+      {(openNotices.length > 0 || siteStats) && (
+        <div className="mx-4 mt-3 flex items-center gap-2">
+          {openNotices.length > 0 && <HomeNoticeStack notices={openNotices} />}
+          {siteStats && (
+            <div className="ml-auto shrink-0">
+              <StatsIconButton />
+            </div>
+          )}
+        </div>
+      )}
+      {/* 하루 한 번 숫자 배너 — 그날 처음 홈에 오면 가운데 잠깐(2026.12.10 운영자, home-stats). 화면 자리를 차지하지 않음 */}
+      {siteStats && <DailyStatsBanner recordCount={siteStats.recordCount} bookCount={siteStats.bookCount} />}
       <TopicFilterBar tags={operatorTags} value={{ cat, tags: pickedTags }} available={availableTags}
         availableNotMine={availableTagsNotMine}
         isLoggedIn={Boolean(user)}

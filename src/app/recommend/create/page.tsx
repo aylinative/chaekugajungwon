@@ -14,6 +14,7 @@ import BarcodeScanner, { CameraIcon } from '@/components/record/BarcodeScanner'
 import BookCover from '@/components/BookCover'
 import BottomTabBar from '@/components/BottomTabBar'
 import { setLeaveGuard, confirmLeave } from '@/lib/leaveGuard'
+import RecordDoneScreen, { type RecordDone } from '@/components/record/RecordDoneScreen'
 import { rotateImage } from '@/lib/photoRotate'
 import { todayKST } from '@/lib/age'
 import { formatYmd } from '@/lib/date'
@@ -97,6 +98,7 @@ function RecommendCreateInner() {
   }, [selectedBook, selectedGroups, selectedReaction, selectedAmount, topicPicks, memo])
   const [editLoaded, setEditLoaded] = useState(false) // 수정 모드: 기존 기록 프리필 완료
   const [submitSuccess, setSubmitSuccess] = useState('')
+  const [done, setDone] = useState<RecordDone | null>(null) // 새 기록 저장 완료 화면(home-stats Step 3)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const runSearch = async (keyword: string) => {
@@ -189,6 +191,8 @@ function RecommendCreateInner() {
         data: { user },
       } = await supabase.auth.getUser()
       if (!user) {
+        // 개발용 완료 화면 미리보기는 로그인 없이 그대로 둔다(개발 서버만)
+        if (process.env.NODE_ENV !== 'production' && new URLSearchParams(window.location.search).get('donePreview') === '1') return
         // 홈 피드 + 로그인 시트('기록을 남기려면…'), 로그인하면 이 화면으로 돌아온다 (2026.11.04)
         router.replace(`/?login=record&next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
         return
@@ -423,7 +427,7 @@ function RecommendCreateInner() {
       diaryDate !== todayKST() ||
       photos.length > 0
   useEffect(() => {
-    if (!isDirty) return
+    if (!isDirty || done) return // 저장 끝(완료 화면)이면 이탈 확인 없음
     setLeaveGuard(isEdit ? '수정한 내용이 저장되지 않아요. 나갈까요?' : '작성 중인 기록이 사라져요. 나갈까요?')
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault()
@@ -434,7 +438,7 @@ function RecommendCreateInner() {
       setLeaveGuard(null)
       window.removeEventListener('beforeunload', onBeforeUnload)
     }
-  }, [isDirty, isEdit])
+  }, [isDirty, isEdit, done])
 
   const toggleGroup = (groupValue: string) => {
     setSelectedGroups((current) =>
@@ -689,6 +693,11 @@ function RecommendCreateInner() {
         throw new Error(data.error || '등록에 실패했습니다.')
       }
 
+      // 완료 화면 — '책육아정원의 N번째 기록' + '내 기록 N번째' (2026.12.10 home-stats Step 3). 순번을 못 받으면 예전처럼 바로 기록 상세로
+      if (data.postId && typeof data.recordOrdinal === 'number' && typeof data.myOrdinal === 'number') {
+        setDone({ postId: data.postId, recordOrdinal: data.recordOrdinal, myOrdinal: data.myOrdinal })
+        return
+      }
       setSubmitSuccess('기록을 남겼어요.')
       // 첫 기록이든 아니든 방금 쓴 기록 상세로 (2026.11.05)
       if (data.postId) {
@@ -703,11 +712,18 @@ function RecommendCreateInner() {
     }
   }
 
+  // 개발 확인용: 완료 화면 미리보기(/recommend/create?donePreview=1, 개발 서버만 — 저장 안 함)
+  if (process.env.NODE_ENV !== 'production' && searchParams.get('donePreview') === '1') {
+    return <RecordDoneScreen done={{ postId: 'preview', recordOrdinal: 1249, myOrdinal: 9 }} />
+  }
+
   // 로그인 확인 전에는 폼을 그리지 않는다 (비로그인 진입 시 폼 깜빡임·오작동 방지)
   if (!authChecked) {
     return <main className="min-h-screen bg-bg" />
   }
 
+  // 저장 완료 화면 — 같은 주소에서 폼 대신(새 화면을 늘리지 않음, WORK_ORDER 3장 ②)
+  if (done) return <RecordDoneScreen done={done} />
 
   return (
     <main className="flex min-h-screen flex-col bg-bg text-text">

@@ -287,6 +287,35 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
 [위 큐레이션 보충 — 2026.12.08 data 탭 정정] 큐레이션 책도 예스24 표지·소개를 DB에 저장(data 탭이 30권 채움 확인). 화면용 하루 캐시(6번)는 뺌 —
   홈 카드·책 페이지는 다른 책처럼 DB 값. 기록·담기 성공 뒤 표지·소개가 비어 있으면 채우는 안전장치(fillMissingBookInfo, lib/yes24Detail)는 유지.
 
+## 2026.12.08 — 홈 숫자 띠(home-stats) Step 1: 집계 함수 + 하루 캐시
+[CLAUDE.md 반영은 Step 4에서] DB 함수 public.get_site_stats() — 운영 DB에 이 탭이 적용(운영자 지시, 12.08). SQL 파일 보관은 data 탭 몫(supabase/ 담당).
+  오늘 0시(KST) 전까지('어제까지'): record_count(지운 기록 제외) / book_count(기록 1개 이상 책, 큐레이션만 된 책 제외) /
+  member_count(가입자 전체) / week_record_count(어제까지 7일) / as_of. 운영자·테스트 계정 포함(운영자 결정), 탈퇴는 DB에서 삭제돼 자동 제외.
+  security definer, anon·authenticated 실행 권한. 적용 시점 값 578·493·229·103(미리 센 값과 일치), 게스트 REST 호출 200 확인.
+  ```sql
+  create or replace function public.get_site_stats() returns json language sql stable security definer set search_path = public as $$
+    with c as (select (date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul') as t)
+    select json_build_object(
+      'record_count', (select count(*) from posts p, c where p.hidden_at is null and p.created_at < c.t),
+      'book_count', (select count(distinct p.book_id) from posts p, c where p.hidden_at is null and p.created_at < c.t),
+      'member_count', (select count(*) from users u, c where u.created_at < c.t),
+      'week_record_count', (select count(*) from posts p, c where p.hidden_at is null and p.created_at >= c.t - interval '7 days' and p.created_at < c.t),
+      'as_of', (select t from c));
+  $$;
+  revoke all on function public.get_site_stats() from public;
+  grant execute on function public.get_site_stats() to anon, authenticated;
+  -- 되돌리기: drop function if exists public.get_site_stats();
+  ```
+  서버: src/lib/siteStats.ts getSiteStats() — unstable_cache 키에 오늘 날짜(KST) → 하루 1회 집계, 실패는 캐시 안 하고 null(띠 안 보임). 아직 화면에서 안 씀(Step 2).
+
+## 2026.12.08 — 홈 숫자 띠 Step 2: 띠 자리 하나 + 숫자 띠
+[CLAUDE.md 반영은 Step 4에서] 홈 상단 띠 자리 하나를 서버가 정함(lib/homeStrip): ① 약관(출처) 공지 열림 → 공지 띠 ② 비로그인 1~3번째 방문 → 숫자 띠(components/home/StatsBand)
+  ③ 그 밖 → 정원 소식 띠 ④ 없으면 없음. 숫자 집계 실패 시 숫자 띠 없이 ③으로.
+  쿠키: bg_visits('횟수.YYYY-MM-DD', 같은 날 1번, 1년 — 브라우저 VisitCounter가 서버가 정한 날짜로 기록) / bg_notice_closed(닫은 공지 id 최근 20개, 1년).
+  닫기 기록을 localStorage → 쿠키로(서버가 처음부터 빼고 그림). 예전 localStorage 닫기 기록은 처음 한 번 쿠키로 옮김(그 한 번은 띠가 잠깐 보였다 사라질 수 있음).
+  숫자 띠: '어제까지 책육아 기록 N개 · 그림책 N권', 44px, 시안 색 #E6EDE0, 애니메이션·닫기 없음, 379px 이하에선 '어제까지' 생략.
+  ⚠️ Step 4 개인정보처리방침 9장에 두 쿠키(방문 횟수·닫은 공지) 함께 적을 것.
+
 ## 2026.12.10 — 시기 더보기가 홈에서 고른 주제를 이어받게 (운영자)
 홈에서 주제를 고르고 시기 '더보기'를 누르면 주제가 풀린 '전체'로 열리던 문제. GroupSection 더보기 주소에 홈 상태(cat·tags, 정렬, 내 기록 제외 끔=mine=0)를 붙임
 (시기 더보기 GroupBrowser가 원래 읽던 주소 값). 시기 더보기 '‹ 홈'도 지금 고른 주제를 가지고 홈으로(components/feed/GroupHomeLink).
@@ -298,3 +327,25 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
 서버(홈·시기 더보기)가 쿠키를 읽어 첫 화면부터 같은 상태 → 홈 끔 → 주제 → 더보기(끔) → 뒤로 가기 홈(끔). 시기 더보기 주소의 ?mine=0은 폐지(쿠키로).
 TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — 새로고침 첫 화면에서 칩과 피드가 어긋나던 것). 다른 탭에서 바꾼 값은 쿠키가 우선.
 ⚠️ 개인정보처리방침 9장(쿠키) — home-stats Step 4 때 이 세션 쿠키도 함께 적을 것.
+
+## 2026.12.10 — home-stats Step 3 + 숫자 표시 방식 변경 (운영자)
+[CLAUDE.md 반영은 Step 4에서]
+- 기록 완료 화면: POST /api/recommend가 저장 직후 recordOrdinal(지운 기록 제외, 이 기록 created_at 이하 수)·myOrdinal(내 기록 수, 재독 포함)을 돌려줌(캐시 없음).
+  기록하기 화면이 새 기록·또 읽었어요 저장 후 폼 대신 components/record/RecordDoneScreen(같은 주소, 이탈 확인 해제) — [내 기록 보기]=기록 상세 / 홈으로. 순번을 못 받으면 예전처럼 바로 기록 상세.
+- 숫자 표시 변경(운영자 — 홈에 계속 보일 필요 없음): Step 2의 홈 상단 숫자 띠·방문 횟수(bg_visits, 실서비스 미배포) 삭제 →
+  components/home/DailyStatsBanner: 그날(KST) 첫 홈 진입 때 화면 가운데 카드 5초 + ✕, 로그인 여부 무관, 본 날짜 localStorage(bg:stats-seen).
+  배경 막 없음(누르기 막지 않음·피드 안 밀림). 안내 팝업·로그인 시트(aria-modal) 열린 동안은 띄우지·지우지 않고 기다림(OnboardingModal에 role=dialog aria-modal 추가).
+  홈 공지 띠는 원래대로(약관 공지+정원 소식 넘기기), 닫기 기록만 쿠키 bg_notice_closed(서버가 처음부터 빼고 그림)로 유지.
+- 홈만(사이트 아무 화면 X): layout은 공용 파일 + 검색으로 들어온 책 페이지 팝업은 구글 모바일 감점 대상이라. 앱·사이트를 켜면 첫 화면이 홈.
+
+## 2026.12.10 — 정원 소식 책 여러 권 + 숫자 배너 스플래시 대기 (운영자)
+- 정원 소식 글쓰기(NewsEditor): 책 여러 권은 원래 저장되나(news_post_books) 넣는 방법이 안 보였음 → 넣은 책 줄마다 [삭제], 넣은 책이 있으면 [+ 책 추가]로 검색 칸,
+  추가하면 칸 닫힘(검색 결과 버튼 '추가'/'추가됨 ✓'), '넣은 책 N권 · 넣은 순서대로'. 이벤트 링크 책 목록을 못 찾으면 검색 칸 자동 열림.
+- 하루 숫자 배너: 시작 화면(Splash, data-splash)이 사라진 뒤에 뜸 — 개발 서버 실측: 스플래시 ~3.5초 뒤 배너 5초, 같은 날 재방문 없음, 다음 날 다시.
+- 개발 확인용 /recommend/create?donePreview=1 (개발 서버만, 로그인 불필요, 저장 안 함).
+- 홈 공지 띠: 이미 한 칸 롤링(1/2, 5초, ✕는 보이는 공지만) — NL 공지 기간으로 당겨 확인(약관 1/2 → 책 소식 2/2).
+
+## 2026.12.11 — 숫자 배너가 공지 띠 옆 아이콘으로 날아 들어가기 (운영자)
+홈 공지 띠 오른쪽 게시판 아이콘(components/home/StatsIconButton, 띠와 같은 48px 흰 카드). 하루 숫자 배너가 5초 뒤(✕도) 아이콘 쪽으로 작아지며 날아가 사라지고
+아이콘이 살짝 튐(동작 줄이기 설정이면 그냥 사라짐). 아이콘을 누르면 언제든 다시 보기(5초 뒤 다시 날아감, 본 날짜는 안 바꿈).
+공지가 없으면 아이콘만 오른쪽에. HomeNoticeStack 바깥 여백은 홈 화면 줄이 가짐. 개인정보처리방침은 그대로(운영자 — '화면 설정을 기기에 저장'으로 충분).
