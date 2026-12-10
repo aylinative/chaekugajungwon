@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 //   같은 날 다시 와도 안 보임, 다음 날 첫 진입에 다시. 로그인 여부와 상관없이 모두.
 // - 이 기기에서 본 날짜는 localStorage(bg:stats-seen). 저장소를 못 쓰면 그 화면에서 한 번만.
 // - 화면을 가리지 않음: 배경 막 없음, 카드 밖은 그대로 누를 수 있음(피드 자리도 차지하지 않음 → 튐 없음).
-// - 안내 팝업·로그인 시트(aria-modal)가 열려 있으면 닫힐 때까지 기다렸다가 보여 줌. 숫자는 서버의 하루 캐시(lib/siteStats).
+// - 시작 화면(스플래시)·안내 팝업·로그인 시트(aria-modal)가 열려 있으면 닫힐 때까지 기다렸다가 보여 줌. 숫자는 서버의 하루 캐시(lib/siteStats).
 const SEEN_KEY = 'bg:stats-seen'
 const SHOW_MS = 5000
 const kstToday = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10)
@@ -24,7 +24,8 @@ export default function DailyStatsBanner({ recordCount, bookCount }: { recordCou
       }
     }
     if (seenToday()) return
-    const modalOpen = () => Boolean(document.querySelector('[aria-modal="true"]'))
+    // 가리는 것 — 안내 팝업·로그인 시트(aria-modal)·시작 화면(스플래시, data-splash)
+    const modalOpen = () => Boolean(document.querySelector('[aria-modal="true"], [data-splash]'))
     let timer: number | undefined
     let shownAt = 0
     // 5초 뒤 닫기 — 그사이 팝업·시트가 열려 있으면 닫힐 때까지 미룸(시트 뒤에서 시간이 다 지나지 않게)

@@ -38,6 +38,7 @@ export default function Splash() {
   return (
     <div
       aria-hidden
+      data-splash // 하루 숫자 배너(DailyStatsBanner)가 시작 화면이 사라진 뒤에 뜨도록 기다리는 표시
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-bg transition-opacity duration-[400ms] ${
         hidden ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}

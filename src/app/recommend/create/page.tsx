@@ -191,6 +191,8 @@ function RecommendCreateInner() {
         data: { user },
       } = await supabase.auth.getUser()
       if (!user) {
+        // 개발용 완료 화면 미리보기는 로그인 없이 그대로 둔다(개발 서버만)
+        if (process.env.NODE_ENV !== 'production' && new URLSearchParams(window.location.search).get('donePreview') === '1') return
         // 홈 피드 + 로그인 시트('기록을 남기려면…'), 로그인하면 이 화면으로 돌아온다 (2026.11.04)
         router.replace(`/?login=record&next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
         return
@@ -708,6 +710,11 @@ function RecommendCreateInner() {
       )
       setIsSubmitting(false)
     }
+  }
+
+  // 개발 확인용: 완료 화면 미리보기(/recommend/create?donePreview=1, 개발 서버만 — 저장 안 함)
+  if (process.env.NODE_ENV !== 'production' && searchParams.get('donePreview') === '1') {
+    return <RecordDoneScreen done={{ postId: 'preview', recordOrdinal: 1249, myOrdinal: 9 }} />
   }
 
   // 로그인 확인 전에는 폼을 그리지 않는다 (비로그인 진입 시 폼 깜빡임·오작동 방지)
