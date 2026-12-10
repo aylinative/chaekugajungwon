@@ -76,7 +76,7 @@ export default function HomeNoticeStack({ notices }: { notices: HomeNotice[] }) 
 
   return (
     <div
-      className="mx-4 mt-3 flex h-12 items-center overflow-hidden rounded-2xl bg-surface shadow-[0_1px_0_rgba(47,42,38,0.06)]"
+      className="flex h-12 min-w-0 flex-1 items-center overflow-hidden rounded-2xl bg-surface shadow-[0_1px_0_rgba(47,42,38,0.06)]"
       {...swipe}
       aria-roledescription={count > 1 ? '공지 넘기기' : undefined}
     >

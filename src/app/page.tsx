@@ -14,6 +14,7 @@ import { bookSourcePhase, nlSourcePhase } from '@/lib/bookSource'
 import { getNewsHomeInfo } from '@/lib/news'
 import { cookies } from 'next/headers'
 import DailyStatsBanner from '@/components/home/DailyStatsBanner'
+import StatsIconButton from '@/components/home/StatsIconButton'
 import { getSiteStats } from '@/lib/siteStats'
 import { FEED_TOGGLE_COOKIES, toggleOn } from '@/lib/feedToggleCookies'
 import { CLOSED_NOTICES_COOKIE, noticeId, parseClosedNotices } from '@/lib/homeStrip'
@@ -125,7 +126,17 @@ export default async function Home({
         </p>
       )}
       {/* 홈 공지 — 책 정보 출처(약관) 공지 + 정원 소식 띠를 한 줄 넘기기 띠 하나로 (2026.12.03 운영자 — 피드가 밀리지 않게) */}
-      {openNotices.length > 0 && <HomeNoticeStack notices={openNotices} />}
+      {/* 공지 띠 + 오른쪽 숫자 아이콘(하루 숫자 배너가 날아 들어가는 곳, 누르면 다시 보기 — 2026.12.11 운영자) */}
+      {(openNotices.length > 0 || siteStats) && (
+        <div className="mx-4 mt-3 flex items-center gap-2">
+          {openNotices.length > 0 && <HomeNoticeStack notices={openNotices} />}
+          {siteStats && (
+            <div className="ml-auto shrink-0">
+              <StatsIconButton />
+            </div>
+          )}
+        </div>
+      )}
       {/* 하루 한 번 숫자 배너 — 그날 처음 홈에 오면 가운데 잠깐(2026.12.10 운영자, home-stats). 화면 자리를 차지하지 않음 */}
       {siteStats && <DailyStatsBanner recordCount={siteStats.recordCount} bookCount={siteStats.bookCount} />}
       <TopicFilterBar tags={operatorTags} value={{ cat, tags: pickedTags }} available={availableTags}
