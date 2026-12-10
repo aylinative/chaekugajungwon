@@ -173,3 +173,34 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
     Hi 베이비올 아기(전58권) → 운영자가 준 상품 199622289(베이비올 아기 총 42종, 소개 없음). 제목·책 번호(book_key)·출판사·출간일은 그대로.
   - 국립중앙도서관 링크만(같은 ISBN, 표지·소개는 기존 유지): We Play! · 누가 먹을까 · 토실이의 생일 · 라면기차(국중도 제목 '후루룩~ 냠냠 라면 기차', 출판사·ISBN 같음).
   - 그대로 둠(운영자): 숟가락 비행기 포크 기차 — 그 ISBN이 국중도에선 다른 책('누구꼬리지?')으로 나옴. 카카오 링크(다음 검색)는 API 종료 뒤에도 열림.
+
+## 2026.12.10~11 도서관 찾기 3-2 — 서울·경기 도서관 사이트 검색 주소 조사 (완료)
+- 작업지시서: 도서관찾기_작업지시서.md(루트). data 탭은 3-2 조사·목록 파일만, 화면·API는 service-record 탭(아래 요청).
+- 스크립트(읽기 전용, DB 안 씀): scripts/library/ collect-libraries(정보나루 libSrch 서울 359·경기 405곳 → 시·군·구·도메인별 묶음)
+  → probe-forms(첫 화면 폼) → 지역별 검색 주소는 사람 확인 수준으로 조사('감정호텔' 실제 검색) → build-sites(CSV·TS 생성).
+  ※ 같은 폴더의 다른 세션이 만든 probe-search·probe-patterns·write-survey·library-search.json(확인 23곳 판)은 운영자 승인으로 삭제(2026.12.11).
+- 결과: 56개 지역 중 54곳 확인(GET 43·POST 2(금천·수원)·TEMPLATE 9 — 검색어가 경로/#에 들어감: 강북·강서·구로·노원·서초·군포·시흥·부천·안산).
+  폴백 2곳(첫 화면 + 제목 복사): 경기 광주시(접속 차단 장치로 모든 요청 막힘) · 양평군(정보나루 목록에 없음, React 사이트 검색 미확인).
+  - data/library-sites-survey.csv(운영자 검토용) · data/library-survey-results.json(원본, 고칠 땐 이 파일 → build-sites 재실행) · src/data/librarySites.ts(앱 목록, 생성 파일)
+  - 지시서 대비 추가: LibrarySearch에 method 'TEMPLATE'({keyword} 자리에 encodeURIComponent(제목)). POST는 action의 쿼리(금천 ?selfId=1097)를 주소에 그대로 둠(Codex 지적 반영).
+  - 교육청 도서관(운영자 2026.12.11 '모두 커버, 안 되면 통합으로'): 구·시 통합검색에 교육청 소속 도서관은 안 나옴 → 서울시교육청·경기도교육청
+    통합도서관 검색(search_text, 감정호텔 확인)을 EDU_OFFICE_SITES로, 교육청 도서관 있는 25개 지역에 hasEduOffice.
+  - 수원 = 수원시도서관 공식 통합검색: 본 사이트(suwonlib.go.kr) 첫 화면 검색창과 똑같이 POST mob.suwonlib.go.kr/search (searchWord + login=N).
+  - 못 덮는 곳(도서관 1~2곳짜리 별도 사이트): 강남 gp4lib·dg2lib, 도봉 geuntae, 서대문 블로그, 부천 bcsl·hmlib, 수원 library.kr, 용인 느티나무(사립),
+    이천 작은도서관(small.icheonlib, 같은 시스템), 서초 반포·서이·내곡 분관(통합검색 포함 여부 미확인), 중구 서울도서관.
+  - 주의: 금천은 그 사이트에서 검색한 적 있으면 브라우저 저장 검색어가 대신 뜰 수 있음 / 도봉은 http만 / 강북·강서·구로·노원·서초·부천·안산·수원은 브라우저 실기 확인 전(데이터 호출·응답으로만 확인) — 배포 전 한 번씩 눌러볼 것.
+- 정보나루 키: .env.local 이름은 DATA4LIBRARY_KEY(지시서의 DATA4LIBRARY_AUTH_KEY 아님) — 둘 중 하나로 통일 필요. 감정 호텔 libSrchByBook: 서울 275곳·금천 4곳 확인.
+- → CLAUDE.md 13장(외부 API)에 추가:
+  ■ 도서관 찾기(2026.12): 지역 통합 도서관 사이트 목록 src/data/librarySites.ts(서울 25·경기 31, 교육청 통합 보조 링크), 소장 수 = 도서관 정보나루(DATA4LIBRARY_KEY, 서버 전용).
+    목록은 data/library-survey-results.json → node scripts/library/build-sites.mjs로 생성(손으로 고치지 말 것).
+
+[요청→service-record] 책 상세 '📚 도서관에서 찾기' 화면·API (작업지시서 1·2·3-3·4·5·6·8절)
+- 목록: src/data/librarySites.ts의 LIBRARY_SITES(56), EDU_OFFICE_SITES(서울·경기). 지역 시트의 시·군·구 목록도 여기서.
+- 이동(openLibrarySearch): POST = 숨은 form(action 주소 그대로, 쿼리 포함) target=_blank 제출 / GET = action에 extraFields+keywordField 붙여 새 창 / TEMPLATE = template의 {keyword}를
+  encodeURIComponent(제목)로 바꿔 새 창 / search 없음 = home 새 창 + 제목 복사 토스트. 모두 클릭 핸들러 안에서 동기 실행.
+  검색어 = 책 제목에서 ':' 뒤·괄호 안 제거, 띄어쓰기는 원래대로(노원은 띄어쓰기 따라 결과 수가 다름).
+- 교육청 보조 링크(운영자 요청 — 지역 도서관 모두 커버): site.hasEduOffice면 소장 줄 아래(또는 옆)에 작은 '교육청 도서관에서도 찾기 ›' → EDU_OFFICE_SITES[sido]로 같은 방식 이동.
+- 소장 수 API /api/library-holdings: 정보나루 srchBooks(title=) → 판본 묶기(제목은 ':' 뒤·괄호 제거·공백 무시, 작가는 표기가 판본마다 달라
+  '글·그림 ;장미란 옮김' / '(지은이)' → 첫 작가 이름만 비교. '나의 감정 호텔' 같은 다른 책 제외) → libSrchByBook(isbn, region=11|31) → libCode 중복 제거 → 주소에 area 포함 수.
+  환경변수 이름은 DATA4LIBRARY_KEY로 맞추거나 Vercel·.env.local을 지시서 이름으로 바꿀 것(운영자 결정).
+- 로그아웃: localStorage.clear() 없음 확인(지역 키 그대로 남음).
