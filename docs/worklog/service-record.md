@@ -327,3 +327,13 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
 서버(홈·시기 더보기)가 쿠키를 읽어 첫 화면부터 같은 상태 → 홈 끔 → 주제 → 더보기(끔) → 뒤로 가기 홈(끔). 시기 더보기 주소의 ?mine=0은 폐지(쿠키로).
 TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — 새로고침 첫 화면에서 칩과 피드가 어긋나던 것). 다른 탭에서 바꾼 값은 쿠키가 우선.
 ⚠️ 개인정보처리방침 9장(쿠키) — home-stats Step 4 때 이 세션 쿠키도 함께 적을 것.
+
+## 2026.12.10 — home-stats Step 3 + 숫자 표시 방식 변경 (운영자)
+[CLAUDE.md 반영은 Step 4에서]
+- 기록 완료 화면: POST /api/recommend가 저장 직후 recordOrdinal(지운 기록 제외, 이 기록 created_at 이하 수)·myOrdinal(내 기록 수, 재독 포함)을 돌려줌(캐시 없음).
+  기록하기 화면이 새 기록·또 읽었어요 저장 후 폼 대신 components/record/RecordDoneScreen(같은 주소, 이탈 확인 해제) — [내 기록 보기]=기록 상세 / 홈으로. 순번을 못 받으면 예전처럼 바로 기록 상세.
+- 숫자 표시 변경(운영자 — 홈에 계속 보일 필요 없음): Step 2의 홈 상단 숫자 띠·방문 횟수(bg_visits, 실서비스 미배포) 삭제 →
+  components/home/DailyStatsBanner: 그날(KST) 첫 홈 진입 때 화면 가운데 카드 5초 + ✕, 로그인 여부 무관, 본 날짜 localStorage(bg:stats-seen).
+  배경 막 없음(누르기 막지 않음·피드 안 밀림). 안내 팝업·로그인 시트(aria-modal) 열린 동안은 띄우지·지우지 않고 기다림(OnboardingModal에 role=dialog aria-modal 추가).
+  홈 공지 띠는 원래대로(약관 공지+정원 소식 넘기기), 닫기 기록만 쿠키 bg_notice_closed(서버가 처음부터 빼고 그림)로 유지.
+- 홈만(사이트 아무 화면 X): layout은 공용 파일 + 검색으로 들어온 책 페이지 팝업은 구글 모바일 감점 대상이라. 앱·사이트를 켜면 첫 화면이 홈.

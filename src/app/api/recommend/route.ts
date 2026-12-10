@@ -208,7 +208,7 @@ export async function POST(request: Request) {
         diary_private: diaryPrivate,
         ...(validDiaryDate(payload.diary_date) ? { diary_date: validDiaryDate(payload.diary_date) } : {}),
       })
-      .select('id')
+      .select('id, created_at')
       .single()
 
     if (postInsertError || !insertedPost) {
@@ -307,7 +307,20 @@ export async function POST(request: Request) {
 
     // 홈 피드·그룹 더보기 캐시 즉시 만료 — 새 기록이 바로 보이게
     revalidateFeed()
-    return NextResponse.json({ success: true, postId })
+
+    // 완료 화면 순번(home-stats Step 3) — 저장 직후 바로 계산, 캐시 안 함. 지운 기록 제외(홈 숫자와 같은 기준).
+    // 전체 = 이 기록까지 쌓인 기록 수, 내 기록 = 이 사람의 기록 수(재독 포함). 실패해도 기록은 성공 → null(화면은 순번 없이)
+    const [allCount, myCount] = await Promise.all([
+      supabase.from('posts').select('id', { count: 'exact', head: true }).is('hidden_at', null).lte('created_at', insertedPost.created_at),
+      supabase.from('posts').select('id', { count: 'exact', head: true }).is('hidden_at', null).eq('user_id', user.id),
+    ])
+    if (allCount.error || myCount.error) console.error('Record ordinal error:', allCount.error ?? myCount.error)
+    return NextResponse.json({
+      success: true,
+      postId,
+      recordOrdinal: allCount.error ? null : allCount.count,
+      myOrdinal: myCount.error ? null : myCount.count,
+    })
   } catch (error) {
     console.error('Recommendation submit error:', error)
     return NextResponse.json(

@@ -90,7 +90,7 @@ export default function OnboardingModal({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-6" role="dialog" aria-modal="true">
       {/* 스와이프를 배너 전체에 적용 — 이미지·글 영역 어디서든 좌우로 넘김 (버튼 탭은 delta≈0이라 정상 동작) */}
       <div
         className="w-full max-w-[380px] overflow-hidden rounded-2xl bg-white shadow-xl"

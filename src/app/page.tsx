@@ -13,11 +13,10 @@ import { findTag, firstParam, parseTopicTags } from '@/lib/topicDisplay'
 import { bookSourcePhase, nlSourcePhase } from '@/lib/bookSource'
 import { getNewsHomeInfo } from '@/lib/news'
 import { cookies } from 'next/headers'
-import StatsBand from '@/components/home/StatsBand'
-import VisitCounter from '@/components/home/VisitCounter'
+import DailyStatsBanner from '@/components/home/DailyStatsBanner'
 import { getSiteStats } from '@/lib/siteStats'
 import { FEED_TOGGLE_COOKIES, toggleOn } from '@/lib/feedToggleCookies'
-import { CLOSED_NOTICES_COOKIE, STATS_BAND_MAX_VISIT, VISITS_COOKIE, kstToday, noticeId, parseClosedNotices, visitNumber } from '@/lib/homeStrip'
+import { CLOSED_NOTICES_COOKIE, noticeId, parseClosedNotices } from '@/lib/homeStrip'
 import type { Metadata } from 'next'
 
 // 홈 canonical을 실서비스 도메인 루트로 고정 (베타 도메인 중복 색인 방지, 브랜드 검색 대응)
@@ -85,6 +84,7 @@ export default async function Home({
     getNewsHomeInfo(supabase),
     cookies(),
   ])
+  const siteStats = await getSiteStats() // 하루 1회 캐시(lib/siteStats) — 하루 한 번 숫자 배너용, 실패하면 배너 없음
   // 빈 결과 안내용 — 고른 주제 이름들(여러 개면 '친구·위로·공감'), 없으면 큰 분류
   const pickedNames = pickedTags.map((s) => findTag(s, operatorTags)?.name ?? s)
   const filterLabel = pickedNames.length > 0 ? pickedNames.join('·') : cat
@@ -98,22 +98,9 @@ export default async function Home({
     ...(news.strip ? [{ type: 'news' as const, id: news.strip.id, kind: news.strip.kind, title: news.strip.title }] : []),
   ]
 
-  // 홈 상단 띠 자리는 하나 — 서버가 처음부터 정해서 그림(뜬 뒤 정하면 피드가 튐). 규칙: lib/homeStrip (2026.12.08 home-stats)
-  //   ① 약관(출처) 공지가 열려 있으면 공지 띠(정원 소식과 함께 넘기기) ② 비로그인 1~3번째 방문이면 숫자 띠 ③ 그 밖은 정원 소식 띠 ④ 없으면 없음
+  // 홈 공지 띠 — 닫은 공지는 쿠키(bg_notice_closed)로 서버가 처음부터 빼고 그림(뜬 뒤 사라지며 피드가 튀지 않게, lib/homeStrip 2026.12.08)
   const closedNotices = new Set(parseClosedNotices(cookieStore.get(CLOSED_NOTICES_COOKIE)?.value))
   const openNotices = homeNotices.filter((n) => !closedNotices.has(noticeId(n)))
-  const legalOpen = openNotices.some((n) => n.type === 'source')
-  const today = kstToday()
-  const visitNo = visitNumber(cookieStore.get(VISITS_COOKIE)?.value, today)
-  const wantsStats = !legalOpen && !user && visitNo <= STATS_BAND_MAX_VISIT
-  const siteStats = wantsStats ? await getSiteStats() : null // 하루 1회 캐시(lib/siteStats) — 실패하면 숫자 띠 없이 다음 순서로
-  const topStrip = legalOpen
-    ? ({ kind: 'notices', notices: openNotices } as const)
-    : siteStats
-      ? ({ kind: 'stats', stats: siteStats } as const)
-      : openNotices.length > 0
-        ? ({ kind: 'notices', notices: openNotices } as const)
-        : null
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
@@ -137,12 +124,10 @@ export default async function Home({
           탈퇴가 완료됐어요. 그동안 함께해 주셔서 고마워요.
         </p>
       )}
-      {/* 홈 상단 띠 자리(하나) — 약관 공지 > 비로그인 1~3번째 방문 숫자 띠 > 정원 소식 띠 (lib/homeStrip, 2026.12.08) */}
-      {topStrip?.kind === 'stats' && (
-        <StatsBand recordCount={topStrip.stats.recordCount} bookCount={topStrip.stats.bookCount} />
-      )}
-      {topStrip?.kind === 'notices' && <HomeNoticeStack notices={topStrip.notices} />}
-      {!user && <VisitCounter today={today} />}
+      {/* 홈 공지 — 책 정보 출처(약관) 공지 + 정원 소식 띠를 한 줄 넘기기 띠 하나로 (2026.12.03 운영자 — 피드가 밀리지 않게) */}
+      {openNotices.length > 0 && <HomeNoticeStack notices={openNotices} />}
+      {/* 하루 한 번 숫자 배너 — 그날 처음 홈에 오면 가운데 잠깐(2026.12.10 운영자, home-stats). 화면 자리를 차지하지 않음 */}
+      {siteStats && <DailyStatsBanner recordCount={siteStats.recordCount} bookCount={siteStats.bookCount} />}
       <TopicFilterBar tags={operatorTags} value={{ cat, tags: pickedTags }} available={availableTags}
         availableNotMine={availableTagsNotMine}
         isLoggedIn={Boolean(user)}
