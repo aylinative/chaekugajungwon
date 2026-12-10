@@ -139,6 +139,7 @@ OAuth 2.0 (Supabase Auth 연동)
   ■ 홈 공지 묶음(2026.12.04 운영자, components/HomeNoticeStack): 책 정보 출처 공지 → 정원 소식 띠를 '한 줄 넘기기 띠' 하나로(높이 고정 — 피드가 밀리지 않게).
     2개 이상이면 n/N + 5초 자동 넘김(동작 줄이기 설정·직접 넘기면 멈춤)·좌우 밀기, 누르면 전문(출처 공지=/terms), ✕는 보이는 공지만. 새 홈 공지도 여기에 넣을 것.
     닫은 공지는 쿠키 bg_notice_closed(lib/homeStrip) — 서버가 처음부터 빼고 그림(2026.12.08).
+  ■ ⏸ 2026.12.11 숨김(page.tsx SHOW_SITE_STATS=false) — 아이콘은 헤더 확성기와 돋보기 사이로 옮기고 배너 디자인을 바꾼 뒤 다시 켬. 아래는 숨기기 전 동작.
   ■ 하루 숫자 배너(2026.12.10~11 운영자, home-stats — 지시서 home-stats/WORK_ORDER.md): 그날(KST) 첫 홈 진입 때 화면 가운데 카드
     '어제까지 책육아정원에 / 책육아 기록 N개 · 그림책 N권'(components/home/DailyStatsBanner) — 5초 뒤(✕도) 공지 띠 오른쪽 게시판 아이콘(StatsIconButton)으로
     날아 들어감, 아이콘을 누르면 다시 보기. 본 날짜 localStorage bg:stats-seen. 스플래시·안내 팝업·로그인 시트(aria-modal) 동안은 기다림. 홈에서만(검색 유입 책 페이지 팝업은 구글 감점).
