@@ -138,6 +138,16 @@ OAuth 2.0 (Supabase Auth 연동)
   ■ 책 페이지 기록: 최신순, 3개 + 펼쳐보기(ExpandableRecords, 우리집 책장과 같은 방식). 카드는 components/book/RecordCard 공용.
   ■ 홈 공지 묶음(2026.12.04 운영자, components/HomeNoticeStack): 책 정보 출처 공지 → 정원 소식 띠를 '한 줄 넘기기 띠' 하나로(높이 고정 — 피드가 밀리지 않게).
     2개 이상이면 n/N + 5초 자동 넘김(동작 줄이기 설정·직접 넘기면 멈춤)·좌우 밀기, 누르면 전문(출처 공지=/terms), ✕는 보이는 공지만. 새 홈 공지도 여기에 넣을 것.
+    닫은 공지는 쿠키 bg_notice_closed(lib/homeStrip) — 서버가 처음부터 빼고 그림(2026.12.08).
+  ■ 하루 숫자 배너(2026.12.10~11 운영자, home-stats — 지시서 home-stats/WORK_ORDER.md): 그날(KST) 첫 홈 진입 때 화면 가운데 카드
+    '어제까지 책육아정원에 / 책육아 기록 N개 · 그림책 N권'(components/home/DailyStatsBanner) — 5초 뒤(✕도) 공지 띠 오른쪽 게시판 아이콘(StatsIconButton)으로
+    날아 들어감, 아이콘을 누르면 다시 보기. 본 날짜 localStorage bg:stats-seen. 스플래시·안내 팝업·로그인 시트(aria-modal) 동안은 기다림. 홈에서만(검색 유입 책 페이지 팝업은 구글 감점).
+    숫자 = DB 함수 get_site_stats()(오늘 0시 KST 전까지, 지운 기록 제외, 운영자·테스트 계정 포함, 그림책 = 기록 1개 이상인 책) → lib/siteStats 하루 캐시.
+    (처음 안 '비로그인 1~3번째 방문 홈 상단 숫자 띠'는 '계속 보일 필요 없음'으로 폐기)
+  ■ 기록 완료 화면(2026.12.10, home-stats Step 3): 새 기록·또 읽었어요 저장 후 기록하기 화면이 폼 대신 components/record/RecordDoneScreen —
+    '책육아정원의 N번째 기록이 되었어요' + '내 기록 N번째'(POST /api/recommend가 저장 직후 계산, 캐시 없음, 지운 기록 제외) + [내 기록 보기]/홈으로.
+    순번을 못 받으면 예전처럼 바로 기록 상세. 개발 확인용 /recommend/create?donePreview=1(개발 서버만).
+  ■ 정원 소식 글쓰기(components/news/NewsEditor): 책 소식에 책 여러 권 — 넣은 책 줄마다 [삭제], [+ 책 추가]로 검색 칸(2026.12.10 운영자).
     (같은 날 겹쳐 쌓기 안은 '뒤 공지가 안 보이고 닫아야만 다음이 보여서' 폐기)
   ■ 아이폰 유니버설 링크(2026.11.15): 사이트 모든 화면 링크를 앱으로(/auth·/api 제외). /.well-known/apple-app-site-association → api 라우트(next.config rewrite,
     팀 ID=APPLE_TEAM_ID). 앱: App.entitlements applinks + SceneDelegate가 받은 주소를 웹뷰에 띄움(앱 1.0.1, 앱 ID에 Associated Domains 필요).
@@ -852,6 +862,7 @@ users 행 생성: 카카오 콜백에서 kakao_id 포함해 insert. 누락 대�
   supabase/add_diary_date.sql             — posts.diary_date(책육아 일기 날짜, 기본=기록한 날 KST, 기존 기록 채움) 2026.11.17 ⚠️코드 배포 전 실행
   supabase/20261118_data_add_books_description.sql — books.description(책 소개, 예스24 전환) 2026.11.18
   supabase/20261120_data_add_bookmark_memo.sql — bookmarks.memo 2026.11.20
+  supabase/20261208_data_site_stats.sql — get_site_stats()(홈 숫자 배너, security definer·게스트 실행) 2026.12.08
   supabase/seed_sample.sql / cleanup_sample.sql — 확인용 샘플 (⚠️ 배포 전 cleanup 실행 필수)
 
 
