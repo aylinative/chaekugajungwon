@@ -85,7 +85,9 @@ export default async function Home({
     getNewsHomeInfo(supabase),
     cookies(),
   ])
-  const siteStats = await getSiteStats() // 하루 1회 캐시(lib/siteStats) — 하루 한 번 숫자 배너용, 실패하면 배너 없음
+  // 하루 숫자 배너·아이콘 — 잠시 끔(2026.12.11 운영자: 아이콘 자리는 헤더 확성기와 돋보기 사이로, 배너 디자인을 바꾼 뒤 확인하고 다시 켬)
+  const SHOW_SITE_STATS = false
+  const siteStats = SHOW_SITE_STATS ? await getSiteStats() : null // 하루 1회 캐시(lib/siteStats), 실패하면 배너 없음
   // 빈 결과 안내용 — 고른 주제 이름들(여러 개면 '친구·위로·공감'), 없으면 큰 분류
   const pickedNames = pickedTags.map((s) => findTag(s, operatorTags)?.name ?? s)
   const filterLabel = pickedNames.length > 0 ? pickedNames.join('·') : cat
