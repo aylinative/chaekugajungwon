@@ -1,0 +1,1174 @@
+[
+ {
+  "sido": "서울",
+  "area": "강남구",
+  "name": "강남구립도서관 통합검색",
+  "home": "https://library.gangnam.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://library.gangnam.go.kr/intro/plusSearchResultList.do?searchType=SIMPLE&searchKey=ALL&searchLibrary=ALL",
+   "keywordField": "searchKeyword",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 20,
+  "system_pattern": "plusSearchResultList.do",
+  "multiple_sites": "gp4lib.gangnam.go.kr, dg2lib.gangnam.go.kr (1 library each) use separate domains",
+  "edu_office_libs": "gnlib.sen.go.kr (강남도서관)",
+  "notes": "Site form is POST, but GET with query params also works (20건, '감정 호텔 : 내 마음이 머무는 곳')."
+ },
+ {
+  "sido": "서울",
+  "area": "강동구",
+  "name": "강동구립도서관 소장자료검색",
+  "home": "https://www.gdlibrary.or.kr/portal/main",
+  "search": {
+   "method": "GET",
+   "action": "https://www.gdlibrary.or.kr/portal/menu/38/book/search/collection?searchType=normal&tabSearch=false&form_code=&media_code=&doc_type=&title=&author=&publisher=&isbn=&keyword=&pub_year_from=&pub_year_to=&manage_code=MH,MF,MA,MB,BR,MC,MD,ME&smart_manage_code=GD,BR_150,MC_310,MB_250,ME_620,MD_550,MA_026,ME_619,MF_F012,MH_MH05,GD&small_manage_code=",
+   "keywordField": "searchInput",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 2,
+  "system_pattern": "portal/menu/38/book/search/collection",
+  "multiple_sites": "",
+  "edu_office_libs": "gdlib.sen.go.kr, gdllc.sen.go.kr",
+  "notes": "manage_code and smart_manage_code are required; with searchInput alone the result is 0. Params copied from the main-page JS."
+ },
+ {
+  "sido": "서울",
+  "area": "강북구",
+  "name": "강북구립도서관 통합검색",
+  "home": "https://www.gblib.or.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://www.gblib.or.kr/gangbuk/search/total.do#uri=list&a_lib=MA&a_key=&a_v=f&a_cp=1&a_qf=Z",
+   "keywordField": "a_q",
+   "extraFields": {},
+   "paramsInHash": true,
+   "urlTemplate": "https://www.gblib.or.kr/gangbuk/search/total.do#uri=list&a_lib=MA&a_key=&a_v=f&a_cp=1&a_qf=Z&a_q={keyword}"
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 13,
+  "system_pattern": "gblib search/total.do + hash params (AJAX POST /ajaxForKolas.do)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "Params go in the URL hash (append &a_q=<encoded>). Page JS set_param_onload reads the hash (decodeURI) and POSTs /ajaxForKolas.do. Verified via that AJAX call: total 13 across branches. JS strips spaces from a_q. The hash URL was not tested in a real browser. / 브라우저: 13건(감정호텔), 구름빵 105건 — search/gate.do로 변경",
+  "browser_checked": "2026-12-11"
+ },
+ {
+  "sido": "서울",
+  "area": "강서구",
+  "name": "강서구립도서관 통합검색",
+  "home": "https://lib.gangseo.seoul.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.gangseo.seoul.kr/KeywordSearchResult/{keyword}",
+   "keywordField": "{path}",
+   "extraFields": {},
+   "urlTemplate": "https://lib.gangseo.seoul.kr/KeywordSearchResult/{keyword}"
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 32,
+  "system_pattern": "Vue SPA /KeywordSearchResult/:keyword (AJAX POST /api/search)",
+  "multiple_sites": "",
+  "edu_office_libs": "gslib.sen.go.kr, gylib.sen.go.kr",
+  "notes": "Keyword is a path segment (history-mode router; the direct URL returns 200). Verified via AJAX: form-encoded POST /api/search searchKeyword=감정호텔&page=1&display=10 gives totalCount 32 with '감정 호텔' titles. Not rendered in a real browser. / 브라우저: 32건",
+  "browser_checked": "2026-12-11"
+ },
+ {
+  "sido": "서울",
+  "area": "관악구",
+  "name": "관악구립도서관 통합검색",
+  "home": "https://lib.gwanak.go.kr/galib/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.gwanak.go.kr/galib/program/searchResultList.do?searchType=SIMPLE&searchCategory=BOOK&searchKey=ALL&searchLibrary=ALL",
+   "keywordField": "searchKeyword",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 20,
+  "system_pattern": "program/searchResultList.do",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "Form is POST; GET also works (총 20 건)."
+ },
+ {
+  "sido": "서울",
+  "area": "광진구",
+  "name": "광진구립도서관 통합검색",
+  "home": "https://www.gwangjinlib.seoul.kr/intro.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.gwangjinlib.seoul.kr/gjinfo/plusSearchResultList.do?searchType=SIMPLE&searchKey=ALL&searchLibrary=ALL",
+   "keywordField": "searchKeyword",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 9,
+  "system_pattern": "plusSearchResultList.do",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "searchKey=ALL is REQUIRED: the home form has no searchKey field, and without it every search returns 0건, even 구름빵. With it: 9건."
+ },
+ {
+  "sido": "서울",
+  "area": "구로구",
+  "name": "구로통합도서관 지혜의 등대",
+  "home": "https://lib.guro.go.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.guro.go.kr/#/search/ex?all=1%7Ck%7Ca%7C{keyword}",
+   "keywordField": "all",
+   "extraFields": {},
+   "paramsInHash": true,
+   "urlTemplate": "https://lib.guro.go.kr/#/search/ex?all=1%7Ck%7Ca%7C{keyword}"
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 31,
+  "system_pattern": "Pyxis (ECO) AngularJS #/search/ex?all=1|k|a|kw (API /pyxis-api/1/collections/{id}/search)",
+  "multiple_sites": "",
+  "edu_office_libs": "grlib.sen.go.kr, gclib.sen.go.kr",
+  "notes": "The value of 'all' is '1|k|a|'+keyword. Verified via API GET /pyxis-api/1/collections/1/search?all=1|k|a|감정호텔&max=10&offset=0: totalCount 31 (collection 2: 9, collection 3: 1). The hash URL was not tested in a real browser. / 브라우저: 31건",
+  "browser_checked": "2026-12-11"
+ },
+ {
+  "sido": "서울",
+  "area": "금천구",
+  "name": "금천구립도서관 통합자료검색",
+  "home": "https://geumcheonlib.seoul.kr/",
+  "search": {
+   "method": "POST",
+   "action": "https://geumcheonlib.seoul.kr/geumcheonlib/uce/search/totalList.do?selfId=1097",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "page": "1",
+    "article": "SCORE",
+    "display": "10"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 27,
+  "system_pattern": "uce/search/totalList.do",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "The page embeds the keyword, then AJAX POST /book/bookSearchList returns allTotalCount 27. CAVEAT: the page JS prefers localStorage 'searchKeyword' when it is already set (saved by onkeyup in the header search box), so a returning visitor who has typed there before may see their old keyword instead of ours."
+ },
+ {
+  "sido": "서울",
+  "area": "노원구",
+  "name": "노원구립도서관 통합검색",
+  "home": "https://www.nowonlib.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://www.nowonlib.kr/KeywordSearchResult/{keyword}",
+   "keywordField": "{path}",
+   "extraFields": {},
+   "urlTemplate": "https://www.nowonlib.kr/KeywordSearchResult/{keyword}"
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 2,
+  "system_pattern": "Vue SPA /KeywordSearchResult/:keyword (AJAX POST /api/search)",
+  "multiple_sites": "",
+  "edu_office_libs": "nwllc.sen.go.kr",
+  "notes": "Same vendor as 강서. API POST /api/search: searchKeyword=감정호텔 gives 2건, '감정 호텔' (with space) gives 9건. Spacing matters here, so pass the original title spacing. Not rendered in a real browser. / 브라우저: 9건(감정 호텔)",
+  "browser_checked": "2026-12-11"
+ },
+ {
+  "sido": "서울",
+  "area": "도봉구",
+  "name": "도봉구통합도서관",
+  "home": "http://www.unilib.dobong.kr/main.do",
+  "search": {
+   "method": "GET",
+   "action": "http://www.unilib.dobong.kr/site/search/search00.do?cmd_name=bookandnonbooksearch&search_type=detail&search_item=&manage_code=MA,MB,MC,ME,MG,MJ,MF,MH,SA,MD,SB,SL,SM,SN,SO,SP,SK,SQ,SR,SS,ST,SU,SG,SH,SC",
+   "keywordField": "search_txt",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 16,
+  "system_pattern": "site/search/search00.do (search_txt)",
+  "multiple_sites": "geuntae.co.kr (1 library) is separate",
+  "edu_office_libs": "dblib.sen.go.kr",
+  "notes": "HTTP only: https://www.unilib.dobong.kr returns 400. 전체 16개."
+ },
+ {
+  "sido": "서울",
+  "area": "동대문구",
+  "name": "동대문구립도서관 통합검색",
+  "home": "https://www.l4d.or.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.l4d.or.kr/intro/plusSearchResultList.do?searchType=SIMPLE&searchCategory=BOOK&searchLibrary=ALL&searchKey=ALL",
+   "keywordField": "searchKeyword",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 24,
+  "system_pattern": "plusSearchResultList.do",
+  "multiple_sites": "",
+  "edu_office_libs": "ddmlib.sen.go.kr",
+  "notes": "Form is POST; GET also works (총 24건)."
+ },
+ {
+  "sido": "서울",
+  "area": "동작구",
+  "name": "동작구립도서관 통합검색",
+  "home": "https://lib.dongjak.go.kr/dj/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.dongjak.go.kr/dj/intro/search/index.do?menu_idx=111&booktype=BOOK&libraryCodes=lib_MA,lib_MD,lib_MF,lib_ME,lib_MH,lib_MJ,lib_MK,lib_ML,lib_MC,lib_MN,lib_MP&search_type=L_TITLE",
+   "keywordField": "search_text",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 13,
+  "system_pattern": "dj/intro/search/index.do (search_text)",
+  "multiple_sites": "",
+  "edu_office_libs": "djlib.sen.go.kr",
+  "notes": "The CSRFToken hidden field is not needed for GET. search_type=L_TITLE means title search (서명)."
+ },
+ {
+  "sido": "서울",
+  "area": "마포구",
+  "name": "마포구립도서관 통합검색",
+  "home": "https://mplib.mapo.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://mplib.mapo.go.kr/mcl/PGM3007/plusSearchResultList.do?searchType=SIMPLE&searchKey=ALL",
+   "keywordField": "searchKeyword",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 11,
+  "system_pattern": "plusSearchResultList.do",
+  "multiple_sites": "",
+  "edu_office_libs": "mpllc.sen.go.kr, ahyon.sen.go.kr",
+  "notes": "The site's own form is GET (target _blank). 총 11건."
+ },
+ {
+  "sido": "서울",
+  "area": "서대문구",
+  "name": "서대문구립도서관 통합검색",
+  "home": "https://lib.sdm.or.kr/sdmlib/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.sdm.or.kr/sdmlib/program/searchResultList.do?searchType=SIMPLE&searchKey=ALL&searchManageCode=ALL",
+   "keywordField": "searchKeyword",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 13,
+  "system_pattern": "program/searchResultList.do",
+  "multiple_sites": "blog.naver.com/nongollibrary (1 library, blog only)",
+  "edu_office_libs": "sdmlib.sen.go.kr",
+  "notes": "Form is POST; GET also works. Verified without searchManageCode; adding it (the main form includes it) is harmless."
+ },
+ {
+  "sido": "서울",
+  "area": "서초구",
+  "name": "서초구립도서관(통합)",
+  "home": "https://public.seocholib.or.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://public.seocholib.or.kr/KeywordSearchResult/{keyword}",
+   "keywordField": "{keyword}",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 24,
+  "system_pattern": "Vue SPA, keyword in path /KeywordSearchResult/{kw}; data via POST JSON /api/search/seocho",
+  "multiple_sites": "bangbae/seoi/naegok.seocholib.or.kr are separate branch subdomains (not checked whether included in public.seocholib integrated search)",
+  "edu_office_libs": "",
+  "notes": "Keyword is a URL path segment (encodeURIComponent), not a query param. Page is client-rendered (history mode; direct URL returns 200). Verified via AJAX POST /api/search/seocho JSON {searchKeyword,pubFormCode:'ALL',page:'1',display:10} -> totalCount 24 with '감정 호텔' titles; '감정 호텔' 26; 구름빵 119. / 브라우저: 26건, 반포·내곡·서이 분관 포함",
+  "browser_checked": "2026-12-11"
+ },
+ {
+  "sido": "서울",
+  "area": "성동구",
+  "name": "성동구립도서관",
+  "home": "https://www.sdlib.or.kr/main/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.sdlib.or.kr/main/site/search/search00.do",
+   "keywordField": "search_txt",
+   "extraFields": {
+    "cmd_name": "bookandnonbooksearch",
+    "search_type": "detail",
+    "search_item": "search_title"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 18,
+  "system_pattern": "nanum ndls /main/site/search/search00.do?search_txt=",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "Main form also has use_facet=N and csSignature hidden (not required). '전체 18개'. /KH/ redirects to /main/."
+ },
+ {
+  "sido": "서울",
+  "area": "성북구",
+  "name": "성북구립도서관 통합도서관",
+  "home": "https://www.sblib.seoul.kr/library/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.sblib.seoul.kr/library/menu/10012/program/30003/searchResultList.do",
+   "keywordField": "query",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 17,
+  "system_pattern": "/{site}/menu/.../searchResultList.do?query=",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "Branch sites (e.g. /gbitlib/) use same pattern. Results list '감정 호텔 : 내 마음이 머무는 곳'."
+ },
+ {
+  "sido": "서울",
+  "area": "송파구",
+  "name": "송파구통합도서관",
+  "home": "https://www.splib.or.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.splib.or.kr/intro/menu/10003/program/30001/plusSearchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchKey": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 13,
+  "system_pattern": "/intro/.../plusSearchResultList.do?searchType=SIMPLE&searchKey=ALL&searchKeyword=",
+  "multiple_sites": "",
+  "edu_office_libs": "splib.sen.go.kr (송파도서관, 서울시교육청)",
+  "notes": "Site form is POST but GET works. '검색결과 총 13건'."
+ },
+ {
+  "sido": "서울",
+  "area": "양천구",
+  "name": "양천구 통합도서관",
+  "home": "https://lib.yangcheon.or.kr/main/main.do",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.yangcheon.or.kr/main/site/search/bookSearch.do",
+   "keywordField": "search_txt",
+   "extraFields": {
+    "cmd_name": "bookandnonbooksearch",
+    "search_type": "detail",
+    "search_item": "search_title"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 14,
+  "system_pattern": "nanum ndls /main/site/search/bookSearch.do?search_txt=",
+  "multiple_sites": "",
+  "edu_office_libs": "yclib.sen.go.kr (양천도서관, 서울시교육청)",
+  "notes": "Example URL /libgalsan returns 404; integrated main is /main/main.do. '전체 14개'."
+ },
+ {
+  "sido": "서울",
+  "area": "영등포구",
+  "name": "영등포구립도서관",
+  "home": "https://www.ydplib.or.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.ydplib.or.kr/intro/menu/10003/program/30001/plusSearchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchKey": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 18,
+  "system_pattern": "/intro/.../plusSearchResultList.do?searchType=SIMPLE&searchKey=ALL&searchKeyword=",
+  "multiple_sites": "",
+  "edu_office_libs": "ydpllc.sen.go.kr (영등포평생학습관, 서울시교육청)",
+  "notes": "Form is POST, GET works. '총 18건'."
+ },
+ {
+  "sido": "서울",
+  "area": "용산구",
+  "name": "용산구립통합도서관",
+  "home": "https://www.yslibrary.or.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.yslibrary.or.kr/dream/searchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchKey": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 13,
+  "system_pattern": "/dream/searchResultList.do?searchType=SIMPLE&searchKey=ALL&searchKeyword=",
+  "multiple_sites": "",
+  "edu_office_libs": "nslib.sen.go.kr (남산도서관), yslib.sen.go.kr (용산도서관) — 서울시교육청",
+  "notes": "Intro top form submits to /dream/searchResultList.do with hidden searchLibraryArr=MA which limits to one library (1건); omit it to search all libraries (13건)."
+ },
+ {
+  "sido": "서울",
+  "area": "은평구",
+  "name": "은평구립도서관",
+  "home": "https://www.eplib.or.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.eplib.or.kr/intro/menu/10003/program/30006/alpasq/searchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchManageCode": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 14,
+  "system_pattern": "/intro/.../alpasq/searchResultList.do?searchType=SIMPLE&searchManageCode=ALL&searchKeyword=",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "Site form is POST with _csrf; plain GET without csrf works. Other list entries (blog.naver.com, sscc.or.kr, edu.eunpyeong.go.kr) are small non-integrated libraries."
+ },
+ {
+  "sido": "서울",
+  "area": "종로구",
+  "name": "종로구립도서관",
+  "home": "https://lib.jongno.go.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.jongno.go.kr/menu/subpage/subpage_02/sub01.php",
+   "keywordField": "search_value",
+   "extraFields": {
+    "library": "ALL",
+    "search_type": "normal"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 14,
+  "system_pattern": "PHP /menu/subpage/subpage_02/sub01.php?search_value=",
+  "multiple_sites": "",
+  "edu_office_libs": "childlib.sen.go.kr (서울시립어린이도서관), jdlib.sen.go.kr (종로도서관), jnlib.sen.go.kr (정독도서관) — 서울시교육청",
+  "notes": "Gu-run portal (not in 정보나루 list). '검색건수 : 14건', TITLE_INFO0='감정 호텔'."
+ },
+ {
+  "sido": "서울",
+  "area": "중구",
+  "name": "중구도서관",
+  "home": "https://www.junggulib.or.kr/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.junggulib.or.kr/SJGL/program/searchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchManageCode": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 18,
+  "system_pattern": "/{site}/program/searchResultList.do?searchType=SIMPLE&searchManageCode=ALL&searchKeyword=",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "Form is POST, GET works. lib.seoul.go.kr (서울도서관, 시립) is also in this area but separate."
+ },
+ {
+  "sido": "서울",
+  "area": "중랑구",
+  "name": "중랑구립도서관",
+  "home": "https://www.jungnanglib.seoul.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.jungnanglib.seoul.kr/intro/menu/10003/program/30001/searchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchManageCode": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 20,
+  "system_pattern": "/intro/.../searchResultList.do?searchType=SIMPLE&searchManageCode=ALL&searchKeyword=",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "Form is POST, GET works. '검색결과 총 20 건'."
+ },
+ {
+  "sido": "경기",
+  "area": "가평군",
+  "name": "가평군립도서관",
+  "home": "https://www.gaplib.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.gaplib.go.kr/intro/menu/10035/program/30005/searchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchCategory": "BOOK",
+    "searchLibrary": "ALL",
+    "searchKey": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 3,
+  "system_pattern": "/intro/.../searchResultList.do?searchType=SIMPLE&searchCategory=BOOK&searchLibrary=ALL&searchKey=ALL&searchKeyword=",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "'총 3 건'."
+ },
+ {
+  "sido": "경기",
+  "area": "고양시",
+  "name": "고양시도서관센터",
+  "home": "https://www.goyanglib.or.kr/center/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.goyanglib.or.kr/center/program/searchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchManageCode": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 29,
+  "system_pattern": "/{site}/program/searchResultList.do?searchType=SIMPLE&searchManageCode=ALL&searchKeyword=",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "Root redirects to /center/. Branch sites (/MT/ etc.) give same 29 results with searchManageCode=ALL."
+ },
+ {
+  "sido": "경기",
+  "area": "과천시",
+  "name": "과천시도서관",
+  "home": "https://www.gclib.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.gclib.go.kr/lib/program/searchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchManageCode": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 6,
+  "system_pattern": "/{site}/program/searchResultList.do (JS maps siteCd intro->lib)",
+  "multiple_sites": "",
+  "edu_office_libs": "lib.goe.go.kr/kwa (과천도서관, 경기도교육청)",
+  "notes": "Form is POST; GET and POST both work. /intro/program/searchResultList.do returns 500. '검색결과 총 6 건'."
+ },
+ {
+  "sido": "경기",
+  "area": "광명시",
+  "name": "광명시도서관",
+  "home": "https://gmlib.gm.go.kr/front/",
+  "search": {
+   "method": "GET",
+   "action": "https://gmlib.gm.go.kr/front/index.php?g_page=search&m_page=search01",
+   "keywordField": "searchWord",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 17,
+  "system_pattern": "PHP front/index.php g_page=search (results in iframe ../dls_le/index.php?mod=wdDataSearch&act=searchIList&item=total&word=)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "User page embeds an iframe; verified via iframe URL https://gmlib.gm.go.kr/dls_le/index.php?mod=wdDataSearch&act=searchIList&item=total&word=감정호텔 (총 17권, titles '감정 호텔 : 쓰고 그리며 알아 가는 내 마음' etc)."
+ },
+ {
+  "sido": "경기",
+  "area": "광주시",
+  "name": "광주시립도서관",
+  "home": "https://lib.gjcity.go.kr/",
+  "search": null,
+  "verified": false,
+  "verified_with": null,
+  "result_count_seen": null,
+  "system_pattern": "jnet (/{site}/lay1/program/S..T..C../jnet/resourcessearch/resultList.do, per 2023 Wayback)",
+  "multiple_sites": "",
+  "edu_office_libs": "lib.goe.go.kr/gj (1)",
+  "notes": "From the very first requests, every URL (index.do, main.do, search) returned an EUC-KR block page: '비정상적으로 빠른 요청이 감지되어 이용이 제한되었습니다' (NetFunnel bot/rate limit). The 2023 Wayback copy shows a GET form to /center/lay1/program/S8T45C46/jnet/resourcessearch/resultList.do with searchKeyword/searchType/searchKey/searchLibraryArr, but the site has since changed (now /slib/...). Unverified."
+ },
+ {
+  "sido": "경기",
+  "area": "구리시",
+  "name": "구리시립도서관",
+  "home": "https://www.gurilib.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.gurilib.go.kr/inlib/program/searchResultList.do?searchType=SIMPLE&searchManageCode=ALL",
+   "keywordField": "searchKeyword",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 6,
+  "system_pattern": "/{site}/program/searchResultList.do (searchManageCode=ALL)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "The intro portal posts to /inlib/... and GET works. Branch sites (e.g. /gallib/program/searchResultList.do) return the same 6 integrated results covering 갈매, 인창, 토평, 교문 and others."
+ },
+ {
+  "sido": "경기",
+  "area": "군포시",
+  "name": "군포시도서관",
+  "home": "https://www.gunpolib.go.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://www.gunpolib.go.kr/#/search/si",
+   "keywordField": "all",
+   "extraFields": {
+    "_keywordPrefix": "1|k|a|"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 21,
+  "system_pattern": "Pyxis (AngularJS SPA, hash route #/search/si?all=1|k|a|<kw>)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "SPA: the keyword goes in the hash as #/search/si?all=1%7Ck%7Ca%7C<kw> (the site's own search builds all='1|k|a|'+kw). Verified via AJAX GET https://www.gunpolib.go.kr/pyxis-api/1/collections/1/search?all=1|k|a|감정호텔&max=10&offset=0, which returned totalCount 21 with titleStatement '감정 호텔'."
+ },
+ {
+  "sido": "경기",
+  "area": "김포시",
+  "name": "김포시도서관",
+  "home": "https://www.gimpo.go.kr/lib/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.gimpo.go.kr/modam/bookSearchList.do?allCheck=ALL&rep=1&key=11488&manageCode=BR,DK,GC,GR,HS,JG,MA,MS,PM,TJ,YG,YY,MD",
+   "keywordField": "searchKrwd",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 10,
+  "system_pattern": "gimpo.go.kr/{branch}/bookSearchList.do (KCMS khub)",
+  "multiple_sites": "",
+  "edu_office_libs": "lib.goe.go.kr/gimpo (1)",
+  "notes": "The intro form is POST, but GET with the same params returns an identical page ('총 10건', titles '감정 호텔'). The 전체도서관 option posts to /modam/...?allCheck=ALL."
+ },
+ {
+  "sido": "경기",
+  "area": "남양주시",
+  "name": "남양주시도서관",
+  "home": "https://lib.nyj.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.nyj.go.kr/jyy/plusSearchResultList.do?searchType=SIMPLE&searchCategory=ALL&searchLibrary=ALL&searchKey=ALL",
+   "keywordField": "searchKeyword",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 17,
+  "system_pattern": "plusSearchResultList.do (jnet/KOLAS plus)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "curl (schannel) passes TLS with verification on. Node fails because the server omits an intermediate cert; this is server-side only and browsers are fine. The intro's top search submits to /jyy/plusSearchResultList.do with searchLibrary=ALL. /intro/plusSearchResultList.do returns 500."
+ },
+ {
+  "sido": "경기",
+  "area": "동두천시",
+  "name": "동두천시도서관",
+  "home": "https://lib.ddc.go.kr/ddclib/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.ddc.go.kr/ddclib/selectPopularBookDetail2.do?key=708",
+   "keywordField": "searchKeyword",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 5,
+  "system_pattern": "wrapper page that iframes /kolaseek/plus/search/plusSearchResultList.do",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "The wrapper page embeds an iframe at https://lib.ddc.go.kr/kolaseek/plus/search/plusSearchResultList.do?searchLibrary=ALL&searchType=SIMPLE&searchKey=ALL&searchKeyword=<kw> (총 5; '감정 호텔 : 내 마음이 머무는 곳'). The iframe URL also works on its own."
+ },
+ {
+  "sido": "경기",
+  "area": "부천시",
+  "name": "부천시도서관",
+  "home": "https://www.bcl.go.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://alpasq.bcl.go.kr/search/keyword/",
+   "keywordField": "(path segment: append encodeURIComponent(title))",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 52,
+  "system_pattern": "ALPAS-Q SPA (Vue history route /search/keyword/:keyword)",
+  "multiple_sites": "bcsl.go.kr (1), hmlib.or.kr (1) are separate",
+  "edu_office_libs": "",
+  "notes": "The main site's search goes through SSO: https://alpasq.bcl.go.kr/sso/bcl?route=SEARCH&keyword= -> ssoProc -> location https://alpasq.bcl.go.kr/search/keyword/<kw>. The SSO step depends on an ajax call to sso.bucheon.go.kr, so use the direct path. Verified via AJAX POST /api/search (form-encoded) with searchKeyword=감정호텔&pubFormCode=ALL&page=1&display=10, which returned totalCount 52. A JSON body returns 0, so the request must be form-encoded. / 브라우저: 52건",
+  "browser_checked": "2026-12-11"
+ },
+ {
+  "sido": "경기",
+  "area": "성남시",
+  "name": "성남시도서관",
+  "home": "https://www.snlib.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.snlib.go.kr/intro/plusSearchResultList.do?searchType=SIMPLE&searchKey=ALL",
+   "keywordField": "searchKeyword",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 43,
+  "system_pattern": "/{site}/plusSearchResultList.do (searchType=SIMPLE&searchKey=ALL)",
+  "multiple_sites": "",
+  "edu_office_libs": "lib.goe.go.kr/sn (1)",
+  "notes": "총 43건 with titles '감정 호텔 : 내 마음이 머무는 곳'. The branch path (/gd/...) gives the same results."
+ },
+ {
+  "sido": "경기",
+  "area": "수원시",
+  "name": "수원시도서관",
+  "home": "https://www.suwonlib.go.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://mob.suwonlib.go.kr/search",
+   "keywordField": "searchWord",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 33,
+  "system_pattern": "cloudhomepage (mob.suwonlib.go.kr/search, results via AJAX /getSearchResult/normal)",
+  "multiple_sites": "",
+  "edu_office_libs": "lib.goe.go.kr/gg (2, incl. 경기중앙교육도서관); library.kr (1) is separate",
+  "notes": "The main form POSTs to mob.suwonlib.go.kr/search (target _blank). GET ?searchWord= also sets the page's globalSearchWords. Results load by AJAX POST https://mob.suwonlib.go.kr/getSearchResult/normal with searchTxt=감정호텔&searchKind=book&displayNo=10&orderbyItem=ACCURACY_SORT&orderby=DESC&pageNo=1&isInnerSearch=F, which returned SEARCH_COUNT 33. GET entry not checked in a real browser (JS init assumed). / 브라우저: POST 22건, 수원시도서관 전 분관",
+  "browser_checked": "2026-12-11"
+ },
+ {
+  "sido": "경기",
+  "area": "시흥시",
+  "name": "시흥시도서관",
+  "home": "https://lib.siheung.go.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.siheung.go.kr/#/search/si",
+   "keywordField": "all",
+   "extraFields": {
+    "_keywordPrefix": "1|k|a|"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 31,
+  "system_pattern": "Pyxis (AngularJS SPA, hash route #/search/si?all=1|k|a|<kw>)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "Same system as 군포. Verified via AJAX https://lib.siheung.go.kr/pyxis-api/1/collections/1/search?all=1|k|a|감정호텔&max=10&offset=0, which returned totalCount 31."
+ },
+ {
+  "sido": "경기",
+  "area": "안산시",
+  "name": "안산시도서관",
+  "home": "https://lib.ansan.go.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.ansan.go.kr/KeywordSearchResult/",
+   "keywordField": "(path segment: append encodeURIComponent(title))",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 26,
+  "system_pattern": "ALPAS SPA (Vue history route /KeywordSearchResult/:keyword)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "The path returns the SPA shell (200). Verified via AJAX POST https://lib.ansan.go.kr/api/search (form-encoded) with searchKeyword=감정호텔&pubFormCode=ALL&page=1&display=10, which returned totalCount 26 ('감정 호텔'). / 브라우저: 25건(사이트가 가끔 매우 느림 — 앱 파일 로딩 25초+)",
+  "browser_checked": "2026-12-11"
+ },
+ {
+  "sido": "경기",
+  "area": "안성시",
+  "name": "안성시립도서관",
+  "home": "https://www.anseong.go.kr/library/main.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.anseong.go.kr/library/search/search.do?mId=0101010100&searchKeyType=K&searchType=ALL&branchId=0",
+   "keywordField": "searchTxt",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 1,
+  "system_pattern": "anseong.go.kr/library/search/search.do (site form is POST; GET works)",
+  "multiple_sites": "apl.go.kr (11) only meta-refreshes to anseong.go.kr/library, so it is the same system",
+  "edu_office_libs": "",
+  "notes": "1 result: '감정 호텔 : 내 마음이 머무는 곳'. branchId=0 means 전체도서관."
+ },
+ {
+  "sido": "경기",
+  "area": "안양시",
+  "name": "안양시립도서관",
+  "home": "https://lib.anyang.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.anyang.go.kr/intro/searchResultList.do?searchType=SIMPLE&searchManageCode=ALL",
+   "keywordField": "searchKeyword",
+   "extraFields": {}
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 2,
+  "system_pattern": "/intro/searchResultList.do (searchManageCode=ALL)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "The site form is POST, but a curl POST returned no results while GET returned '검색결과 총 2 건' with '감정 호텔' highlighted, so use GET. Adding searchKey=ALL caused HTTP 500."
+ },
+ {
+  "sido": "경기",
+  "area": "양주시",
+  "name": "양주시립도서관",
+  "home": "https://www.libyj.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.libyj.go.kr/ojlake/plusSearchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchCategory": "ALL",
+    "searchLibrary": "ALL",
+    "searchKey": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 6,
+  "system_pattern": "/{site}/plusSearchResultList.do (searchKeyword)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "The integrated intro page submits to the /ojlake/ path (/intro/plusSearchResultList.do returns 404). Without searchLibrary=ALL there is only 1 result (one branch)."
+ },
+ {
+  "sido": "경기",
+  "area": "양평군",
+  "name": "양평군 통합도서관",
+  "home": "https://www.yplib.go.kr/",
+  "search": null,
+  "verified": false,
+  "verified_with": null,
+  "result_count_seen": null,
+  "system_pattern": "React SPA; user-facing /searchResult?keyword=...&pageIndex=1, data via POST JSON /api/search",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "TLS works with curl (Windows cert store); node fails TLS. Likely browser URL from the bundle router: https://www.yplib.go.kr/searchResult?keyword=<title>&pageIndex=1. Not verified: POST /api/search with {searchKeyword,pubFormCode,display,page,order,article,manageCode} returns SUCCESS but totalCount 0, even for 구름빵. Some required payload field is unknown."
+ },
+ {
+  "sido": "경기",
+  "area": "여주시",
+  "name": "여주시립도서관",
+  "home": "https://www.yjlib.go.kr/web/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.yjlib.go.kr/web/program/searchResultList.do",
+   "keywordField": "searchWord",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchCategory": "ALL",
+    "searchLibrary": "ALL",
+    "searchField": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 10,
+  "system_pattern": "/{site}/program/searchResultList.do (searchWord)",
+  "multiple_sites": "",
+  "edu_office_libs": "lib.goe.go.kr/gn (1 library)",
+  "notes": "Root /index.do redirects to /web/index.do."
+ },
+ {
+  "sido": "경기",
+  "area": "연천군",
+  "name": "연천군립도서관",
+  "home": "https://library.yeoncheon.go.kr/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://library.yeoncheon.go.kr/searchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchCategory": "ALL",
+    "searchLibrary": "ALL",
+    "searchKey": "TITLE"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 1,
+  "system_pattern": "/searchResultList.do (searchKeyword, searchKey=TITLE)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "searchKey=ALL fails with an API error alert, so searchKey must be TITLE. GET and POST both work. The query 감정호텔 matched the title 감정 호텔."
+ },
+ {
+  "sido": "경기",
+  "area": "오산시",
+  "name": "오산시립도서관",
+  "home": "https://www.osanlibrary.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.osanlibrary.go.kr/intro/program/plusSearchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchKey": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 14,
+  "system_pattern": "/{site}/program/plusSearchResultList.do (searchKeyword)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "/intro/plusSearchResultList.do (without /program/) returns an error page."
+ },
+ {
+  "sido": "경기",
+  "area": "용인시",
+  "name": "용인시립도서관",
+  "home": "https://lib.yongin.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.yongin.go.kr/intro/plusSearchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchCategory": "BOOK",
+    "searchKey": "ALL",
+    "searchTotalPbLibrary": "ALL",
+    "searchPbLibrary": "ALL",
+    "SearchStLibrary": "ALL",
+    "SearchSmLibrary": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 43,
+  "system_pattern": "/intro/plusSearchResultList.do (searchKeyword + library ALL fields)",
+  "multiple_sites": "neutinamu.org (느티나무도서관, private, 1 library)",
+  "edu_office_libs": "",
+  "notes": "Without the library hidden fields the result is 0 (even for 구름빵). With only searchPbLibrary=ALL there are 40 results (public libraries only); the full set gives 43."
+ },
+ {
+  "sido": "경기",
+  "area": "의왕시",
+  "name": "의왕시도서관",
+  "home": "https://www.uwlib.or.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.uwlib.or.kr/jungang/program/searchResultList.do",
+   "keywordField": "searchWord",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchCategory": "ALL",
+    "searchLibrary": "ALL",
+    "searchPbLibrary": "ALL",
+    "searchSmLibrary": "ALL",
+    "searchField": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 17,
+  "system_pattern": "/{site}/program/searchResultList.do (searchWord)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "The intro page submits to the /jungang/ path. Without searchPbLibrary/searchSmLibrary the site returns 'API 오류: 응답결과가 없습니다'. The form uses POST, but GET also works."
+ },
+ {
+  "sido": "경기",
+  "area": "의정부시",
+  "name": "의정부시 도서관",
+  "home": "https://www.uilib.go.kr/main/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.uilib.go.kr/main/intro/search/index.do",
+   "keywordField": "title",
+   "extraFields": {
+    "menu_idx": "9",
+    "booktype": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 8,
+  "system_pattern": "/main/intro/search/index.do?menu_idx=9&title= (custom CMS)",
+  "multiple_sites": "",
+  "edu_office_libs": "lib.goe.go.kr/ujb (1 library)",
+  "notes": "Root redirects via JS to /main/index.do. The result page shows '검색결과 총 8 건'."
+ },
+ {
+  "sido": "경기",
+  "area": "이천시",
+  "name": "이천시 통합 도서관",
+  "home": "https://www.icheonlib.go.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://www.icheonlib.go.kr/search/tot/result",
+   "keywordField": "q",
+   "extraFields": {
+    "si": "TOTAL",
+    "st": "KWRD"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 31,
+  "system_pattern": "/search/tot/result?si=TOTAL&st=KWRD&q= (cookie bot-check)",
+  "multiple_sites": "small.icheonlib.go.kr (이천시 작은도서관, 9 libraries) runs the same system: https://small.icheonlib.go.kr/search/tot/result?si=TOTAL&st=KWRD&q= was verified with 18 results including 감정 호텔. www.icheonlib.go.kr is the integrated public-library portal (title '이천시 통합 도서관', 31 results) and is the better choice.",
+  "edu_office_libs": "",
+  "notes": "Both sites do a 'verified' cookie redirect (__verified_refresh=1). Browsers handle it; curl needs a cookie jar (403 without one)."
+ },
+ {
+  "sido": "경기",
+  "area": "파주시",
+  "name": "파주시립도서관",
+  "home": "https://lib.paju.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.paju.go.kr/jalib/plusSearchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchCategory": "ALL",
+    "searchLibrary": "ALL",
+    "searchKey": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 21,
+  "system_pattern": "/{site}/plusSearchResultList.do (searchKeyword)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "The intro page uses the /jalib/ path; /intro/plusSearchResultList.do errors. With searchLibrary=ALL all libraries are searched (총 21건)."
+ },
+ {
+  "sido": "경기",
+  "area": "평택시",
+  "name": "평택시립도서관",
+  "home": "https://www.ptlib.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.ptlib.go.kr/intro/plusSearchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchKey": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 12,
+  "system_pattern": "/intro/plusSearchResultList.do (searchKeyword)",
+  "multiple_sites": "",
+  "edu_office_libs": "lib.goe.go.kr/pt (1 library)",
+  "notes": ""
+ },
+ {
+  "sido": "경기",
+  "area": "포천시",
+  "name": "포천시립도서관",
+  "home": "https://lib.pocheon.go.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://lib.pocheon.go.kr/intro/plusSearchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchKey": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 6,
+  "system_pattern": "/intro/plusSearchResultList.do (searchKeyword)",
+  "multiple_sites": "",
+  "edu_office_libs": "lib.goe.go.kr/pc (1 library)",
+  "notes": ""
+ },
+ {
+  "sido": "경기",
+  "area": "하남시",
+  "name": "하남시립도서관",
+  "home": "https://www.hanamlib.go.kr/",
+  "search": {
+   "method": "GET",
+   "action": "https://www.hanamlib.go.kr/kolaseek/search/plusSearchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchCategory": "ALL",
+    "searchKey": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 13,
+  "system_pattern": "/kolaseek/search/plusSearchResultList.do (iframe content page)",
+  "multiple_sites": "",
+  "edu_office_libs": "",
+  "notes": "The root is a library-selector page. Each branch (/nalib/searchSimple.do POST) wraps an iframe pointing to the kolaseek URL with searchLibraryArr=<branch code> (MB=나룰 gives 3 results). Leaving out searchLibraryArr searches all libraries (13). The kolaseek page has no site header but is usable."
+ },
+ {
+  "sido": "경기",
+  "area": "화성시",
+  "name": "화성시립도서관",
+  "home": "https://www.hscitylib.or.kr/intro/index.do",
+  "search": {
+   "method": "GET",
+   "action": "https://www.hscitylib.or.kr/intro/program/searchResultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE"
+   }
+  },
+  "verified": true,
+  "verified_with": "감정호텔",
+  "result_count_seen": 45,
+  "system_pattern": "/{site}/program/searchResultList.do (searchKeyword)",
+  "multiple_sites": "",
+  "edu_office_libs": "lib.goe.go.kr/hs (1 library)",
+  "notes": "/intro/plusSearchResultList.do returns Not Found; program/searchResultList.do works."
+ }
+]

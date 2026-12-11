@@ -6,9 +6,9 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
 ## 2026.11.18 — books.description 칸 추가 (service-record [요청→data] 1번)
 - SQL: supabase/20261118_data_add_books_description.sql — `ALTER TABLE books ADD COLUMN IF NOT EXISTS description text` (NULL 허용, 제약 없음 — 2,000자 자르기는 코드).
 - DB 적용: ✅ 2026.11.18 운영자 승인 후 적용(data 탭, .env.local DATABASE_URL로 실행). 확인: description text·NULL 허용, books 262행 모두 NULL, REST API select description 200 정상.
-→ CLAUDE.md 13.3절 books 줄에 추가:
+→ CLAUDE.md 13.3절 books 줄에 추가: (반영됨 860b86e)
   description(text, NULL=소개 없음, 예스24 책 소개 최대 2,000자) ← 2026.11.18
-→ CLAUDE.md 13.3절 마이그레이션 목록에 추가:
+→ CLAUDE.md 13.3절 마이그레이션 목록에 추가: (반영됨 860b86e)
   supabase/20261118_data_add_books_description.sql — books.description(책 소개, 예스24 전환) 2026.11.18
 
 ## 2026.11.18 — DB 주간 자동 백업 (service-record [요청→data] 2번)
@@ -17,8 +17,8 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
 ## 2026.11.20 — 읽고 싶은 책 '추천이유' 메모 칸 (service-record 요청)
 - SQL: supabase/20261120_data_add_bookmark_memo.sql — bookmarks.memo text, NULL 허용, 200자 이하 CHECK. 새 권한 규칙 없음(기존 본인 전용 정책).
 - DB 적용: ✅ 2026.11.20 운영자 승인 후 적용(data 탭). 확인: bookmarks.memo text·NULL 허용.
-→ CLAUDE.md 13.3절 bookmarks 줄에 추가: memo(text ≤200, NULL=메모 없음, 읽고 싶은 책 추천이유) ← 2026.11.20
-→ CLAUDE.md 13.3절 마이그레이션 목록에 추가: supabase/20261120_data_add_bookmark_memo.sql — bookmarks.memo 2026.11.20
+→ CLAUDE.md 13.3절 bookmarks 줄에 추가: memo(text ≤200, NULL=메모 없음, 읽고 싶은 책 추천이유) ← 2026.11.20 (반영됨 860b86e)
+→ CLAUDE.md 13.3절 마이그레이션 목록에 추가: supabase/20261120_data_add_bookmark_memo.sql — bookmarks.memo 2026.11.20 (반영됨 860b86e)
 
 ## 2026.11.20 — 『사과가 쿵』 같은 책 두 행 통합 (service-record 요청)
 - SQL: supabase/20261120_data_merge_book_sagwaga_kung.sql — 한 트랜잭션. keep 9bf2482f(9788943302344) ← drop 9a079edc(9788943306090).
@@ -57,7 +57,7 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
 - 원인: 11.21 쏜맘·11.22 린자매맘 입력 때 D열 링크를 그대로 넣음 → 19권(쏜맘 9·린자매맘 10)이 알라딘·네이버·예스24·교보·영풍 링크.
 - SQL: supabase/20261122_data_fix_source_url_kakao.sql — ISBN으로 카카오 조회한 url로 교체(옛 값과 같을 때만), 끝에 카카오 아닌 책 0권 검사.
 - DB 적용: ✅ 2026.11.22. 19건 변경, books 492권 전부 카카오 링크. 실서비스 /book/9791194246015 '책 정보 보기'가 카카오 링크로 바뀐 것 확인.
-→ CLAUDE.md 13.1절(또는 13.3 books)에 추가:
+→ CLAUDE.md 13.1절(또는 13.3 books)에 추가: (반영됨 860b86e — 지금 예스24로 적음)
   ※ 데이터 입력(아카이빙 등)도 books.source_url은 기본 책 검색 API 링크(지금 카카오, 예스24 전환 뒤 예스24). 외부 서점 링크는 ISBN 확인용으로만.
 
 ## 2026.11.22 — 공개용 브랜치 분리 (운영자)
@@ -94,7 +94,7 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
 - 도서관 정보나루(DATA4LIBRARY_KEY): 소장·대출 가능 여부 조회 가능, 예약·상호대차·로그인 연결 불가(홈페이지·책바다 연결만). 키 승인 대기(12.01).
 - data 탭 남은 일 변경: '옛 카카오 책 순차 보정'은 예스24 우선, 예스24에 없으면 국립중앙도서관으로(카카오 링크 0권 목표, 2027-04-02 전).
 - [요청→service-record] 책 검색의 카카오 대체를 국립중앙도서관으로 교체(아래 요청문, 채팅으로 전달).
-→ CLAUDE.md 13.1절에 추가:
+→ CLAUDE.md 13.1절에 추가: (생략 — 13.1에 이미 있음)
   ■ 카카오 책 검색 종료(2027-04-02) 대비 — 예스24 실패·0건 시 대체 출처를 국립중앙도서관 ISBN 서지정보 API(NL_API_KEY)로. 문서·시험 결과 docs/api-docs/.
 - (2026.12.02 운영자 확정) 카카오→국립중앙도서관 전환일 2027-01-02 00:00 KST, 공지는 10일 전(2026-12-23 00:00)부터. 출처 1순위 예스24·2순위 국립중앙도서관.
   약관·개인정보처리방침 문구 포함 전체를 service-record 탭에 요청(채팅 전달, 앞 요청문 대체).
@@ -105,5 +105,103 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
   만료됐을 때만 갱신해 쿠키에 기록. 미들웨어는 세션 갱신만, 권한 판단은 화면·API의 getUser 그대로. 화면·로그인 흐름 변화 없음.
 - Codex 지적 2건 → 반영 1(깨진 토큰 쿠키면 getClaims가 예외 → try/catch로 페이지는 열리게) / 기각 1(서버에서 폐기된 세션을 미들웨어가 즉시 못 알아챔 — 미들웨어는 권한 판단을 안 하고 화면·API가 getUser로 확인).
 - 확인: tsc 통과, 개발 서버(3003)에서 게스트·깨진 쿠키·가짜 토큰 모두 200, 가짜 토큰 /mypage는 로그인으로 307(정상).
-→ CLAUDE.md 13.2절 '세션 갱신은 src/middleware.ts가 매 요청 supabase.auth.getUser()' 문장을 고칠 것:
+→ CLAUDE.md 13.2절 '세션 갱신은 src/middleware.ts가 매 요청 supabase.auth.getUser()' 문장을 고칠 것: (반영됨 860b86e·183b1e6)
   세션 갱신은 src/middleware.ts가 getClaims()로(2026.12.03 — 유효 토큰은 로컬 서명 확인, 만료 때만 갱신·쿠키 기록. 깨진 쿠키는 무시). 빼면 안 됨.
+
+## 2026.12.04 — '일기 나만 보기' DB (운영자 결정)
+- 배경: 일반 이용자 기록 분석(292건, 무작위 65건 직접 분류) 일기형 ≈55%·리뷰형 ≈25%·섞임 ≈20%, 평균 49자, 40%가 한 줄 메모 → 운영자: 일기 글만 '나만 보기' 체크박스를 넣고, 배포 시점부터 일주일간 체크 비율을 본다.
+- SQL: supabase/20261204_data_add_private_diary.sql
+  · posts.diary_private boolean NOT NULL DEFAULT false(공개 표시용 깃발) + CHECK: 나만 보기면 posts.content는 비어야 함(공개 칸에 글이 남는 실수를 DB가 막음)
+  · post_private_diaries(post_id PK→posts CASCADE, user_id→users CASCADE, content ≤10000) — RLS 본인만 읽기·쓰기·수정·삭제, anon 권한 없음.
+    이유: posts는 '누구나 읽기'라 화면에서만 숨기면 API로 읽힌다.
+  · 반응·시기·글밥량·주제는 그대로 공개·집계(피드 뷰 무변경).
+- 시험(되돌림): 본인만 읽힘, 다른 사용자 0건, 게스트 권한 거부, 남의 기록으로 옮기기 거부, 글 있는 기록에 나만보기만 켜기 거부.
+- Codex 점검: 지적 2건 → 반영 2(수정 시 대상 기록 소유 검사 추가 / 나만 보기면 공개 칸 비우기 CHECK).
+- DB 적용: ✅ 2026.12.04 service-record 탭이 운영자 지시로 적용. data 탭 확인: diary_private 칸·CHECK·정책 4개·RLS 켜짐·수정 시 소유 검사 모두 있음.
+- 배포: 2026-12-04 22:03:44 KST push(933b96c), 실서비스 약 22:05. 22:2x 위치·문구 추가 배포(0809ff9, 기능 동일). 시험 기록은 service-record가 삭제.
+- 📅 측정: 2026-12-04 22:05 KST ~ 2026-12-11 22:05 KST, 새 기록(운영자 계정 제외)의 diary_private 비율. 측정 쿼리의 배포시각 = 2026-12-04 22:05:00+09.
+  ⚠️ diary_private는 현재 상태라 수정 화면에서 켜고 끈 것도 섞임 — 결과 보고 때 함께 적기.
+- 측정: 배포 시각부터 7일간 새 기록(운영자 계정 제외)의 diary_private 비율 — SQL 파일 아래 측정 쿼리. 배포 시각을 여기에 기록할 것.
+- [요청→service-record] 기록하기 체크박스·저장/수정 API·보여 줄 때 처리(채팅 전달).
+→ CLAUDE.md 13.3절 posts 줄에 추가: diary_private(bool, 일기 나만 보기 — 글은 post_private_diaries에, posts.content는 비움) ← 2026.12.04
+→ CLAUDE.md 13.3절 테이블 목록에 추가: post_private_diaries: post_id(PK→posts), user_id, content, created_at, updated_at — RLS 본인만, anon 불가 ← 2026.12.04
+→ CLAUDE.md 13.3절 마이그레이션 목록에 추가: supabase/20261204_data_add_private_diary.sql — 일기 나만 보기 2026.12.04
+
+## 2026.12.07 — 큐레이션 책 등록 준비: docs/curation/books.csv (크리스마스 30권, DB 미반영)
+- 운영자 결정: 기록 없는 책은 (B) — 운영자 추천 시기는 기록 0개일 때 홈 시기 섹션 배치에만(기록 있는 책 뒤), 분포·페이지 제목·집계엔 안 씀. 기록이 생기면 기존 로직.
+- CSV: isbn,title,topics,density,periods — 30권 ISBN(체크 자리 정상), 제목 = 예스24 제목(운영자 결정), 주제 = 크리스마스;겨울(겨울은 계절·날씨의 세부 → 저장 때 주제도 함께), 글밥량 비움.
+  ISBN 확인: 1번 감정 호텔(윈터 스페셜 에디션) 9791158364519·9번 세상 모든 크리스마스 9791194263623은 운영자 예스24 링크로, 25번 2022년판·26번 2024 크리스마스 한정판은 운영자 확인, 나머지는 예스24 ISBN 조회.
+  이미 DB에 있는 책 11권(기록 있음 10 — 주제만 더함, 운영자 시기 안 씀 / 책만 1). 새 책 19권.
+- 남은 일: SQL(book_topics·books.operator_density·operator_groups·홈 집계 뷰) → 시험·Codex·적용 승인, 등록 스크립트(scripts/curation, 미리보기→--apply), service-record 요청(홈 정렬·책 페이지·표지 캐시). 스크립트용 YES24_API_KEY를 data 탭 .env.local에 넣어야 함.
+- 일기 나만 보기 측정 예약(12/11 22:10 KST, 내 PC 환경에서 측정까지): 루틴 생성이 권한 확인에서 막혀 미설정 — 운영자 처리 필요.
+
+## 2026.12.08 — 큐레이션 책: DB·등록 스크립트 (운영자 '배포 직전까지 진행')
+- SQL ① supabase/20261208_data_curation_books.sql — ✅ 2026.12.08 적용(추가만, 화면 변화 없음):
+  books.operator_density(0~5)·operator_groups(text[] 6시기만, 기본 '{}') + book_topics(book_id·tag_id PK, added_by_role operator|parent, added_by, created_at;
+  RLS 누구나 읽기·운영자만 쓰기, 공개 읽기에서 added_by 제외) + 트리거 guard_books_operator_fields(앱 사용자 중 운영자만 운영자 칸 변경, 콘솔·스크립트 통과).
+- SQL ② supabase/20261208_data_curation_feed_view.sql — ⏳ 배포 때 적용(service-record 화면 코드 배포 뒤). 되돌리기 20261208_data_curation_feed_view_rollback.sql(적용 전 정의 저장).
+  book_feed_cards: 기존 칸 이름·순서·형식 그대로 + 끝에 is_curated. 큐레이션 행 = 반응 2 이상 기록 없음 + 운영자 시기 + 운영자 주제.
+  group_post_counts = 운영자 시기마다 0, density = 운영자 값, latest_created_at = 1970-01-01, 주제는 기록 주제 뒤에 book_topics 덧붙임(기록 있는 책도).
+  시험(되돌림): 기존 469권 값 완전 동일, 큐레이션·권한(게스트 쓰기·added_by 읽기·일반 사용자 운영자 칸 수정 거부) 정상.
+- 스크립트 scripts/curation/import-books.mjs — 미리보기 기본·--apply 한 트랜잭션, ISBN 체크·주제(세부→활성 상위)·시기·글밥량·칸 수 검사,
+  새 책은 예스24 itemDetail로 확인(제목 불일치면 중단), 표지·소개 저장 안 함, 재실행해도 중복 없음, 오류 메시지에서 키 가림.
+  ✅ 2026.12.08 docs/curation/books.csv 반영: 새 책 19권·기존 11권(기록 10·책만 1) 시기 저장, 주제 연결 90개. 재실행 '바뀔 것 없음' 확인.
+- Codex 점검: 지적 다수 → 반영(기록 있는 책 글밥량은 기존대로 / 큐레이션 조건은 운영자 주제만 / 운영자 칸 보호 트리거 / added_by 비공개 /
+  스크립트: 칸 수·빈 시기·비활성 상위·반응≥2 기준 표시·UPDATE 건수·오류 키 가림) / 기각(기록 있는 책에도 운영자 주제 — 운영자 결정 '주제는 책에' /
+  RLS로 기록이 가려지는 경우 — posts는 누구나 읽기 / 동시 수정 — 운영자 1인 실행 / DB TLS 검증 끔 — 기존 스크립트와 같음).
+- [요청→service-record] 홈 정렬·카드, 책 페이지, 표지·소개 캐시, 큐레이션 책 첫 기록 때 표지 채우기 (채팅 전달).
+→ CLAUDE.md 13.3절에 추가: books.operator_density·operator_groups(큐레이션 — 기록 없을 때 홈 섹션 배치·글밥량에만), book_topics(책 주제·누가 붙였는지, 운영자만 쓰기) ← 2026.12.08
+→ CLAUDE.md 6.2절에 추가: 큐레이션 책(기록 없이 운영자가 등록, docs/curation/books.csv → scripts/curation/import-books.mjs)은 운영자 추천 시기 섹션의 기록 있는 책 뒤. 기록이 생기면 기존 로직. 운영자 시기는 분포·제목·통계에 안 씀.
+- (2026.12.08 운영자 정정) 큐레이션 책도 예스24 표지·소개를 DB에 저장 — 만들지 않는 것은 이용자 주관 기록(일기·반응·글밥량 등)뿐.
+  스크립트: 새 책은 표지·소개 함께 저장, 있는 책은 표지·소개가 비었을 때만 채움(있는 값은 그대로). ✅ 적용: 19권 채움 → 큐레이션 30권 모두 표지·소개 있음, 재실행 '바뀔 것 없음'.
+  service-record 요청 정정: 6번(표지·소개 캐시) 삭제, 5번(첫 기록 때 표지 채우기)은 안전장치로만(채팅 전달).
+
+## 2026.12.08 큐레이션 홈 뷰 적용 (service-record 배포 e2d98be 확인 후)
+- supabase/20261208_data_curation_feed_view.sql 실제 DB 적용(트랜잭션, 전후 대조 후 커밋).
+  - book_feed_cards 470 → 490행(큐레이션 행 20). 큐레이션 등록 30권 = 반응≥2 기록 있음 10 + 큐레이션 행 20.
+  - 기존 책 값 변화 9권 = 기록 있는 큐레이션 책에 운영자 주제(겨울·계절·날씨·크리스마스) 덧붙음(운영자 결정대로). 그 외 칸 변화 없음.
+  - 첫 시도는 제 검증 조건(큐레이션 행=30)이 잘못돼 자동 되돌림 → 조건 수정 후 재적용.
+- 실서비스 확인: /?tags=days-xmas 에 큐레이션 책 표시(캐시 갱신 뒤), 큐레이션 책 페이지(하얀 크리스마스) 제목에 시기 없음·'첫 기록' 안내 표시.
+  큐레이션 30권은 글밥량을 비워 등록해 책 페이지에 글밥량 없음(정상).
+- 되돌리기: supabase/20261208_data_curation_feed_view_rollback.sql
+- service-record 탭 실서비스 확인 완료(되돌리기 불필요): 6개 시기 모두 기록 책 → 큐레이션 순(어긋남 0), 시기 더보기(나무) 기록 10 → 큐레이션 18,
+  큐레이션 카드 반응 문구 0건, 책 페이지 주제·첫 기록 버튼·표지 정상. 필터 없는 홈은 시기마다 12권이 기록 책으로 차서 큐레이션이 안 보임(정렬 규칙대로).
+
+## 2026.12.08 카카오 링크 책 → 예스24·국립중앙도서관 (운영자 승인)
+- 남아 있던 카카오 링크 8권 중 7권 교체(한 트랜잭션). 되돌리기 docs/worklog/rollback/20261208_kakao7_links.sql(적용 전 값).
+  - 예스24(링크·표지·소개·절판, 빈 저자 채움): 내 거! 내 거! 내 거야!(ISBN 일치, 145101810) / 토끼 베이커리 시리즈 → 운영자가 준 상품 116614403(토끼 베이커리 세트) /
+    Hi 베이비올 아기(전58권) → 운영자가 준 상품 199622289(베이비올 아기 총 42종, 소개 없음). 제목·책 번호(book_key)·출판사·출간일은 그대로.
+  - 국립중앙도서관 링크만(같은 ISBN, 표지·소개는 기존 유지): We Play! · 누가 먹을까 · 토실이의 생일 · 라면기차(국중도 제목 '후루룩~ 냠냠 라면 기차', 출판사·ISBN 같음).
+  - 그대로 둠(운영자): 숟가락 비행기 포크 기차 — 그 ISBN이 국중도에선 다른 책('누구꼬리지?')으로 나옴. 카카오 링크(다음 검색)는 API 종료 뒤에도 열림.
+
+## 2026.12.10~11 도서관 찾기 3-2 — 서울·경기 도서관 사이트 검색 주소 조사 (완료)
+- 작업지시서: 도서관찾기_작업지시서.md(루트). data 탭은 3-2 조사·목록 파일만, 화면·API는 service-record 탭(아래 요청).
+- 스크립트(읽기 전용, DB 안 씀): scripts/library/ collect-libraries(정보나루 libSrch 서울 359·경기 405곳 → 시·군·구·도메인별 묶음)
+  → probe-forms(첫 화면 폼) → 지역별 검색 주소는 사람 확인 수준으로 조사('감정호텔' 실제 검색) → build-sites(CSV·TS 생성).
+  ※ 같은 폴더의 다른 세션이 만든 probe-search·probe-patterns·write-survey·library-search.json(확인 23곳 판)은 운영자 승인으로 삭제(2026.12.11).
+- 결과: 56개 지역 중 54곳 확인(GET 43·POST 2(금천·수원)·TEMPLATE 9 — 검색어가 경로/#에 들어감: 강북·강서·구로·노원·서초·군포·시흥·부천·안산).
+  폴백 2곳(첫 화면 + 제목 복사): 경기 광주시(접속 차단 장치로 모든 요청 막힘) · 양평군(정보나루 목록에 없음, React 사이트 검색 미확인).
+  - data/library-sites-survey.csv(운영자 검토용) · data/library-survey-results.json(원본, 고칠 땐 이 파일 → build-sites 재실행) · src/data/librarySites.ts(앱 목록, 생성 파일)
+  - 지시서 대비 추가: LibrarySearch에 method 'TEMPLATE'({keyword} 자리에 encodeURIComponent(제목)). POST는 action의 쿼리(금천 ?selfId=1097)를 주소에 그대로 둠(Codex 지적 반영).
+  - 교육청 도서관(운영자 2026.12.11 '모두 커버, 안 되면 통합으로'): 구·시 통합검색에 교육청 소속 도서관은 안 나옴 → 서울시교육청·경기도교육청
+    통합도서관 검색(search_text, 감정호텔 확인)을 EDU_OFFICE_SITES로, 교육청 도서관 있는 25개 지역에 hasEduOffice.
+  - 수원 = 수원시도서관 공식 통합검색: 본 사이트(suwonlib.go.kr) 첫 화면 검색창과 똑같이 POST mob.suwonlib.go.kr/search (searchWord + login=N).
+  - 못 덮는 곳(도서관 1~2곳짜리 별도 사이트): 강남 gp4lib·dg2lib, 도봉 geuntae, 서대문 블로그, 부천 bcsl·hmlib, 수원 library.kr, 용인 느티나무(사립),
+    이천 작은도서관(small.icheonlib, 같은 시스템), 서초 반포·서이·내곡 분관(통합검색 포함 여부 미확인), 중구 서울도서관.
+  - 주의: 금천은 그 사이트에서 검색한 적 있으면 브라우저 저장 검색어가 대신 뜰 수 있음 / 도봉은 http만 / 브라우저 확인(2026.12.11, 크롬): 강서 32·구로 31·노원 9·서초 26(반포·내곡·서이 포함)·부천 52·안산 25·수원 22(POST)건 정상.
+    강북은 옛 주소(/gangbuk/…a_lib=MA)가 한 도서관만 검색(1건) → 강북구립도서관 검색창과 같은 search/gate.do로 바꿈(13건). 안산 사이트는 가끔 매우 느림(빈 화면 20초+).
+- 정보나루 키: 이름은 DATA4LIBRARY_KEY로 통일(운영자 2026.12.11, 지시서도 수정). .env.local에 있음, Vercel에도 같은 이름으로. 감정 호텔 libSrchByBook: 서울 275곳·금천 4곳 확인.
+- → CLAUDE.md 13장(외부 API)에 추가:
+  ■ 도서관 찾기(2026.12): 지역 통합 도서관 사이트 목록 src/data/librarySites.ts(서울 25·경기 31, 교육청 통합 보조 링크), 소장 수 = 도서관 정보나루(DATA4LIBRARY_KEY, 서버 전용).
+    목록은 data/library-survey-results.json → node scripts/library/build-sites.mjs로 생성(손으로 고치지 말 것).
+
+[요청→service-record] 책 상세 '📚 도서관에서 찾기' 화면·API (작업지시서 1·2·3-3·4·5·6·8절)
+- 목록: src/data/librarySites.ts의 LIBRARY_SITES(56), EDU_OFFICE_SITES(서울·경기). 지역 시트의 시·군·구 목록도 여기서.
+- 이동(openLibrarySearch): POST = 숨은 form(action 주소 그대로, 쿼리 포함) target=_blank 제출 / GET = action에 extraFields+keywordField 붙여 새 창 / TEMPLATE = template의 {keyword}를
+  encodeURIComponent(제목)로 바꿔 새 창 / search 없음 = home 새 창 + 제목 복사 토스트. 모두 클릭 핸들러 안에서 동기 실행.
+  검색어 = 책 제목에서 ':' 뒤·괄호 안 제거, 띄어쓰기는 원래대로(노원은 띄어쓰기 따라 결과 수가 다름).
+- 교육청 보조 링크(운영자 요청 — 지역 도서관 모두 커버): site.hasEduOffice면 소장 줄 아래(또는 옆)에 작은 '교육청 도서관에서도 찾기 ›' → EDU_OFFICE_SITES[sido]로 같은 방식 이동.
+- 소장 수 API /api/library-holdings: 정보나루 srchBooks(title=) → 판본 묶기(제목은 ':' 뒤·괄호 제거·공백 무시, 작가는 표기가 판본마다 달라
+  '글·그림 ;장미란 옮김' / '(지은이)' → 첫 작가 이름만 비교. '나의 감정 호텔' 같은 다른 책 제외) → libSrchByBook(isbn, region=11|31) → libCode 중복 제거 → 주소에 area 포함 수.
+  환경변수 이름은 DATA4LIBRARY_KEY(운영자 확정, NEXT_PUBLIC_ 금지).
+- 로그아웃: localStorage.clear() 없음 확인(지역 키 그대로 남음).
