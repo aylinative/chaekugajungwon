@@ -14,7 +14,6 @@ import { bookSourcePhase, nlSourcePhase } from '@/lib/bookSource'
 import { getNewsHomeInfo } from '@/lib/news'
 import { cookies } from 'next/headers'
 import DailyStatsBanner from '@/components/home/DailyStatsBanner'
-import StatsIconButton from '@/components/home/StatsIconButton'
 import { getSiteStats } from '@/lib/siteStats'
 import { FEED_TOGGLE_COOKIES, toggleOn } from '@/lib/feedToggleCookies'
 import { CLOSED_NOTICES_COOKIE, noticeId, parseClosedNotices } from '@/lib/homeStrip'
@@ -85,8 +84,8 @@ export default async function Home({
     getNewsHomeInfo(supabase),
     cookies(),
   ])
-  // 하루 숫자 배너·아이콘 — 잠시 끔(2026.12.11 운영자: 아이콘 자리는 헤더 확성기와 돋보기 사이로, 배너 디자인을 바꾼 뒤 확인하고 다시 켬)
-  const SHOW_SITE_STATS = false
+  // 하루 숫자 배너 + 헤더 아이콘(2026.12.11 운영자 — 숨겼다가 디자인 바꿔 다시 켬). false면 둘 다 숨김
+  const SHOW_SITE_STATS = true
   const siteStats = SHOW_SITE_STATS ? await getSiteStats() : null // 하루 1회 캐시(lib/siteStats), 실패하면 배너 없음
   // 빈 결과 안내용 — 고른 주제 이름들(여러 개면 '친구·위로·공감'), 없으면 큰 분류
   const pickedNames = pickedTags.map((s) => findTag(s, operatorTags)?.name ?? s)
@@ -121,22 +120,17 @@ export default async function Home({
       )}
       {/* 로그인이 필요한 화면(기록하기·마이)에 바로 들어온 게스트: /?login=record&next=… → 로그인 시트 */}
       <LoginPromptFromUrl reason={login} next={next} />
-      <FeedHeader isLoggedIn={Boolean(user)} latestNewsAt={news.latestAt} />
+      <FeedHeader isLoggedIn={Boolean(user)} latestNewsAt={news.latestAt} showStats={Boolean(siteStats)} />
       {withdrawn === '1' && (
         <p className="mx-4 mt-3 rounded-xl bg-surface-muted px-4 py-2.5 text-center text-xs text-text/70">
           탈퇴가 완료됐어요. 그동안 함께해 주셔서 고마워요.
         </p>
       )}
       {/* 홈 공지 — 책 정보 출처(약관) 공지 + 정원 소식 띠를 한 줄 넘기기 띠 하나로 (2026.12.03 운영자 — 피드가 밀리지 않게) */}
-      {/* 공지 띠 + 오른쪽 숫자 아이콘(하루 숫자 배너가 날아 들어가는 곳, 누르면 다시 보기 — 2026.12.11 운영자) */}
-      {(openNotices.length > 0 || siteStats) && (
-        <div className="mx-4 mt-3 flex items-center gap-2">
-          {openNotices.length > 0 && <HomeNoticeStack notices={openNotices} />}
-          {siteStats && (
-            <div className="ml-auto shrink-0">
-              <StatsIconButton />
-            </div>
-          )}
+      {/* 홈 공지 — 책 정보 출처(약관) 공지 + 정원 소식 띠를 한 줄 넘기기 띠 하나로 (2026.12.03 운영자 — 피드가 밀리지 않게) */}
+      {openNotices.length > 0 && (
+        <div className="mx-4 mt-3 flex">
+          <HomeNoticeStack notices={openNotices} />
         </div>
       )}
       {/* 하루 한 번 숫자 배너 — 그날 처음 홈에 오면 가운데 잠깐(2026.12.10 운영자, home-stats). 화면 자리를 차지하지 않음 */}
