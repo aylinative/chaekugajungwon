@@ -41,7 +41,7 @@
   "sido": "서울",
   "area": "강북구",
   "name": "강북구립도서관 통합검색",
-  "home": "https://www.gblib.or.kr/gangbuk/",
+  "home": "https://www.gblib.or.kr/",
   "search": {
    "method": "GET",
    "action": "https://www.gblib.or.kr/gangbuk/search/total.do#uri=list&a_lib=MA&a_key=&a_v=f&a_cp=1&a_qf=Z",
@@ -56,7 +56,8 @@
   "system_pattern": "gblib search/total.do + hash params (AJAX POST /ajaxForKolas.do)",
   "multiple_sites": "",
   "edu_office_libs": "",
-  "notes": "Params go in the URL hash (append &a_q=<encoded>). Page JS set_param_onload reads the hash (decodeURI) and POSTs /ajaxForKolas.do. Verified via that AJAX call: total 13 across branches. JS strips spaces from a_q. The hash URL was not tested in a real browser."
+  "notes": "Params go in the URL hash (append &a_q=<encoded>). Page JS set_param_onload reads the hash (decodeURI) and POSTs /ajaxForKolas.do. Verified via that AJAX call: total 13 across branches. JS strips spaces from a_q. The hash URL was not tested in a real browser. / 브라우저: 13건(감정호텔), 구름빵 105건 — search/gate.do로 변경",
+  "browser_checked": "2026-12-11"
  },
  {
   "sido": "서울",
@@ -76,7 +77,8 @@
   "system_pattern": "Vue SPA /KeywordSearchResult/:keyword (AJAX POST /api/search)",
   "multiple_sites": "",
   "edu_office_libs": "gslib.sen.go.kr, gylib.sen.go.kr",
-  "notes": "Keyword is a path segment (history-mode router; the direct URL returns 200). Verified via AJAX: form-encoded POST /api/search searchKeyword=감정호텔&page=1&display=10 gives totalCount 32 with '감정 호텔' titles. Not rendered in a real browser."
+  "notes": "Keyword is a path segment (history-mode router; the direct URL returns 200). Verified via AJAX: form-encoded POST /api/search searchKeyword=감정호텔&page=1&display=10 gives totalCount 32 with '감정 호텔' titles. Not rendered in a real browser. / 브라우저: 32건",
+  "browser_checked": "2026-12-11"
  },
  {
   "sido": "서울",
@@ -135,7 +137,8 @@
   "system_pattern": "Pyxis (ECO) AngularJS #/search/ex?all=1|k|a|kw (API /pyxis-api/1/collections/{id}/search)",
   "multiple_sites": "",
   "edu_office_libs": "grlib.sen.go.kr, gclib.sen.go.kr",
-  "notes": "The value of 'all' is '1|k|a|'+keyword. Verified via API GET /pyxis-api/1/collections/1/search?all=1|k|a|감정호텔&max=10&offset=0: totalCount 31 (collection 2: 9, collection 3: 1). The hash URL was not tested in a real browser."
+  "notes": "The value of 'all' is '1|k|a|'+keyword. Verified via API GET /pyxis-api/1/collections/1/search?all=1|k|a|감정호텔&max=10&offset=0: totalCount 31 (collection 2: 9, collection 3: 1). The hash URL was not tested in a real browser. / 브라우저: 31건",
+  "browser_checked": "2026-12-11"
  },
  {
   "sido": "서울",
@@ -178,7 +181,8 @@
   "system_pattern": "Vue SPA /KeywordSearchResult/:keyword (AJAX POST /api/search)",
   "multiple_sites": "",
   "edu_office_libs": "nwllc.sen.go.kr",
-  "notes": "Same vendor as 강서. API POST /api/search: searchKeyword=감정호텔 gives 2건, '감정 호텔' (with space) gives 9건. Spacing matters here, so pass the original title spacing. Not rendered in a real browser."
+  "notes": "Same vendor as 강서. API POST /api/search: searchKeyword=감정호텔 gives 2건, '감정 호텔' (with space) gives 9건. Spacing matters here, so pass the original title spacing. Not rendered in a real browser. / 브라우저: 9건(감정 호텔)",
+  "browser_checked": "2026-12-11"
  },
  {
   "sido": "서울",
@@ -292,7 +296,8 @@
   "system_pattern": "Vue SPA, keyword in path /KeywordSearchResult/{kw}; data via POST JSON /api/search/seocho",
   "multiple_sites": "bangbae/seoi/naegok.seocholib.or.kr are separate branch subdomains (not checked whether included in public.seocholib integrated search)",
   "edu_office_libs": "",
-  "notes": "Keyword is a URL path segment (encodeURIComponent), not a query param. Page is client-rendered (history mode; direct URL returns 200). Verified via AJAX POST /api/search/seocho JSON {searchKeyword,pubFormCode:'ALL',page:'1',display:10} -> totalCount 24 with '감정 호텔' titles; '감정 호텔' 26; 구름빵 119."
+  "notes": "Keyword is a URL path segment (encodeURIComponent), not a query param. Page is client-rendered (history mode; direct URL returns 200). Verified via AJAX POST /api/search/seocho JSON {searchKeyword,pubFormCode:'ALL',page:'1',display:10} -> totalCount 24 with '감정 호텔' titles; '감정 호텔' 26; 구름빵 119. / 브라우저: 26건, 반포·내곡·서이 분관 포함",
+  "browser_checked": "2026-12-11"
  },
  {
   "sido": "서울",
@@ -728,7 +733,8 @@
   "system_pattern": "ALPAS-Q SPA (Vue history route /search/keyword/:keyword)",
   "multiple_sites": "bcsl.go.kr (1), hmlib.or.kr (1) are separate",
   "edu_office_libs": "",
-  "notes": "The main site's search goes through SSO: https://alpasq.bcl.go.kr/sso/bcl?route=SEARCH&keyword= -> ssoProc -> location https://alpasq.bcl.go.kr/search/keyword/<kw>. The SSO step depends on an ajax call to sso.bucheon.go.kr, so use the direct path. Verified via AJAX POST /api/search (form-encoded) with searchKeyword=감정호텔&pubFormCode=ALL&page=1&display=10, which returned totalCount 52. A JSON body returns 0, so the request must be form-encoded."
+  "notes": "The main site's search goes through SSO: https://alpasq.bcl.go.kr/sso/bcl?route=SEARCH&keyword= -> ssoProc -> location https://alpasq.bcl.go.kr/search/keyword/<kw>. The SSO step depends on an ajax call to sso.bucheon.go.kr, so use the direct path. Verified via AJAX POST /api/search (form-encoded) with searchKeyword=감정호텔&pubFormCode=ALL&page=1&display=10, which returned totalCount 52. A JSON body returns 0, so the request must be form-encoded. / 브라우저: 52건",
+  "browser_checked": "2026-12-11"
  },
  {
   "sido": "경기",
@@ -766,7 +772,8 @@
   "system_pattern": "cloudhomepage (mob.suwonlib.go.kr/search, results via AJAX /getSearchResult/normal)",
   "multiple_sites": "",
   "edu_office_libs": "lib.goe.go.kr/gg (2, incl. 경기중앙교육도서관); library.kr (1) is separate",
-  "notes": "The main form POSTs to mob.suwonlib.go.kr/search (target _blank). GET ?searchWord= also sets the page's globalSearchWords. Results load by AJAX POST https://mob.suwonlib.go.kr/getSearchResult/normal with searchTxt=감정호텔&searchKind=book&displayNo=10&orderbyItem=ACCURACY_SORT&orderby=DESC&pageNo=1&isInnerSearch=F, which returned SEARCH_COUNT 33. GET entry not checked in a real browser (JS init assumed)."
+  "notes": "The main form POSTs to mob.suwonlib.go.kr/search (target _blank). GET ?searchWord= also sets the page's globalSearchWords. Results load by AJAX POST https://mob.suwonlib.go.kr/getSearchResult/normal with searchTxt=감정호텔&searchKind=book&displayNo=10&orderbyItem=ACCURACY_SORT&orderby=DESC&pageNo=1&isInnerSearch=F, which returned SEARCH_COUNT 33. GET entry not checked in a real browser (JS init assumed). / 브라우저: POST 22건, 수원시도서관 전 분관",
+  "browser_checked": "2026-12-11"
  },
  {
   "sido": "경기",
@@ -806,7 +813,8 @@
   "system_pattern": "ALPAS SPA (Vue history route /KeywordSearchResult/:keyword)",
   "multiple_sites": "",
   "edu_office_libs": "",
-  "notes": "The path returns the SPA shell (200). Verified via AJAX POST https://lib.ansan.go.kr/api/search (form-encoded) with searchKeyword=감정호텔&pubFormCode=ALL&page=1&display=10, which returned totalCount 26 ('감정 호텔')."
+  "notes": "The path returns the SPA shell (200). Verified via AJAX POST https://lib.ansan.go.kr/api/search (form-encoded) with searchKeyword=감정호텔&pubFormCode=ALL&page=1&display=10, which returned totalCount 26 ('감정 호텔'). / 브라우저: 25건(사이트가 가끔 매우 느림 — 앱 파일 로딩 25초+)",
+  "browser_checked": "2026-12-11"
  },
  {
   "sido": "경기",

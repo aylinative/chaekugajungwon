@@ -9,7 +9,8 @@ const rows = JSON.parse(fs.readFileSync('data/library-survey-results.json', 'utf
 
 // 검색어가 주소 경로·# 뒤에 들어가는 사이트 → TEMPLATE({keyword} 자리에 encodeURIComponent(제목))
 const TEMPLATES = {
-  '서울 강북구': 'https://www.gblib.or.kr/gangbuk/search/total.do#uri=list&a_lib=MA&a_key=&a_v=f&a_cp=1&a_qf=Z&a_q={keyword}',
+  // 강북: 강북구립도서관 첫 화면 검색창과 같은 주소(전체 도서관). 옛 /gangbuk/…a_lib=MA는 한 곳만 검색됨(2026.12.11 브라우저 확인)
+  '서울 강북구': 'https://www.gblib.or.kr/search/gate.do?a_lib=#a_qf=Z&a_lib=&a_q={keyword}',
   '서울 강서구': 'https://lib.gangseo.seoul.kr/KeywordSearchResult/{keyword}',
   '서울 구로구': 'https://lib.guro.go.kr/#/search/ex?all=1%7Ck%7Ca%7C{keyword}',
   '서울 노원구': 'https://www.nowonlib.kr/KeywordSearchResult/{keyword}',

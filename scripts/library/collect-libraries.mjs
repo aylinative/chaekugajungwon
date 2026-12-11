@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { AREAS } from './areas.mjs';
 
 const env = fs.readFileSync('.env.local', 'utf8');
-const KEY = (env.match(/^DATA4LIBRARY_(?:AUTH_)?KEY=(.*)$/m)?.[1] ?? '').replace(/["\r\s]/g, '');
+const KEY = (env.match(/^DATA4LIBRARY_KEY=(.*)$/m)?.[1] ?? '').replace(/["\r\s]/g, '');
 if (!KEY) throw new Error('.env.local에 DATA4LIBRARY_KEY가 없어요');
 
 const REGION = { 서울: '11', 경기: '31' };

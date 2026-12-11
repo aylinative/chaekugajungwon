@@ -100,10 +100,10 @@ export const LIBRARY_SITES: LibrarySite[] = [
     "sido": "서울",
     "area": "강북구",
     "name": "강북구립도서관 통합검색",
-    "home": "https://www.gblib.or.kr/gangbuk/",
+    "home": "https://www.gblib.or.kr/",
     "search": {
       "method": "TEMPLATE",
-      "template": "https://www.gblib.or.kr/gangbuk/search/total.do#uri=list&a_lib=MA&a_key=&a_v=f&a_cp=1&a_qf=Z&a_q={keyword}"
+      "template": "https://www.gblib.or.kr/search/gate.do?a_lib=#a_qf=Z&a_lib=&a_q={keyword}"
     }
   },
   {

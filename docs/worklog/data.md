@@ -188,8 +188,9 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
   - 수원 = 수원시도서관 공식 통합검색: 본 사이트(suwonlib.go.kr) 첫 화면 검색창과 똑같이 POST mob.suwonlib.go.kr/search (searchWord + login=N).
   - 못 덮는 곳(도서관 1~2곳짜리 별도 사이트): 강남 gp4lib·dg2lib, 도봉 geuntae, 서대문 블로그, 부천 bcsl·hmlib, 수원 library.kr, 용인 느티나무(사립),
     이천 작은도서관(small.icheonlib, 같은 시스템), 서초 반포·서이·내곡 분관(통합검색 포함 여부 미확인), 중구 서울도서관.
-  - 주의: 금천은 그 사이트에서 검색한 적 있으면 브라우저 저장 검색어가 대신 뜰 수 있음 / 도봉은 http만 / 강북·강서·구로·노원·서초·부천·안산·수원은 브라우저 실기 확인 전(데이터 호출·응답으로만 확인) — 배포 전 한 번씩 눌러볼 것.
-- 정보나루 키: .env.local 이름은 DATA4LIBRARY_KEY(지시서의 DATA4LIBRARY_AUTH_KEY 아님) — 둘 중 하나로 통일 필요. 감정 호텔 libSrchByBook: 서울 275곳·금천 4곳 확인.
+  - 주의: 금천은 그 사이트에서 검색한 적 있으면 브라우저 저장 검색어가 대신 뜰 수 있음 / 도봉은 http만 / 브라우저 확인(2026.12.11, 크롬): 강서 32·구로 31·노원 9·서초 26(반포·내곡·서이 포함)·부천 52·안산 25·수원 22(POST)건 정상.
+    강북은 옛 주소(/gangbuk/…a_lib=MA)가 한 도서관만 검색(1건) → 강북구립도서관 검색창과 같은 search/gate.do로 바꿈(13건). 안산 사이트는 가끔 매우 느림(빈 화면 20초+).
+- 정보나루 키: 이름은 DATA4LIBRARY_KEY로 통일(운영자 2026.12.11, 지시서도 수정). .env.local에 있음, Vercel에도 같은 이름으로. 감정 호텔 libSrchByBook: 서울 275곳·금천 4곳 확인.
 - → CLAUDE.md 13장(외부 API)에 추가:
   ■ 도서관 찾기(2026.12): 지역 통합 도서관 사이트 목록 src/data/librarySites.ts(서울 25·경기 31, 교육청 통합 보조 링크), 소장 수 = 도서관 정보나루(DATA4LIBRARY_KEY, 서버 전용).
     목록은 data/library-survey-results.json → node scripts/library/build-sites.mjs로 생성(손으로 고치지 말 것).
@@ -202,5 +203,5 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
 - 교육청 보조 링크(운영자 요청 — 지역 도서관 모두 커버): site.hasEduOffice면 소장 줄 아래(또는 옆)에 작은 '교육청 도서관에서도 찾기 ›' → EDU_OFFICE_SITES[sido]로 같은 방식 이동.
 - 소장 수 API /api/library-holdings: 정보나루 srchBooks(title=) → 판본 묶기(제목은 ':' 뒤·괄호 제거·공백 무시, 작가는 표기가 판본마다 달라
   '글·그림 ;장미란 옮김' / '(지은이)' → 첫 작가 이름만 비교. '나의 감정 호텔' 같은 다른 책 제외) → libSrchByBook(isbn, region=11|31) → libCode 중복 제거 → 주소에 area 포함 수.
-  환경변수 이름은 DATA4LIBRARY_KEY로 맞추거나 Vercel·.env.local을 지시서 이름으로 바꿀 것(운영자 결정).
+  환경변수 이름은 DATA4LIBRARY_KEY(운영자 확정, NEXT_PUBLIC_ 금지).
 - 로그아웃: localStorage.clear() 없음 확인(지역 키 그대로 남음).
