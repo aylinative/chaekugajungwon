@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
 // 하루 숫자 배너 (2026.12.10~11 운영자, home-stats — 디자인: 운영자 샘플 '어제까지 기록 팝업')
-// - 그날(KST) 처음 홈에 오면 화면을 살짝 어둡게 하고 가운데 카드: 로고 닮은 그림 + 'M월 D일까지 함께 쌓았어요' + '어제까지 책육아정원 기록'
+// - 그날(KST) 처음 홈에 오면 화면을 살짝 어둡게 하고 가운데 카드: 로고 닮은 그림 + '어제까지 책육아정원 기록'(날짜 줄은 제목과 겹쳐 뺌 — 운영자 12.11)
 //   + 책육아 기록 N개 / 그림책 N권. 3초 뒤(또는 아무 데나 누르면) 헤더 '어제까지 기록' 아이콘(StatsIconButton)으로 날아 들어감.
 //   아이콘을 누르면 언제든 다시 봄. 진행바 없음(3초라 짧고, 날아가는 동작이 사라짐·다시 보는 곳을 알려 줌 — 운영자 확인).
 // - 같은 날 다시 와도 저절로는 안 뜸, 다음 날 첫 진입에 다시. 로그인 여부 상관없이 모두. 본 날짜 localStorage(bg:stats-seen).
@@ -19,14 +19,6 @@ export const STATS_LANDED_EVENT = 'stats-banner-landed' // 아이콘에 도착�
 const kstToday = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10)
 // 가리는 것 — 안내 팝업·로그인 시트(aria-modal)·시작 화면(스플래시, data-splash)
 const modalOpen = () => Boolean(document.querySelector('[aria-modal="true"], [data-splash]'))
-
-// 집계 기준(오늘 0시 KST)의 전날 = '어제' → 'M월 D일'
-function yesterdayLabel(asOf: string): string | null {
-  const t = Date.parse(asOf)
-  if (Number.isNaN(t)) return null
-  const d = new Date(t - 1 + 9 * 60 * 60 * 1000)
-  return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`
-}
 
 // 로고(둥근 나무 + 펼친 책 + 하트)를 단순하게 줄인 그림
 function GardenMark() {
@@ -45,13 +37,12 @@ function GardenMark() {
   )
 }
 
-export default function DailyStatsBanner({ recordCount, bookCount, asOf }: { recordCount: number; bookCount: number; asOf: string }) {
+export default function DailyStatsBanner({ recordCount, bookCount }: { recordCount: number; bookCount: number }) {
   const [open, setOpen] = useState(false)
   const [fly, setFly] = useState<CSSProperties | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const hideTimer = useRef<number | undefined>(undefined)
   const shownAt = useRef(0)
-  const dateLabel = yesterdayLabel(asOf)
 
   // 헤더 아이콘 쪽으로 작아지며 날아가 사라짐(어두운 막도 함께 걷힘)
   const flyAway = useCallback(() => {
@@ -150,16 +141,13 @@ export default function DailyStatsBanner({ recordCount, bookCount, asOf }: { rec
         role="status"
         onClick={flyAway}
         style={fly ?? undefined}
-        className="relative w-[272px] cursor-pointer overflow-hidden rounded-[22px] bg-white px-5 pb-[18px] pt-5 text-[#2E211A] shadow-[0_16px_40px_rgba(38,24,16,0.24)] transition-[opacity,translate] duration-300 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none"
+        className="relative w-[272px] cursor-pointer overflow-hidden rounded-[22px] bg-white px-5 pb-4 pt-4 text-[#2E211A] shadow-[0_16px_40px_rgba(38,24,16,0.24)] transition-[opacity,translate] duration-300 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none"
       >
-        <div className="flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-2.5">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FCEEE3]">
             <GardenMark />
           </span>
-          <div className="flex flex-col items-center gap-0.5 text-center">
-            {dateLabel && <p className="text-xs font-medium text-[#8A4521]">{dateLabel}까지 함께 쌓았어요</p>}
-            <p className="text-[17px] font-extrabold leading-[25px] tracking-[-0.4px]">어제까지 책육아정원 기록</p>
-          </div>
+          <p className="text-center text-[17px] font-extrabold leading-[25px] tracking-[-0.4px]">어제까지 책육아정원 기록</p>
           <div className="w-full rounded-[14px] bg-[#FCEEE3] px-4 py-1 tabular-nums">
             <div className={row}>
               <span className={label}>책육아 기록</span>

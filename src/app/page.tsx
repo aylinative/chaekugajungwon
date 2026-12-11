@@ -134,7 +134,7 @@ export default async function Home({
         </div>
       )}
       {/* 하루 한 번 숫자 배너 — 그날 처음 홈에 오면 가운데 잠깐(2026.12.10 운영자, home-stats). 화면 자리를 차지하지 않음 */}
-      {siteStats && <DailyStatsBanner recordCount={siteStats.recordCount} bookCount={siteStats.bookCount} asOf={siteStats.asOf} />}
+      {siteStats && <DailyStatsBanner recordCount={siteStats.recordCount} bookCount={siteStats.bookCount} />}
       <TopicFilterBar tags={operatorTags} value={{ cat, tags: pickedTags }} available={availableTags}
         availableNotMine={availableTagsNotMine}
         isLoggedIn={Boolean(user)}
