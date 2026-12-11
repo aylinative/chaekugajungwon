@@ -506,6 +506,16 @@ export const LIBRARY_SITES: LibrarySite[] = [
     "area": "광주시",
     "name": "광주시립도서관",
     "home": "https://lib.gjcity.go.kr/",
+    "search": {
+      "method": "GET",
+      "action": "https://lib.gjcity.go.kr/lay1/program/S1T446C461/jnet/resourcessearch/resultList.do",
+      "keywordField": "searchKeyword",
+      "extraFields": {
+        "searchType": "SIMPLE",
+        "searchKey": "ALL",
+        "searchLibrary": "ALL"
+      }
+    },
     "hasEduOffice": true
   },
   {

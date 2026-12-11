@@ -610,14 +610,23 @@
   "area": "광주시",
   "name": "광주시립도서관",
   "home": "https://lib.gjcity.go.kr/",
-  "search": null,
-  "verified": false,
-  "verified_with": null,
+  "search": {
+   "method": "GET",
+   "action": "https://lib.gjcity.go.kr/lay1/program/S1T446C461/jnet/resourcessearch/resultList.do",
+   "keywordField": "searchKeyword",
+   "extraFields": {
+    "searchType": "SIMPLE",
+    "searchKey": "ALL",
+    "searchLibrary": "ALL"
+   }
+  },
+  "verified": true,
+  "verified_with": "운영자 제공 주소(2026.12.11)",
   "result_count_seen": null,
-  "system_pattern": "jnet (/{site}/lay1/program/S..T..C../jnet/resourcessearch/resultList.do, per 2023 Wayback)",
+  "system_pattern": "jnet resourcessearch/resultList.do",
   "multiple_sites": "",
   "edu_office_libs": "lib.goe.go.kr/gj (1)",
-  "notes": "From the very first requests, every URL (index.do, main.do, search) returned an EUC-KR block page: '비정상적으로 빠른 요청이 감지되어 이용이 제한되었습니다' (NetFunnel bot/rate limit). The 2023 Wayback copy shows a GET form to /center/lay1/program/S8T45C46/jnet/resourcessearch/resultList.do with searchKeyword/searchType/searchKey/searchLibraryArr, but the site has since changed (now /slib/...). Unverified."
+  "notes": "운영자가 사이트에서 찾은 검색 결과 주소(2026.12.11). 사이트에 접속 차단 장치가 있어 자동 확인·이 컴퓨터 브라우저 확인은 못 함(같은 IP에서 연속 요청 시 '비정상적으로 빠른 요청' 차단). From the very first requests, every URL (index.do, main.do, search) returned an EUC-KR block page: '비정상적으로 빠른 요청이 감지되어 이용이 제한되었습니다' (NetFunnel bot/rate limit). The 2023 Wayback copy shows a GET form to /center/lay1/program/S8T45C46/jnet/resourcessearch/resultList.do with searchKeyword/searchType/searchKey/searchLibraryArr, but the site has since changed (now /slib/...). Unverified."
  },
  {
   "sido": "경기",
