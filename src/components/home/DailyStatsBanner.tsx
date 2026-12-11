@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
 // 하루 숫자 배너 (2026.12.10~11 운영자, home-stats — 디자인: 운영자 샘플 '어제까지 기록 팝업')
-// - 그날(KST) 처음 홈에 오면 화면을 살짝 어둡게 하고 가운데 카드: 로고 닮은 그림 + '어제까지 책육아정원 기록'(날짜 줄은 제목과 겹쳐 뺌 — 운영자 12.11)
+// - 그날(KST) 처음 홈에 오면 화면을 살짝 어둡게 하고 가운데 카드: 로고 닮은 그림 + '어제까지 쌓인 책육아정원 기록'(한 줄, 날짜 줄은 제목과 겹쳐 뺌 — 운영자 12.11)
 //   + 책육아 기록 N개 / 그림책 N권. 3초 뒤(또는 아무 데나 누르면) 헤더 '어제까지 기록' 아이콘(StatsIconButton)으로 날아 들어감.
 //   아이콘을 누르면 언제든 다시 봄. 진행바 없음(3초라 짧고, 날아가는 동작이 사라짐·다시 보는 곳을 알려 줌 — 운영자 확인).
 // - 같은 날 다시 와도 저절로는 안 뜸, 다음 날 첫 진입에 다시. 로그인 여부 상관없이 모두. 본 날짜 localStorage(bg:stats-seen).
@@ -147,7 +147,7 @@ export default function DailyStatsBanner({ recordCount, bookCount }: { recordCou
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FCEEE3]">
             <GardenMark />
           </span>
-          <p className="text-center text-[17px] font-extrabold leading-[25px] tracking-[-0.4px]">어제까지 책육아정원 기록</p>
+          <p className="whitespace-nowrap text-center text-[16px] font-extrabold leading-[23px] tracking-[-0.4px]">어제까지 쌓인 책육아정원 기록</p>
           <div className="w-full rounded-[14px] bg-[#FCEEE3] px-4 py-1 tabular-nums">
             <div className={row}>
               <span className={label}>책육아 기록</span>
