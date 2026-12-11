@@ -139,12 +139,12 @@ OAuth 2.0 (Supabase Auth 연동)
   ■ 홈 공지 묶음(2026.12.04 운영자, components/HomeNoticeStack): 책 정보 출처 공지 → 정원 소식 띠를 '한 줄 넘기기 띠' 하나로(높이 고정 — 피드가 밀리지 않게).
     2개 이상이면 n/N + 5초 자동 넘김(동작 줄이기 설정·직접 넘기면 멈춤)·좌우 밀기, 누르면 전문(출처 공지=/terms), ✕는 보이는 공지만. 새 홈 공지도 여기에 넣을 것.
     닫은 공지는 쿠키 bg_notice_closed(lib/homeStrip) — 서버가 처음부터 빼고 그림(2026.12.08).
-  ■ ⏸ 2026.12.11 숨김(page.tsx SHOW_SITE_STATS=false) — 아이콘은 헤더 확성기와 돋보기 사이로 옮기고 배너 디자인을 바꾼 뒤 다시 켬. 아래는 숨기기 전 동작.
-  ■ 하루 숫자 배너(2026.12.10~11 운영자, home-stats — 지시서 home-stats/WORK_ORDER.md): 그날(KST) 첫 홈 진입 때 화면 가운데 카드
-    '어제까지 책육아정원에 / 책육아 기록 N개 · 그림책 N권'(components/home/DailyStatsBanner) — 5초 뒤(✕도) 공지 띠 오른쪽 게시판 아이콘(StatsIconButton)으로
-    날아 들어감, 아이콘을 누르면 다시 보기. 본 날짜 localStorage bg:stats-seen. 스플래시·안내 팝업·로그인 시트(aria-modal) 동안은 기다림. 홈에서만(검색 유입 책 페이지 팝업은 구글 감점).
+  ■ 하루 숫자 배너(2026.12.10~11 운영자, home-stats — 지시서 home-stats/WORK_ORDER.md, 디자인은 운영자 샘플): 그날(KST) 첫 홈 진입 때
+    화면을 살짝 어둡게 + 가운데 흰 카드(components/home/DailyStatsBanner) — 로고 닮은 그림(나무·책·하트) + '어제까지 쌓인 책육아정원 기록'(16px 한 줄)
+    + 책육아 기록 N개 / 그림책 N권(22px). 진행바 없음. 3초 뒤(또는 아무 데나 누르면) 헤더 확성기와 돋보기 사이 클립보드 아이콘(StatsIconButton)으로 날아 들어감,
+    아이콘을 누르면 다시 보기. 본 날짜 localStorage bg:stats-seen. 스플래시·안내 팝업·로그인 시트(aria-modal) 동안은 기다림. 홈에서만(검색 유입 책 페이지 팝업은 구글 감점).
     숫자 = DB 함수 get_site_stats()(오늘 0시 KST 전까지, 지운 기록 제외, 운영자·테스트 계정 포함, 그림책 = 기록 1개 이상인 책) → lib/siteStats 하루 캐시.
-    (처음 안 '비로그인 1~3번째 방문 홈 상단 숫자 띠'는 '계속 보일 필요 없음'으로 폐기)
+    끄기: src/app/page.tsx SHOW_SITE_STATS=false(배너·아이콘 함께). (폐기안: 비로그인 1~3번째 방문 홈 상단 숫자 띠 / 공지 띠 옆 아이콘 / 날짜 줄 'M월 D일까지 함께 쌓았어요')
   ■ 기록 완료 화면(2026.12.10, home-stats Step 3): 새 기록·또 읽었어요 저장 후 기록하기 화면이 폼 대신 components/record/RecordDoneScreen —
     '책육아정원의 N번째 기록이 되었어요' + '내 기록 N번째'(POST /api/recommend가 저장 직후 계산, 캐시 없음, 지운 기록 제외) + [내 기록 보기]/홈으로.
     순번을 못 받으면 예전처럼 바로 기록 상세. 개발 확인용 /recommend/create?donePreview=1(개발 서버만).
