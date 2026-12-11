@@ -23,6 +23,7 @@ import BookIntro from '@/components/book/BookIntro'
 import { bookSourceName } from '@/lib/bookSource'
 import BookmarkButton from '@/components/BookmarkButton'
 import WishMemoNote from '@/components/book/WishMemoNote'
+import LibraryFind, { LibraryFindHoldings, LibraryFindLink } from '@/components/book/LibraryFind'
 import RecommendButton, { ThumbIcon } from '@/components/RecommendButton'
 import ShareButton from '@/components/ShareButton'
 import TextDensityMeter from '@/components/TextDensityMeter'
@@ -329,6 +330,8 @@ export default async function BookPage({
         {/* 책 정보 — 홈 시기 섹션·더보기에서 들어오면 좌우로 밀어 같은 목록의 이전/다음 책 */}
         <BookSwipeNav isbn={isbn}>
         <section className="rounded-2xl bg-surface p-4 shadow-sm">
+          {/* 소장 수는 화면이 뜬 뒤 브라우저에서 (첫 로딩 영향 없음) */}
+          <LibraryFind isbn={isbn} title={book.title ?? ''}>
           <div className="flex gap-4">
             <div className="h-32 w-24 flex-shrink-0">
               <div className="h-full w-full overflow-hidden rounded-lg bg-surface-muted">
@@ -374,15 +377,20 @@ export default async function BookPage({
                   책 정보 보기 ›
                 </a>
               )}
+              {/* 도서관에서 찾기 (2026.12) — 소장 줄은 표지 줄 아래 전체 폭(LibraryFindHoldings) */}
+              <LibraryFindLink />
               {/* 저장한 본인에게만 — '추천이유' 메모 (오른쪽 빈 칸, 내용 길이만큼) */}
               {user && <WishMemoNote bookId={book.id} initialBookmarked={bookmarkedByMe} initialMemo={myWishMemo} />}
             </div>
           </div>
+          <LibraryFindHoldings />
+          </LibraryFind>
           {/* 책 소개 2줄 + 더보기, 예스24 책이면 출처 — 구분선 위(책 정보 묶음의 끝) (2026.11.17) */}
           <BookIntro
             description={book.description ?? null}
             sourceUrl={book.source_url}
             source={bookSourceName(book.source_url)}
+            libraryCredit
           />
           {/* 나도 추천해요(책·시기 판단) + 저장 — 둘 다 책 레벨이므로 책 정보 영역에 (2026.08) */}
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/5 pt-3">
