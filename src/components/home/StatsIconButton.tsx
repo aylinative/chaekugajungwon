@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react'
 import { STATS_ICON_ID, STATS_LANDED_EVENT, STATS_OPEN_EVENT } from './DailyStatsBanner'
 
-// 홈 공지 띠 옆 '숫자 보기' 아이콘 (2026.12.11 운영자) — 하루 숫자 배너가 5초 뒤 이 아이콘으로 날아 들어가고,
-// 언제든 누르면 배너를 다시 띄운다(DailyStatsBanner). 공지 띠와 같은 높이·모양(흰 카드).
+// 홈 헤더 '어제까지 기록' 아이콘 — 확성기(정원 소식)와 돋보기 사이 (2026.12.11 운영자)
+// 하루 숫자 배너가 3초 뒤 이 아이콘으로 날아 들어가고(도착하면 살짝 튐), 누르면 배너를 다시 띄운다(DailyStatsBanner).
+// 모양은 옆 헤더 아이콘들과 같은 선 아이콘(22px·회색).
 export default function StatsIconButton() {
   const [pulse, setPulse] = useState(false)
   useEffect(() => {
@@ -25,16 +26,13 @@ export default function StatsIconButton() {
       id={STATS_ICON_ID}
       type="button"
       onClick={() => window.dispatchEvent(new Event(STATS_OPEN_EVENT))}
-      aria-label="책육아정원 기록 숫자 보기"
-      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-surface text-[#4F6B43] shadow-[0_1px_0_rgba(47,42,38,0.06)] transition-transform duration-300 ${
-        pulse ? 'scale-110' : 'scale-100'
-      }`}
+      aria-label="어제까지 책육아정원 기록 보기"
+      className={`p-1 text-text/60 transition-transform duration-300 ${pulse ? 'scale-125' : 'scale-100'}`}
     >
       {/* 게시판(클립보드) 아이콘 */}
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <rect x="5" y="4" width="14" height="17" rx="2" />
-        <path d="M9 4.5V3.5h6v1" />
-        <path d="M8.5 10h7M8.5 13.5h7M8.5 17h4" />
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <rect x="5" y="3.5" width="14" height="17.5" rx="2.5" />
+        <path d="M9 9h6M9 13h6M9 17h3.5" />
       </svg>
     </button>
   )
