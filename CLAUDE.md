@@ -1107,7 +1107,7 @@ supabase/*.sql
   ✅ [측정] 방문 통계 — Vercel Web Analytics 켬(2026.11.04, layout <Analytics/>, 쿠키 없음, 게스트 포함). /privacy에 명시.
       가입자 수·첫 기록 완료율은 운영자 /admin/users.
   ✅ [측정] 구글 애널리틱스(GA4) — 활성 사용자·재방문을 이용 환경별로 (2026.12.04 운영자, components/GoogleAnalytics, 환경변수 NEXT_PUBLIC_GA_ID).
-      사용자 속성 app_platform = ios_app(UA BookgardeningApp/iOS) | android_app(TWA — 첫 화면 referrer android-app://kr.co.bookgardening.app을
+      사용자 속성 app_platform = ios_app(UA BookgardeningApp/iOS) | android_app(TWA — 첫 화면 referrer android-app://kr.co.bookgardening.android(옛 .app 포함)을
       그 탭 sessionStorage에 기억) | web. 아이폰/안드로이드/PC 브라우저 구분은 GA 기본 '운영체제'. 운영자 계정은 안 보냄(로그인했는데
       운영자 확인 실패 시도 안 보냄). 광고 기능 끔. 수집 거부 = /privacy의 '수집 끄기' 버튼(localStorage ga:optout, lib/gaOptOut).
       개인정보처리방침 12.04 바로 시행(운영자 — 공지 생략, lib/gaStart 시작 시각을 바꾸면 그 전엔 옛 문구+공지·GA 안 보냄). GA 설정 완료(12.04): 계정·속성 "책육아정원"(운영자 구글 계정, a418451985 p567170085), 웹 스트림 1개(웹·앱 공통) 측정 ID G-06B7SEE8ZL,

@@ -25,7 +25,8 @@ const GA_ID = process.env.NEXT_PUBLIC_GA_ID
 // 구글 태그 관리자(GTM) 컨테이너 (2026.12.07 운영자 — 나중에 다른 태그용). GA와 같은 조건(운영자 제외·수집 끄기·시행일)으로 함께 불러옴.
 // ⚠️ GA는 위 GA_ID로 이미 직접 보내므로 이 컨테이너 안에 GA4 태그(G-06B7SEE8ZL)를 또 넣으면 방문이 두 번 집계된다.
 const GTM_ID = 'GTM-WHM7TW7S'
-const ANDROID_APP_HOST = 'kr.co.bookgardening.app'
+// 안드로이드 앱 패키지 — 실제 출시 앱은 .android(2026.11.27 새 앱), .app은 출시 안 한 옛 앱(assetlinks와 같은 두 개)
+const ANDROID_APP_HOSTS = ['kr.co.bookgardening.android', 'kr.co.bookgardening.app']
 const PLATFORM_KEY = 'ga:platform'
 
 type Gtag = (...args: unknown[]) => void
@@ -33,7 +34,7 @@ type Gtag = (...args: unknown[]) => void
 function fromAndroidApp(): boolean {
   try {
     const r = new URL(document.referrer)
-    return r.protocol === 'android-app:' && r.host === ANDROID_APP_HOST
+    return r.protocol === 'android-app:' && ANDROID_APP_HOSTS.includes(r.host)
   } catch {
     return false
   }
