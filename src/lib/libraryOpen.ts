@@ -30,8 +30,8 @@ function copySync(text: string): boolean {
 // ── 아이폰 앱(BookgardeningApp/iOS) — 도서관 사이트는 진짜 사파리 앱으로 (2026.12.13 운영자)
 // 사파리에 저장된 도서관 비밀번호·자동 로그인을 그대로 쓰려는 것. 앱 안 브라우저 창(SFSafariViewController·웹뷰)은 공유가 안 돼서 쓰지 않는다.
 // i.  새 앱: ExternalBrowser 플러그인(store 탭이 추가·심사 예정)으로 사파리에서 연다. POST 지역은 /api/library-go를 열어 사파리 안에서 폼을 보낸다.
-// ii. 옛 앱(플러그인 없음): GET·폴백은 지금처럼 새 창(앱이 바깥 주소를 사파리로 넘김 — URL만 넘어가서 POST는 본문이 빠짐).
-//     POST 지역은 폴백(도서관 첫 화면 새 창 + 제목 복사).
+// ii. 옛 앱(플러그인 없음): 모두 새 창 — 앱은 새 창 주소를 도메인과 상관없이 사파리로 넘긴다(URL만 넘어가서 POST 폼은 직접 못 보냄).
+//     POST 지역은 /api/library-go?area=&q=를 새 창으로(사파리에서 그 페이지가 POST를 보냄, 2026.12.14 — 첫 화면 폴백은 제목이 안 넘어가 폐기).
 //     ⚠️ x-safari-https:// 이동은 쓰지 말 것(2026.12.14, 1.0.1 실기기 '인터넷 연결 안 됨'): Capacitor가 그 주소의 host(bookgardening.co.kr)를
 //     allowNavigation으로 보고 웹뷰 안 이동을 허용 → 웹뷰가 모르는 스킴이라 로드 실패 → errorPath(오프라인 화면). 새 창(window.open)은 앱이 사파리로 넘긴다.
 const SITE = 'https://bookgardening.co.kr' // 사파리에서 열 우리 주소(앱 웹뷰도 이 도메인)
@@ -95,19 +95,15 @@ function openInIosApp(
   // 플러그인은 https만 연다(store 탭 ExternalBrowserPlugin) — http 사이트(도봉구)는 아래 옛 앱 방식(새 창 → 앱이 사파리로)
   if (plugin && url.startsWith('https://')) {
     if (!s) copyTitle(keyword, toast)
-    plugin.open({ url }).catch(() => {
-      // 실패(드묾): 도서관 첫 화면을 새 창으로(바깥 주소라 앱이 사파리로 넘김) + 제목 안내.
-      // library-go는 우리 도메인이라 새 창으로 열면 앱 안에서 열려 POST 본문이 빠질 수 있어 쓰지 않는다
-      toast(`도서관 사이트에서 '${keyword}'을(를) 검색해 주세요`)
-      window.open(site.home, '_blank', 'noopener')
-    })
+    // 실패(드묾)하면 옛 앱 방식인 새 창으로(앱이 사파리로 넘김 — library-go도 마찬가지)
+    plugin.open({ url }).catch(() => window.open(url, '_blank', 'noopener'))
     return modeOf(s)
   }
   if (s?.method !== 'POST') return null // GET·TEMPLATE·폴백: 지금처럼 새 창(앱이 사파리로 넘김)
-  // 옛 앱의 POST 지역: 폼 본문을 사파리로 넘길 방법이 없어 폴백
-  copyTitle(keyword, toast)
-  window.open(site.home, '_blank', 'noopener')
-  return 'fallback'
+  // 옛 앱의 POST 지역: /api/library-go를 새 창으로 — 앱은 새 창 주소를 도메인과 상관없이 사파리로 넘기고
+  // (Capacitor createWebViewWith → UIApplication.shared.open, /api는 유니버설 링크 제외라 앱으로 안 돌아옴), 사파리에서 그 페이지가 POST를 보낸다
+  window.open(libraryGoUrl(site.area, keyword), '_blank', 'noopener')
+  return 'post'
 }
 
 export function openLibrarySearch(

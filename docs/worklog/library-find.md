@@ -65,3 +65,7 @@
   웹뷰가 x-safari-https 스킴을 못 열어 didFailProvisionalNavigation → errorPath(index.html, 오프라인 안내). GET 지역은 window.open → createWebViewWith → UIApplication.shared.open이라 정상.
 - 수정: 옛 앱의 POST 지역은 폴백(도서관 첫 화면 새 창 + 제목 복사 토스트), x-safari 이동·iOS 버전 판단 삭제. 새 앱(ExternalBrowser 플러그인) 경로는 그대로.
 - [ ] 운영자: 배포 후 아이폰 1.0.1에서 금천구·수원시·GET 지역 눌러 오프라인 화면 안 뜨는지 확인.
+- 12.14 추가(운영자 실기기: 금천·수원이 제목 없이 첫 화면, '제목을 복사했어요'도 안 보임 — 새 창이 바로 사파리로 넘어가 토스트는 뒤에 남은 앱에 뜸):
+  옛 앱의 POST 지역은 /api/library-go?area=&q=를 새 창(window.open)으로. Capacitor createWebViewWith는 새 창 주소를 도메인과 상관없이 UIApplication.shared.open
+  → 사파리에서 library-go가 POST 전송. /api는 유니버설 링크 제외라 앱으로 안 돌아옴. 플러그인 실패 시도 같은 새 창으로.
+  (12.13 Codex의 '우리 도메인 새 창은 앱 안에서 열림' 지적은 Capacitor 코드상 틀렸음 — allowNavigation은 decidePolicyFor에만 적용)
