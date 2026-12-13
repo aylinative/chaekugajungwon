@@ -118,10 +118,13 @@ export default function BookmarkButton({
       >
         {icon}
         {bookmarked ? '저장됨' : '저장'}
+        {/* 담은 사람 수 — '추천함 · 🌸 +1'처럼 버튼 안에 간결하게 '저장됨 +5'(2026.12.14 운영자 — 버튼 아래 줄바꿈 'N명이 담았어요' 대신). 5명 미만은 숨김 */}
+        {count >= BOOKMARK_COUNT_MIN_DISPLAY && (
+          <span className="tabular-nums" aria-label={`${count}명이 담았어요`}>
+            +{count}
+          </span>
+        )}
       </button>
-      {count >= BOOKMARK_COUNT_MIN_DISPLAY && (
-        <span className="text-xs text-text/50">{count}명이 담았어요</span>
-      )}
       {message && <span className="text-xs text-point">{message}</span>}
     </div>
   )

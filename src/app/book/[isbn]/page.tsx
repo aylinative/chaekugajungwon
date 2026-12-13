@@ -377,13 +377,13 @@ export default async function BookPage({
                   책 정보 보기 ›
                 </a>
               )}
-              {/* 도서관에서 찾기 (2026.12) — 소장 줄은 표지 줄 아래 전체 폭(LibraryFindHoldings) */}
+              {/* 도서관에서 찾기 (2026.12) + 기기에 저장한 지역의 소장 줄 — 추천이유 메모보다 먼저(2026.12.14 운영자) */}
               <LibraryFindLink />
+              <LibraryFindHoldings />
               {/* 저장한 본인에게만 — '추천이유' 메모 (오른쪽 빈 칸, 내용 길이만큼) */}
               {user && <WishMemoNote bookId={book.id} initialBookmarked={bookmarkedByMe} initialMemo={myWishMemo} />}
             </div>
           </div>
-          <LibraryFindHoldings />
           </LibraryFind>
           {/* 책 소개 2줄 + 더보기, 예스24 책이면 출처 — 구분선 위(책 정보 묶음의 끝) (2026.11.17) */}
           <BookIntro
