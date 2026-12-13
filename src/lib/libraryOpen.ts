@@ -31,7 +31,9 @@ function copySync(text: string): boolean {
 // 사파리에 저장된 도서관 비밀번호·자동 로그인을 그대로 쓰려는 것. 앱 안 브라우저 창(SFSafariViewController·웹뷰)은 공유가 안 돼서 쓰지 않는다.
 // i.  새 앱: ExternalBrowser 플러그인(store 탭이 추가·심사 예정)으로 사파리에서 연다. POST 지역은 /api/library-go를 열어 사파리 안에서 폼을 보낸다.
 // ii. 옛 앱(플러그인 없음): GET·폴백은 지금처럼 새 창(앱이 바깥 주소를 사파리로 넘김 — URL만 넘어가서 POST는 본문이 빠짐).
-//     POST 지역은 x-safari-https://…/api/library-go(iOS 17 이상, lib/inAppBrowser와 같은 방식), 그 미만·버전 모름은 폴백(첫 화면 + 제목 복사).
+//     POST 지역은 폴백(도서관 첫 화면 새 창 + 제목 복사).
+//     ⚠️ x-safari-https:// 이동은 쓰지 말 것(2026.12.14, 1.0.1 실기기 '인터넷 연결 안 됨'): Capacitor가 그 주소의 host(bookgardening.co.kr)를
+//     allowNavigation으로 보고 웹뷰 안 이동을 허용 → 웹뷰가 모르는 스킴이라 로드 실패 → errorPath(오프라인 화면). 새 창(window.open)은 앱이 사파리로 넘긴다.
 const SITE = 'https://bookgardening.co.kr' // 사파리에서 열 우리 주소(앱 웹뷰도 이 도메인)
 
 interface ExternalBrowserPlugin {
@@ -45,12 +47,6 @@ function externalBrowserPlugin(): ExternalBrowserPlugin | undefined {
 
 function isIosApp(): boolean {
   return /BookgardeningApp\/iOS/.test(navigator.userAgent)
-}
-
-// 'iPhone OS 17_2' / 'CPU OS 16_6'(아이패드) → 17 / 16. 데스크톱 모양 UA(아이패드 기본) 등은 null
-function iosMajor(): number | null {
-  const m = navigator.userAgent.match(/OS (\d+)_\d+/)
-  return m ? Number(m[1]) : null
 }
 
 function libraryGoUrl(area: string, keyword: string): string {
@@ -108,11 +104,7 @@ function openInIosApp(
     return modeOf(s)
   }
   if (s?.method !== 'POST') return null // GET·TEMPLATE·폴백: 지금처럼 새 창(앱이 사파리로 넘김)
-  const major = iosMajor()
-  if (major !== null && major >= 17) {
-    window.location.href = `x-safari-${libraryGoUrl(site.area, keyword)}`
-    return 'post'
-  }
+  // 옛 앱의 POST 지역: 폼 본문을 사파리로 넘길 방법이 없어 폴백
   copyTitle(keyword, toast)
   window.open(site.home, '_blank', 'noopener')
   return 'fallback'
