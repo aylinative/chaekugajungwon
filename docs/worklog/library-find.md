@@ -26,7 +26,7 @@
       캐시엔 계산 결과 { 지역: 곳 수 }만(안쪽 정보나루·Supabase fetch는 no-store — 원본 응답 약 100KB 저장 안 함), 실패는 캐시 안 함. 키 DATA4LIBRARY_KEY(서버 전용, Vercel에도 필요). 화면은 렌더 뒤 1회 호출, 5초 넘으면 숫자 없이.
     - 아이폰 앱(UA BookgardeningApp/iOS)은 진짜 사파리 앱으로(앱 안 브라우저 창은 저장된 로그인이 공유 안 돼서 안 씀, 12.13):
       ① 새 앱 = window.Capacitor.Plugins.ExternalBrowser.open({url}) — POST 지역은 https://bookgardening.co.kr/api/library-go?area=&q=, GET·폴백은 도서관 주소(폴백은 제목 복사도).
-      ② 옛 앱(플러그인 없음) = GET·폴백은 새 창(앱이 사파리로 넘김), POST 지역은 x-safari-https://…/api/library-go(iOS 17 이상), 그 미만·버전 모름은 폴백.
+      ② 옛 앱(플러그인 없음) = GET·폴백은 새 창(앱이 사파리로 넘김), POST 지역은 폴백(첫 화면 새 창 + 제목 복사). ※ x-safari 이동은 12.14 삭제(맨 아래).
       /api/library-go: librarySites의 POST 설정으로 자동 제출되는 숨은 폼 HTML(검색어 100자·HTML 이스케이프, no-store·noindex). POST 아닌 지역은 첫 화면으로 302, 모르는 지역은 404 안내.
       /api는 유니버설 링크 제외 경로라 사파리에서 앱으로 되돌아오지 않음. 수원시 GET 전환은 안 함(POST 뒤 GET 주소는 manageCode가 빠져 새로 열면 0건).
       웹·안드로이드 동작은 그대로.
@@ -58,3 +58,10 @@
   360·430px 소장 줄 한 줄·가로 넘침 없음, 교육청 문구 없음. tsc·eslint 통과.
 - Codex 점검 3건 반영: ① 플러그인 실패 시 library-go를 새 창으로 열지 않고(우리 도메인이라 앱 안에서 열려 POST 본문이 빠질 수 있음) 도서관 첫 화면 + 제목 안내 토스트
   ② 플러그인은 https만 열어서 http 사이트(도봉구)는 옛 방식(새 창 → 앱이 사파리로) ③ 우리 DB에 없는 ISBN은 정보나루를 부르지 않음(빈 결과, 아무 ISBN으로 하루 한도를 쓰지 않게).
+
+## 2026.12.14 — 아이폰 1.0.1 '인터넷 연결이 안 됨' 수정 (store 탭 요청)
+- 경로: 옛 앱(플러그인 없음) + POST 지역(금천구·수원시) + iOS 17 이상 → window.location.href = 'x-safari-https://bookgardening.co.kr/api/library-go…'.
+  원인(Capacitor WebViewDelegationHandler 코드 확인): decidePolicyFor가 그 주소의 host(bookgardening.co.kr)를 allowNavigation으로 보고 웹뷰 안 이동을 허용 →
+  웹뷰가 x-safari-https 스킴을 못 열어 didFailProvisionalNavigation → errorPath(index.html, 오프라인 안내). GET 지역은 window.open → createWebViewWith → UIApplication.shared.open이라 정상.
+- 수정: 옛 앱의 POST 지역은 폴백(도서관 첫 화면 새 창 + 제목 복사 토스트), x-safari 이동·iOS 버전 판단 삭제. 새 앱(ExternalBrowser 플러그인) 경로는 그대로.
+- [ ] 운영자: 배포 후 아이폰 1.0.1에서 금천구·수원시·GET 지역 눌러 오프라인 화면 안 뜨는지 확인.
