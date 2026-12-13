@@ -12,7 +12,7 @@ import type * as SitesModule from '@/data/librarySites'
 // - 누르면 중간 페이지 없이 지역 통합 도서관 사이트의 제목 검색 결과를 새 창으로. 지역은 처음 한 번만 시트로 묻는다.
 // - 링크는 오른쪽 칸 '책 정보 보기 ›' 다음 줄, 소장 줄은 표지 줄 아래 카드 전체 폭
 //   (오른쪽 칸은 360px 화면에서 169px라 소장 줄이 한 줄로 안 들어감 — 2026.12.11 실측)
-// - 소장 줄: 지역이 있을 때만. 1곳 이상 '금천구 도서관 3곳에 있어요 · 지역 변경', 0곳·실패는 '금천구 · 지역 변경'
+// - 소장 줄: 지역이 있을 때만. 1곳 이상 '금천구에 3곳 · 지역 변경'(2026.12.14 운영자 — 간결하게, 한 줄), 0곳·실패는 '금천구 · 지역 변경'
 //   (0곳이라고 말하지 않음 — 정보나루에 없는 구판이 있을 수 있어서). 마이페이지 설정이 없으므로 '지역 변경'은 늘 보임.
 // - 서울·경기 시·군·구 통합 사이트만 연결('교육청 도서관에서도 찾기'는 2026.12.13 운영자 결정으로 삭제)
 // - 도서관 사이트는 늘 기본 브라우저로(저장된 도서관 로그인을 쓰게) — 아이폰 앱은 사파리 앱으로(lib/libraryOpen)
@@ -172,23 +172,25 @@ export function LibraryFindLink() {
   const c = useContext(LibraryFindContext)
   if (!c) return null
   return (
-    <button type="button" onClick={c.find} className="mt-1 block py-0.5 text-left text-xs font-semibold text-main">
-      <span aria-hidden className="mr-0.5 inline-block">📚</span>
-      <span className="underline underline-offset-2">도서관에서 찾기 ›</span>
+    // '책 정보 보기 ›'와 같은 글자 크기·굵기·밑줄(2026.12.14 운영자 — 이모지 뺌)
+    <button type="button" onClick={c.find} className="mt-1.5 block text-left text-xs text-main underline">
+      도서관에서 찾기 ›
     </button>
   )
 }
 
-// 소장 줄 — 오른쪽 칸(360px에서 169px)에는 한 줄로 안 들어가 표지 줄 아래 카드 전체 폭에 둔다
+// 소장 줄 — 오른쪽 칸 '도서관에서 찾기 ›' 바로 아래, 추천이유 메모보다 먼저(2026.12.14 운영자 — 메모 칸과 같은 왼쪽 줄에 맞춤).
+// 칸이 좁아(360px에서 약 169px) '지역 변경'은 공간이 모자라면 다음 줄로 통째로 넘어감(단어 중간에서 안 끊김)
 export function LibraryFindHoldings() {
   const c = useContext(LibraryFindContext)
   if (!c?.region) return null
   const { region, count } = c
   return (
-    <p className="mt-2 whitespace-nowrap text-[11px] leading-snug text-text/55">
-      {count && count > 0 ? `${region.area} 도서관 ${count}곳에 있어요` : region.area}
-      {' · '}
-      <button type="button" onClick={c.change} className="text-text/45 underline underline-offset-2">
+    <p className="mt-1 text-[11px] leading-snug text-text/55">
+      <span className="whitespace-nowrap">
+        {count && count > 0 ? `${region.area}에 ${count}곳` : region.area} ·
+      </span>{' '}
+      <button type="button" onClick={c.change} className="whitespace-nowrap text-text/45 underline underline-offset-2">
         지역 변경
       </button>
     </p>
