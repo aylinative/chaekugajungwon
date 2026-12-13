@@ -42,11 +42,12 @@
 - 320·360·430px: 링크·소장 줄·교육청 링크 모두 한 줄, 가로 넘침 없음 / tsc·eslint 통과 / Codex 지적 6건 모두 반영
 
 ## 남은 것 (운영자)
-- [ ] Vercel 환경변수 DATA4LIBRARY_KEY (이름 통일 2026.12.11) — 없으면 소장 줄은 지역명만
-- [ ] 정보나루 일일 호출 한도·IP 등록 조건 확인(Vercel 고정 IP 없음)
+- [x] Vercel 환경변수 DATA4LIBRARY_KEY (이름 통일 2026.12.11) — 12.13 운영자 등록, 실서비스 소장 수 확인(금천구 4곳·수원시 25곳)
+- [ ] 정보나루 일일 호출 한도·IP 등록 조건 확인(Vercel 고정 IP 없음) — 한도는 IP 미등록 시 하루 500건(12.13 운영자), 소장 캐시 7일로 대응. IP 등록은 미정
 - [x] 개인정보처리방침 — 12.13 운영자: 고치지 않음(지역은 기기에만 저장 = 9조 '화면 설정을 기기에 저장'에 포함, 정보나루엔 ISBN·제목·지역만)
 - [ ] [요청→store] iOS 앱에 ExternalBrowser 플러그인 추가(open({url}) → UIApplication.shared.open, 사파리 앱) + 심사. 사이트는 플러그인이 있으면 자동으로 씀.
-- [ ] iOS 앱(7절) 실기기 확인 전 출시 금지(운영자). ↓ 12.11 메모 — 12.13에 /api/library-go·x-safari·플러그인 방식으로 처리함. 코드로 본 판단: Capacitor allowNavigation 밖 도메인은 사파리로 나감 →
+      — 12.14: store 탭이 플러그인 추가, TestFlight 1.0.2(빌드 6) 올림. 실기기 확인·심사 남음
+- [x] iOS 앱(7절) 실기기 확인 — 12.14 운영자, 앱 1.0.1에서 금천구·수원시가 사파리에서 제목 검색 결과로 열림 확인(library-go 새 창 방식). 1.0.2(플러그인)는 위 항목. ↓ 12.11 메모 — 12.13에 /api/library-go·x-safari·플러그인 방식으로 처리함. 코드로 본 판단: Capacitor allowNavigation 밖 도메인은 사파리로 나감 →
       GET·TEMPLATE·폴백은 사파리에서 결과가 열릴 것으로 예상. POST 2곳(금천·수원)은 사파리로 넘길 때 폼 본문이 빠질 수 있음
       (수원은 GET도 같은 결과라 iOS에선 GET으로 바꾸면 됨, 금천은 GET 무시 → 폴백 필요). 수정은 store 탭·운영자 승인 후.
 - [ ] 실기기: 안드로이드 뒤로 가기·새 창, 아이폰 사파리 로그인 유지
@@ -64,7 +65,7 @@
   원인(Capacitor WebViewDelegationHandler 코드 확인): decidePolicyFor가 그 주소의 host(bookgardening.co.kr)를 allowNavigation으로 보고 웹뷰 안 이동을 허용 →
   웹뷰가 x-safari-https 스킴을 못 열어 didFailProvisionalNavigation → errorPath(index.html, 오프라인 안내). GET 지역은 window.open → createWebViewWith → UIApplication.shared.open이라 정상.
 - 수정: 옛 앱의 POST 지역은 폴백(도서관 첫 화면 새 창 + 제목 복사 토스트), x-safari 이동·iOS 버전 판단 삭제. 새 앱(ExternalBrowser 플러그인) 경로는 그대로.
-- [ ] 운영자: 배포 후 아이폰 1.0.1에서 금천구·수원시·GET 지역 눌러 오프라인 화면 안 뜨는지 확인.
+- [x] 운영자: 배포 후 아이폰 1.0.1에서 금천구·수원시·GET 지역 눌러 오프라인 화면 안 뜨는지 확인 — 12.14 확인(아래 추가 수정 배포 후 '됐다').
 - 12.14 추가(운영자 실기기: 금천·수원이 제목 없이 첫 화면, '제목을 복사했어요'도 안 보임 — 새 창이 바로 사파리로 넘어가 토스트는 뒤에 남은 앱에 뜸):
   옛 앱의 POST 지역은 /api/library-go?area=&q=를 새 창(window.open)으로. Capacitor createWebViewWith는 새 창 주소를 도메인과 상관없이 UIApplication.shared.open
   → 사파리에서 library-go가 POST 전송. /api는 유니버설 링크 제외라 앱으로 안 돌아옴. 플러그인 실패 시도 같은 새 창으로.
