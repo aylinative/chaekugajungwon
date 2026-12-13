@@ -6,7 +6,9 @@ import type { LibrarySido } from '@/lib/libraryRegion'
 // 1) 판본 묶기: srchBooks(제목) → 제목(부제·괄호·띄어쓰기 정리)과 첫 작가가 같은 ISBN만 같은 책(최대 5, 출판사는 조건 아님)
 // 2) 판본마다 libSrchByBook(ISBN, 시·도) → libCode로 중복 제거 → 도서관 주소 목록
 // 3) 지역별 수 = 주소의 시·군·구가 같은 도서관 수
-// 캐시: Vercel 데이터 캐시 하루(unstable_cache). DB에 저장하지 않음. 실패는 캐시하지 않음(throw).
+// 캐시: Vercel 데이터 캐시 7일(unstable_cache, 2026.12.13 운영자 — 정보나루 하루 한도 500건(IP 미등록), 책 1권에 판본마다 2~6번 호출).
+//   캐시에는 계산 결과 { 지역: 곳 수 }만 — 안쪽 fetch(정보나루·Supabase)는 모두 no-store라 원본 응답(약 100KB)은 저장되지 않는다.
+//   DB에 저장하지 않음. 실패는 캐시하지 않음(throw).
 // 제목·작가는 요청값을 믿지 않고 우리 books(book_key=ISBN)에서 읽는다 — 캐시 키가 ISBN·시도뿐이라 우회·오염 불가.
 // 정보나루로 보내는 값은 ISBN·제목·지역 코드뿐(이용자 정보 없음).
 
@@ -87,6 +89,7 @@ async function holdingAddresses(isbn: string, region: string): Promise<{ libCode
 async function bookInfo(isbn: string): Promise<{ title: string; author: string }> {
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
   })
   const { data, error } = await sb.from('books').select('title, author').eq('book_key', isbn).maybeSingle()
   if (error) throw error // 실패는 캐시하지 않음
@@ -95,8 +98,9 @@ async function bookInfo(isbn: string): Promise<{ title: string; author: string }
 
 async function computeCounts(isbn: string, sido: LibrarySido): Promise<Record<string, number>> {
   const { title, author } = await bookInfo(isbn)
-  // 우리 DB에 없는 ISBN이면 판본 묶기 없이 그 ISBN만
-  const isbns = title ? await editionIsbns(isbn, title, author) : [isbn]
+  // 우리 DB에 없는 ISBN은 정보나루를 부르지 않는다(책 페이지는 DB 책만 있음 — 아무 ISBN으로 하루 호출 한도를 쓰지 않게, 2026.12.13)
+  if (!title) return {}
+  const isbns = await editionIsbns(isbn, title, author)
   const lists = await Promise.all(isbns.map((i) => holdingAddresses(i, REGION_CODE[sido])))
   const byLib = new Map<string, string>()
   for (const list of lists) for (const l of list) if (l.libCode) byLib.set(l.libCode, l.address)
@@ -114,4 +118,4 @@ async function computeCounts(isbn: string, sido: LibrarySido): Promise<Record<st
   return counts
 }
 
-export const getLibraryCounts = unstable_cache(computeCounts, ['library-holdings-v2'], { revalidate: 86400 })
+export const getLibraryCounts = unstable_cache(computeCounts, ['library-holdings-v3'], { revalidate: 604800 })

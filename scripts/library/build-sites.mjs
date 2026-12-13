@@ -21,19 +21,8 @@ const TEMPLATES = {
   '경기 안산시': 'https://lib.ansan.go.kr/KeywordSearchResult/{keyword}',
 };
 
-// 교육청 소속 도서관은 구·시 통합검색에 안 나온다 → 교육청 통합검색을 보조 링크로 (2026.12.11 확인: '감정호텔' 결과 나옴)
-const EDU_SITES = {
-  서울: {
-    name: '서울특별시교육청 통합도서관',
-    home: 'https://lib.sen.go.kr/lib/index.do',
-    search: { method: 'GET', action: 'https://lib.sen.go.kr/lib/intro/search/index.do', keywordField: 'search_text', extraFields: { menu_idx: '0', booktype: 'BOOKANDNONBOOK' } },
-  },
-  경기: {
-    name: '경기도교육청 통합도서관',
-    home: 'https://lib.goe.go.kr/lib/index.do',
-    search: { method: 'GET', action: 'https://lib.goe.go.kr/lib/intro/search/index.do', keywordField: 'search_text', extraFields: { menu_idx: '0', booktype: 'BOOKANDNONBOOK' } },
-  },
-};
+// 교육청 통합도서관 보조 링크는 2026.12.13 운영자 결정으로 삭제 — 서울·경기 시·군·구 사이트만 연결.
+// 교육청 소속 도서관 수(_edu)는 조사표(CSV) 참고용으로만 남긴다.
 const EDU_DOMAIN = { 서울: /sen.go.kr$/, 경기: /^lib.goe.go.kr$/ };
 const areaInfo = JSON.parse(fs.readFileSync('data/library-areas.json', 'utf8'));
 
@@ -71,7 +60,7 @@ for (const sido of ['서울', '경기']) {
     // 종로구는 정보나루 목록에 교육청 도서관만 있음(구립은 따로 조사) — 목록 기준으로 판단
     const eduCount = areaInfo.find((x) => x.sido === sido && x.area === area).domains
       .filter((d) => EDU_DOMAIN[sido].test(d.domain)).reduce((n, d) => n + d.count, 0);
-    sites.push({ sido, area, name: r.name, home: r.home, ...(search ? { search } : {}), ...(eduCount ? { hasEduOffice: true } : {}), _r: r, _edu: eduCount });
+    sites.push({ sido, area, name: r.name, home: r.home, ...(search ? { search } : {}), _r: r, _edu: eduCount });
   }
 }
 
@@ -108,12 +97,12 @@ export type LibrarySite = {
   name: string
   home: string
   search?: LibrarySearch
-  // 이 지역에 교육청 소속 도서관이 있음 → EDU_OFFICE_SITES[sido]를 보조 링크('교육청 도서관에서도 찾기')로
-  hasEduOffice?: true
 }
 
-// 교육청 통합도서관 — 구·시 통합검색에 안 나오는 교육청 소속 도서관용
-export const EDU_OFFICE_SITES: Record<'서울' | '경기', Omit<LibrarySite, 'sido' | 'area' | 'hasEduOffice'>> = ${JSON.stringify(EDU_SITES, null, 2)}
+// POST 지역(금천구·수원시)의 설정 — 아이폰 앱이 사파리에서 폼을 다시 보낼 때(/api/library-go) 서버도 이 목록을 쓴다
+export function findLibrarySite(area: string): LibrarySite | undefined {
+  return LIBRARY_SITES.find((s) => s.area === area)
+}
 
 export const LIBRARY_SITES: LibrarySite[] = ${JSON.stringify(clean, null, 2)}
 `;

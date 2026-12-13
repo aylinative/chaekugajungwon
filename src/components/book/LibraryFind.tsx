@@ -10,11 +10,12 @@ import type * as SitesModule from '@/data/librarySites'
 // 책 정보 카드 '📚 도서관에서 찾기 ›' (2026.12, 도서관찾기_작업지시서 1·3·4·5·8절)
 // - 책육아정원은 '어느 지역 도서관에 있는지(소장)'까지만. 대출 가능·예약·상호대차는 도서관 사이트에서.
 // - 누르면 중간 페이지 없이 지역 통합 도서관 사이트의 제목 검색 결과를 새 창으로. 지역은 처음 한 번만 시트로 묻는다.
-// - 링크는 오른쪽 칸 '책 정보 보기 ›' 다음 줄, 소장 줄·교육청 링크는 표지 줄 아래 카드 전체 폭
+// - 링크는 오른쪽 칸 '책 정보 보기 ›' 다음 줄, 소장 줄은 표지 줄 아래 카드 전체 폭
 //   (오른쪽 칸은 360px 화면에서 169px라 소장 줄이 한 줄로 안 들어감 — 2026.12.11 실측)
 // - 소장 줄: 지역이 있을 때만. 1곳 이상 '금천구 도서관 3곳에 있어요 · 지역 변경', 0곳·실패는 '금천구 · 지역 변경'
 //   (0곳이라고 말하지 않음 — 정보나루에 없는 구판이 있을 수 있어서). 마이페이지 설정이 없으므로 '지역 변경'은 늘 보임.
-// - 교육청 소속 도서관은 구·시 통합검색에 안 나와서, 그런 지역은 '교육청 도서관에서도 찾기 ›'를 함께 (운영자 2026.12.11)
+// - 서울·경기 시·군·구 통합 사이트만 연결('교육청 도서관에서도 찾기'는 2026.12.13 운영자 결정으로 삭제)
+// - 도서관 사이트는 늘 기본 브라우저로(저장된 도서관 로그인을 쓰게) — 아이폰 앱은 사파리 앱으로(lib/libraryOpen)
 // - 사이트 목록(src/data/librarySites.ts)과 시트는 첫 로딩에 넣지 않고 화면이 뜬 뒤 불러온다.
 const LibraryRegionSheet = dynamic(() => import('./LibraryRegionSheet'), { ssr: false })
 
@@ -33,10 +34,8 @@ const HOLDINGS_TIMEOUT_MS = 5000
 type Ctx = {
   region: LibraryRegion | null
   count: number | null
-  hasEdu: boolean
   find: () => void
   change: () => void
-  edu: () => void
 }
 const LibraryFindContext = createContext<Ctx | null>(null)
 
@@ -108,25 +107,21 @@ export default function LibraryFind({ isbn, title, children }: { isbn: string; t
   const keyword = libraryKeyword(title)
 
   // 클릭 안에서 동기로 — 사이트 목록이 아직 없으면(아주 드묾) 받은 뒤 다시 누르게
-  const go = (r: LibraryRegion, target: 'main' | 'edu' = 'main') => {
+  const go = (r: LibraryRegion) => {
     if (!sites) {
       loadSites().catch(() => {})
       showToast('잠시 후 다시 눌러 주세요')
       return
     }
     const site = sites.LIBRARY_SITES.find((s) => s.sido === r.sido && s.area === r.area)
-    const dest = target === 'edu' ? sites.EDU_OFFICE_SITES[r.sido] : site
-    if (!dest) return
-    const mode: LibraryOpenMode = openLibrarySearch(dest, keyword, showToast)
+    if (!site) return
+    const mode: LibraryOpenMode = openLibrarySearch(site, keyword, showToast)
     track('library_find_click', {
       sido: r.sido,
       area: r.area,
       mode: mode === 'template' ? 'get' : mode,
-      ...(target === 'edu' ? { target: 'edu_office' } : {}),
     })
   }
-
-  const hasEdu = Boolean(region && sites?.LIBRARY_SITES.find((s) => s.sido === region.sido && s.area === region.area)?.hasEduOffice)
 
   const loadAreaCounts = useCallback(
     (sido: LibrarySido) =>
@@ -137,10 +132,8 @@ export default function LibraryFind({ isbn, title, children }: { isbn: string; t
   const value: Ctx = {
     region,
     count,
-    hasEdu,
     find: () => (region ? go(region) : setSheet('find')),
     change: () => setSheet('change'),
-    edu: () => region && go(region, 'edu'),
   }
 
   return (
@@ -186,25 +179,18 @@ export function LibraryFindLink() {
   )
 }
 
-// 소장 줄 + 교육청 링크 — 오른쪽 칸(360px에서 169px)에는 한 줄로 안 들어가 표지 줄 아래 카드 전체 폭에 둔다
+// 소장 줄 — 오른쪽 칸(360px에서 169px)에는 한 줄로 안 들어가 표지 줄 아래 카드 전체 폭에 둔다
 export function LibraryFindHoldings() {
   const c = useContext(LibraryFindContext)
   if (!c?.region) return null
   const { region, count } = c
   return (
-    <div className="mt-2 space-y-0.5 text-[11px] leading-snug text-text/55">
-      <p className="whitespace-nowrap">
-        {count && count > 0 ? `${region.area} 도서관 ${count}곳에 있어요` : region.area}
-        {' · '}
-        <button type="button" onClick={c.change} className="text-text/45 underline underline-offset-2">
-          지역 변경
-        </button>
-      </p>
-      {c.hasEdu && (
-        <button type="button" onClick={c.edu} className="block whitespace-nowrap text-left underline underline-offset-2">
-          교육청 도서관에서도 찾기 ›
-        </button>
-      )}
-    </div>
+    <p className="mt-2 whitespace-nowrap text-[11px] leading-snug text-text/55">
+      {count && count > 0 ? `${region.area} 도서관 ${count}곳에 있어요` : region.area}
+      {' · '}
+      <button type="button" onClick={c.change} className="text-text/45 underline underline-offset-2">
+        지역 변경
+      </button>
+    </p>
   )
 }

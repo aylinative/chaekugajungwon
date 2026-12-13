@@ -15,38 +15,11 @@ export type LibrarySite = {
   name: string
   home: string
   search?: LibrarySearch
-  // 이 지역에 교육청 소속 도서관이 있음 → EDU_OFFICE_SITES[sido]를 보조 링크('교육청 도서관에서도 찾기')로
-  hasEduOffice?: true
 }
 
-// 교육청 통합도서관 — 구·시 통합검색에 안 나오는 교육청 소속 도서관용
-export const EDU_OFFICE_SITES: Record<'서울' | '경기', Omit<LibrarySite, 'sido' | 'area' | 'hasEduOffice'>> = {
-  "서울": {
-    "name": "서울특별시교육청 통합도서관",
-    "home": "https://lib.sen.go.kr/lib/index.do",
-    "search": {
-      "method": "GET",
-      "action": "https://lib.sen.go.kr/lib/intro/search/index.do",
-      "keywordField": "search_text",
-      "extraFields": {
-        "menu_idx": "0",
-        "booktype": "BOOKANDNONBOOK"
-      }
-    }
-  },
-  "경기": {
-    "name": "경기도교육청 통합도서관",
-    "home": "https://lib.goe.go.kr/lib/index.do",
-    "search": {
-      "method": "GET",
-      "action": "https://lib.goe.go.kr/lib/intro/search/index.do",
-      "keywordField": "search_text",
-      "extraFields": {
-        "menu_idx": "0",
-        "booktype": "BOOKANDNONBOOK"
-      }
-    }
-  }
+// POST 지역(금천구·수원시)의 설정 — 아이폰 앱이 사파리에서 폼을 다시 보낼 때(/api/library-go) 서버도 이 목록을 쓴다
+export function findLibrarySite(area: string): LibrarySite | undefined {
+  return LIBRARY_SITES.find((s) => s.area === area)
 }
 
 export const LIBRARY_SITES: LibrarySite[] = [
@@ -64,8 +37,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchKey": "ALL",
         "searchLibrary": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -93,8 +65,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "smart_manage_code": "GD,BR_150,MC_310,MB_250,ME_620,MD_550,MA_026,ME_619,MF_F012,MH_MH05,GD",
         "small_manage_code": ""
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -114,8 +85,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
     "search": {
       "method": "TEMPLATE",
       "template": "https://lib.gangseo.seoul.kr/KeywordSearchResult/{keyword}"
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -158,8 +128,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
     "search": {
       "method": "TEMPLATE",
       "template": "https://lib.guro.go.kr/#/search/ex?all=1%7Ck%7Ca%7C{keyword}"
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -185,8 +154,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
     "search": {
       "method": "TEMPLATE",
       "template": "https://www.nowonlib.kr/KeywordSearchResult/{keyword}"
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -203,8 +171,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "search_item": "",
         "manage_code": "MA,MB,MC,ME,MG,MJ,MF,MH,SA,MD,SB,SL,SM,SN,SO,SP,SK,SQ,SR,SS,ST,SU,SG,SH,SC"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -221,8 +188,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchLibrary": "ALL",
         "searchKey": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -239,8 +205,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "libraryCodes": "lib_MA,lib_MD,lib_MF,lib_ME,lib_MH,lib_MJ,lib_MK,lib_ML,lib_MC,lib_MN,lib_MP",
         "search_type": "L_TITLE"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -255,8 +220,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchType": "SIMPLE",
         "searchKey": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -272,8 +236,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchKey": "ALL",
         "searchManageCode": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -325,8 +288,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchType": "SIMPLE",
         "searchKey": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -342,8 +304,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "search_type": "detail",
         "search_item": "search_title"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -358,8 +319,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchType": "SIMPLE",
         "searchKey": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -374,8 +334,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchType": "SIMPLE",
         "searchKey": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -405,8 +364,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "library": "ALL",
         "search_type": "normal"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "서울",
@@ -483,8 +441,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchType": "SIMPLE",
         "searchManageCode": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "경기",
@@ -515,8 +472,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchKey": "ALL",
         "searchLibrary": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "경기",
@@ -558,8 +514,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "key": "11488",
         "manageCode": "BR,DK,GC,GR,HS,JG,MA,MS,PM,TJ,YG,YY,MD"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "경기",
@@ -615,8 +570,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchType": "SIMPLE",
         "searchKey": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "경기",
@@ -630,8 +584,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
       "extraFields": {
         "login": "N"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "경기",
@@ -723,8 +676,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchLibrary": "ALL",
         "searchField": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "경기",
@@ -810,8 +762,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "menu_idx": "9",
         "booktype": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "경기",
@@ -858,8 +809,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchType": "SIMPLE",
         "searchKey": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "경기",
@@ -874,8 +824,7 @@ export const LIBRARY_SITES: LibrarySite[] = [
         "searchType": "SIMPLE",
         "searchKey": "ALL"
       }
-    },
-    "hasEduOffice": true
+    }
   },
   {
     "sido": "경기",
@@ -905,7 +854,6 @@ export const LIBRARY_SITES: LibrarySite[] = [
       "extraFields": {
         "searchType": "SIMPLE"
       }
-    },
-    "hasEduOffice": true
+    }
   }
 ]
