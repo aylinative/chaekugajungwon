@@ -15,15 +15,17 @@ export default function BookIntro({
   description,
   sourceUrl,
   source,
+  libraryCredit = false,
 }: {
   description: string | null
   sourceUrl: string | null
   source: BookSourceName // lib/bookSource bookSourceName — 출처 표기할 책만 'yes24' | 'nl'
+  libraryCredit?: boolean // 책 페이지 '도서관에서 찾기' 소장 정보 출처를 같은 줄에 (2026.12)
 }) {
   const fromYes24 = source === 'yes24'
   const [expanded, setExpanded] = useState(false)
   const text = (description ?? '').trim()
-  if (!text && !source) return null
+  if (!text && !source && !libraryCredit) return null
 
   const long = text.length > EXPANDED_MAX
   // 모바일 카드 폭에서 한 줄 ≈ 28자 — 두 줄 안에 들어가는 짧은 소개는 '더보기'를 숨긴다
@@ -59,9 +61,11 @@ export default function BookIntro({
           )}
         </div>
       )}
-      {source && (
+      {(source || libraryCredit) && (
         <p className="mt-1 text-right text-[11px] text-text/35">
-          {fromYes24 ? '도서 DB 제공: 예스24' : '도서 정보 제공: 국립중앙도서관'}
+          {source && (fromYes24 ? '도서 DB 제공: 예스24' : '도서 정보 제공: 국립중앙도서관')}
+          {source && libraryCredit && ' · '}
+          {libraryCredit && '소장 정보: 도서관 정보나루'}
         </p>
       )}
     </div>
