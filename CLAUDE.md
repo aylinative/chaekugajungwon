@@ -500,6 +500,28 @@ UI 레퍼런스: TripAdvisor 홈 피드 구조 참고
     기록 카드에는 두지 않는다(2026.08 확정 — '후기 도움돼요'로 오독됨).
     세부 기록 페이지(/posts/[id])는 일기 전문·사진 보기·공유 링크·수정/삭제용으로 유지(댓글 제외 2026.10).
 
+■ 도서관에서 찾기(2026.12.11~13, wt/library-find — 작업지시서 data 탭 폴더 도서관찾기_작업지시서.md): 책 정보 카드 오른쪽 칸 '책 정보 보기 ›' 다음 줄 '📚 도서관에서 찾기 ›'
+  (components/book/LibraryFind — Provider + LibraryFindLink + LibraryFindHoldings). 책육아정원은 '어느 지역 도서관에 있는지(소장)'까지만, 대출·예약·상호대차는 도서관 사이트에서.
+  - 지역 없음 → 지역 시트(LibraryRegionSheet: 서울·경기만, 나머지 15개 시·도는 흐린 칩 + '다른 지역도 곧 오픈할게요') → 고르면 그 클릭 안에서 바로 이동. 칩 옆 숫자 = 그 책의 시·군·구별 소장 도서관 수(1곳 이상만).
+    지역 있음 → 시트 없이 바로. '지역 변경' → 시트만 닫고 소장 줄 갱신. 안드로이드·브라우저 뒤로 가기 = 시트만 닫기(history 한 칸).
+  - 도서관 사이트는 늘 기본 브라우저(외부)로 — 그 브라우저에 저장된 도서관 비밀번호·자동 로그인을 쓰게(12.13 운영자). 앱 안 브라우저 창(SFSafariViewController·웹뷰)은 공유 안 돼서 안 씀.
+    lib/libraryOpen: POST(숨은 form target=_blank, action 쿼리 유지 — 금천구·수원시) / GET / TEMPLATE(검색어가 경로·# 뒤) / 폴백(양평군 = 첫 화면 + 제목 복사 토스트). 검색어 = 제목에서 ':' 뒤·괄호 뺀 것.
+  - 아이폰 앱(UA BookgardeningApp/iOS)은 진짜 사파리 앱으로: ① 새 앱 = Capacitor.Plugins.ExternalBrowser.open({url})(https만 — http인 도봉구는 ②의 새 창) — POST 지역은 https://bookgardening.co.kr/api/library-go?area=&q=,
+    GET·폴백은 도서관 주소. 플러그인 실패 시 도서관 첫 화면 + 제목 안내. ② 옛 앱(플러그인 없음) = GET·폴백은 새 창(앱이 바깥 주소를 사파리로 넘김 — URL만 넘어가 POST 본문은 빠짐),
+    POST 지역은 x-safari-https://…/api/library-go(iOS 17 이상), 그 미만·버전 모름은 폴백. 웹·안드로이드는 새 창 그대로.
+    /api/library-go = librarySites의 POST 설정으로 자동 제출 숨은 폼 HTML(검색어 100자·이스케이프, no-store·noindex), POST 아닌 지역은 첫 화면 302, 모르는 지역 404. /api는 유니버설 링크 제외라 앱으로 안 돌아옴.
+    수원시 GET 전환 금지(POST 뒤 GET 주소는 manageCode가 빠져 새로 열면 0건).
+  - 지역 사이트(src/data/librarySites.ts, scripts/library/build-sites.mjs가 data/library-survey-results.json으로 생성 — 손으로 고치지 말 것) 정본 = 구글 시트
+    '책육아정원 도서관 찾기 — 지역별 연결 링크'(12.13 확인: 56곳 중 55곳 동작, 양평군만 폴백. 광명·광주·동두천은 결과가 페이지 안 작은 창). 교육청 통합도서관 보조 링크는 12.13 운영자 결정으로 삭제.
+  - 소장 줄(표지 줄 아래 카드 전체 폭 — 오른쪽 칸은 360px에서 169px라 한 줄 불가): '동대문구 도서관 21곳에 있어요 · 지역 변경' / 0곳·실패는 '동대문구 · 지역 변경'(0곳이라고 말하지 않음 — 구판 가능성).
+    출처: BookIntro 출처 줄 ' · 소장 정보: 도서관 정보나루'.
+  - 소장 수 API GET /api/library-holdings?isbn=&sido=&area= → { count, areas }(lib/libraryHoldings): books(book_key)의 제목·작가로 정보나루 srchBooks 판본 묶기(제목 정리 + 첫 작가 같을 때, 최대 5)
+    → libSrchByBook(region 11|31) → libCode 중복 제거 → 주소의 시·군·구별 수. 우리 DB에 없는 ISBN은 호출 안 함. unstable_cache 7일('library-holdings-v3', 정보나루 하루 500건 한도(IP 미등록) 대비),
+    캐시엔 계산 결과만(안쪽 fetch no-store), 실패는 캐시 안 함. 키 DATA4LIBRARY_KEY(서버 전용, Vercel 등록 완료 12.13). 화면은 렌더 뒤 1회 호출, 5초 넘으면 숫자 없이.
+  - 지역 저장: 기기 localStorage 'bg_library_region'만(lib/libraryRegionStore, 서버·DB 저장 안 함) — 개인정보처리방침 9조 '화면 설정을 기기에 저장'에 포함(12.13 운영자: 문구 수정 안 함).
+  - GA: library_find_click {sido, area, mode: post|get|fallback}, library_region_select {sido, area}. 위치 정보 안 보냄.
+  - ⚠️ [store] iOS 앱 ExternalBrowser 플러그인 추가·심사 예정(사이트는 있으면 자동 사용). 아이폰 실기기 확인은 운영자.
+
 10.3 '나도 추천해요' 바텀시트 (2026.07.31 신설)
 
 ■ 왜 시기를 묻는가
