@@ -16,7 +16,10 @@ import { gaSendingAllowed } from '@/lib/gaStart'
 // - 운영자 계정(users.is_operator)은 보내지 않음 — 운영자가 관리 화면을 자주 열어 숫자가 부풀지 않게.
 //   로그인은 카카오·구글·Apple 모두 페이지를 새로 불러오므로 마운트 때 한 번 확인하면 충분하다.
 // - 이 기기에서 수집 끄기(localStorage ga:optout=1)면 스크립트를 아예 불러오지 않음 — 개인정보처리방침의 거부 방법.
-// - 광고 기능 끔(구글 신호·광고 개인화). 화면 이동(page_view)은 GA4 '향상된 측정'의 브라우저 기록 변경으로 자동 집계.
+// - 구글 신호·광고 개인화(2026.12.14 운영자 — GA에서 켜 둠): 웹에서만 GA 설정을 따르고, 우리 앱(아이폰·안드로이드)에서는 끔.
+//   앱에서 켜면 애플 기준 '추적'이라 앱 추적 허용 팝업(ATT)·앱 수정·재심사가 필요하고, 앱스토어 신고('추적 안 함')와도 어긋난다.
+//   ⚠️ 앱에서도 켜려면 앱스토어 신고·ATT·플레이 데이터 보안을 먼저 바꿀 것. 개인정보처리방침에 이 구분이 적혀 있음.
+// - 화면 이동(page_view)은 GA4 '향상된 측정'의 브라우저 기록 변경으로 자동 집계.
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID
 // 구글 태그 관리자(GTM) 컨테이너 (2026.12.07 운영자 — 나중에 다른 태그용). GA와 같은 조건(운영자 제외·수집 끄기·시행일)으로 함께 불러옴.
@@ -95,18 +98,21 @@ export default function GoogleAnalytics() {
       w.gtag('js', new Date())
       w.gtag('set', 'user_properties', { app_platform: platform })
       w.gtag('config', GA_ID, {
-        allow_google_signals: false,
-        allow_ad_personalization_signals: false,
+        // 앱에서는 구글 신호·광고 개인화 끔(위 설명), 웹은 GA 관리 설정을 따름
+        ...(platform === 'web' ? {} : { allow_google_signals: false, allow_ad_personalization_signals: false }),
       })
       const s = document.createElement('script')
       s.async = true
       s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`
       document.head.appendChild(s)
-      // GTM 컨테이너 — 위와 같은 dataLayer를 씀(운영자가 준 설치 코드: gtm.js + gtag('js'), 'js'는 위에서 이미 넣음)
-      const t = document.createElement('script')
-      t.async = true
-      t.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`
-      document.head.appendChild(t)
+      // GTM 컨테이너 — 위와 같은 dataLayer를 씀(운영자가 준 설치 코드: gtm.js + gtag('js'), 'js'는 위에서 이미 넣음).
+      // 웹에서만 — GTM에 나중에 넣는 광고 태그 등이 앱에서 돌면 애플 '추적'(ATT 필요)이 될 수 있어서(2026.12.14)
+      if (platform === 'web') {
+        const t = document.createElement('script')
+        t.async = true
+        t.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`
+        document.head.appendChild(t)
+      }
     })
     return () => {
       cancelled = true
