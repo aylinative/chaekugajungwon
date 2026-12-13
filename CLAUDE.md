@@ -509,7 +509,9 @@ UI 레퍼런스: TripAdvisor 홈 피드 구조 참고
     lib/libraryOpen: POST(숨은 form target=_blank, action 쿼리 유지 — 금천구·수원시) / GET / TEMPLATE(검색어가 경로·# 뒤) / 폴백(양평군 = 첫 화면 + 제목 복사 토스트). 검색어 = 제목에서 ':' 뒤·괄호 뺀 것.
   - 아이폰 앱(UA BookgardeningApp/iOS)은 진짜 사파리 앱으로: ① 새 앱 = Capacitor.Plugins.ExternalBrowser.open({url})(https만 — http인 도봉구는 ②의 새 창) — POST 지역은 https://bookgardening.co.kr/api/library-go?area=&q=,
     GET·폴백은 도서관 주소. 플러그인 실패 시 도서관 첫 화면 + 제목 안내. ② 옛 앱(플러그인 없음) = GET·폴백은 새 창(앱이 바깥 주소를 사파리로 넘김 — URL만 넘어가 POST 본문은 빠짐),
-    POST 지역은 x-safari-https://…/api/library-go(iOS 17 이상), 그 미만·버전 모름은 폴백. 웹·안드로이드는 새 창 그대로.
+    POST 지역은 폴백(첫 화면 새 창 + 제목 복사). 웹·안드로이드는 새 창 그대로.
+    ⚠️ 앱 웹뷰에서 x-safari-https:// 이동 금지(2026.12.14, 1.0.1 '인터넷 연결이 안 됨'): Capacitor가 host(bookgardening.co.kr)를 allowNavigation으로 보고 웹뷰 안 이동을 허용 →
+    모르는 스킴이라 로드 실패 → errorPath(오프라인 화면). 바깥 주소는 window.open(새 창)으로 — 앱이 사파리로 넘긴다.
     /api/library-go = librarySites의 POST 설정으로 자동 제출 숨은 폼 HTML(검색어 100자·이스케이프, no-store·noindex), POST 아닌 지역은 첫 화면 302, 모르는 지역 404. /api는 유니버설 링크 제외라 앱으로 안 돌아옴.
     수원시 GET 전환 금지(POST 뒤 GET 주소는 manageCode가 빠져 새로 열면 0건).
   - 지역 사이트(src/data/librarySites.ts, scripts/library/build-sites.mjs가 data/library-survey-results.json으로 생성 — 손으로 고치지 말 것) 정본 = 구글 시트
