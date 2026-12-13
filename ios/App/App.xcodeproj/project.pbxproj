@@ -19,6 +19,7 @@
 		B00C0A012FF0000100AB0001 /* AppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00C0A022FF0000100AB0001 /* AppViewController.swift */; };
 		B00C0A032FF0000100AB0001 /* AppleLoginPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00C0A042FF0000100AB0001 /* AppleLoginPlugin.swift */; };
 		B00C0A062FF0000100AB0001 /* WebAuthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00C0A072FF0000100AB0001 /* WebAuthPlugin.swift */; };
+		B00C0A082FF0000100AB0001 /* ExternalBrowserPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00C0A092FF0000100AB0001 /* ExternalBrowserPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,6 +36,7 @@
 		B00C0A022FF0000100AB0001 /* AppViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewController.swift; sourceTree = "<group>"; };
 		B00C0A042FF0000100AB0001 /* AppleLoginPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleLoginPlugin.swift; sourceTree = "<group>"; };
 		B00C0A072FF0000100AB0001 /* WebAuthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAuthPlugin.swift; sourceTree = "<group>"; };
+		B00C0A092FF0000100AB0001 /* ExternalBrowserPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalBrowserPlugin.swift; sourceTree = "<group>"; };
 		B00C0A052FF0000100AB0001 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
@@ -75,6 +77,7 @@
 				B00C0A022FF0000100AB0001 /* AppViewController.swift */,
 				B00C0A042FF0000100AB0001 /* AppleLoginPlugin.swift */,
 				B00C0A072FF0000100AB0001 /* WebAuthPlugin.swift */,
+				B00C0A092FF0000100AB0001 /* ExternalBrowserPlugin.swift */,
 				B00C0A052FF0000100AB0001 /* App.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -174,6 +177,7 @@
 				B00C0A012FF0000100AB0001 /* AppViewController.swift in Sources */,
 				B00C0A032FF0000100AB0001 /* AppleLoginPlugin.swift in Sources */,
 				B00C0A062FF0000100AB0001 /* WebAuthPlugin.swift in Sources */,
+				B00C0A082FF0000100AB0001 /* ExternalBrowserPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -322,7 +326,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = kr.co.bookgardening.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -345,7 +349,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = kr.co.bookgardening.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
