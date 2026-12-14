@@ -6,6 +6,7 @@ import { RECOMMEND_GROUPS, AGE_LABEL_FULL } from '@/lib/groups'
 import { getGroupCards, fetchOperatorTags } from '@/lib/feed'
 import GroupBrowser from '@/components/feed/GroupBrowser'
 import BottomTabBar from '@/components/BottomTabBar'
+import ScrollTopOnEnter from '@/components/ScrollTopOnEnter'
 import GroupHomeLink from '@/components/feed/GroupHomeLink'
 import { cookies } from 'next/headers'
 import { FEED_TOGGLE_COOKIES, toggleOn } from '@/lib/feedToggleCookies'
@@ -102,6 +103,8 @@ export default async function GroupPage({
       </main>
 
       <BottomTabBar />
+      {/* 새로 들어오면 맨 위부터(뒤로 가기는 보던 위치 그대로) */}
+      <ScrollTopOnEnter />
     </div>
   )
 }

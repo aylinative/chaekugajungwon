@@ -28,6 +28,7 @@ import RecommendButton, { ThumbIcon } from '@/components/RecommendButton'
 import ShareButton from '@/components/ShareButton'
 import TextDensityMeter from '@/components/TextDensityMeter'
 import BottomTabBar from '@/components/BottomTabBar'
+import ScrollTopOnEnter from '@/components/ScrollTopOnEnter'
 
 // 책 단위 페이지 (CLAUDE.md 19.2) — 같은 책의 모든 기록이 한 URL에 누적된다.
 // Server Component SSR 필수 (크롤러가 내용을 읽어야 함). slug는 ISBN13(books.book_key).
@@ -505,6 +506,8 @@ export default async function BookPage({
       </main>
 
       <BottomTabBar />
+      {/* 새로 들어오면 맨 위부터(뒤로 가기는 보던 위치 그대로) */}
+      <ScrollTopOnEnter />
     </div>
   )
 }
