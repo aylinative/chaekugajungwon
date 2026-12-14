@@ -139,9 +139,13 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
 function NewsCard({ post }: { post: NewsListItem }) {
   return (
     <Link href={`/news/${post.id}`} className="flex gap-3 rounded-2xl border border-black/5 bg-surface p-3.5 active:opacity-80">
-      {post.firstBook && (
+      {/* 썸네일: 첫 책 표지, 책이 없으면 첫 사진(정사각, 잘라도 됨) */}
+      {post.firstBook ? (
         <BookCover src={post.firstBook.cover} title={post.firstBook.title} size="sm" className="h-20 w-14 shrink-0 rounded" />
-      )}
+      ) : post.firstPhoto ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={post.firstPhoto} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+      ) : null}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex items-center gap-1.5 text-[11px] text-text/45">
           <NewsBadge kind={post.kind} />

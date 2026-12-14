@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import BookCover from '@/components/BookCover'
+import NewsPhotoPicker from '@/components/news/NewsPhotoPicker'
 import {
   NEWS_BODY_MAX,
   NEWS_KIND_LABEL,
@@ -15,6 +16,7 @@ import {
   type NewsCatalogBook,
   type NewsKind,
   type NewsPayload,
+  type NewsPhoto,
   type StoreSite,
 } from '@/lib/newsShared'
 
@@ -33,6 +35,7 @@ export interface EditorInitial {
   isPinned: boolean
   showOnHome: boolean
   books: { bookId: string; title: string; author: string; publisher: string; cover: string; note: string }[]
+  photos: NewsPhoto[]
 }
 
 type ResolveState = 'loading' | 'ok' | 'fail'
@@ -98,6 +101,10 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
   const [searching, setSearching] = useState(false)
   // 책 이름 검색 칸 — 넣은 책이 없으면 늘 보이고, 있으면 '+ 책 추가'를 눌렀을 때만(2026.12.10 운영자 — 여러 권 넣을 수 있는 게 안 보였음)
   const [adding, setAdding] = useState(false)
+
+  // 사진(2026.12.15) — 본문 아래에 순서대로. 올리는 동안은 발행을 막는다
+  const [photos, setPhotos] = useState<NewsPhoto[]>(initial?.photos ?? [])
+  const [photoBusy, setPhotoBusy] = useState(false)
 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -247,6 +254,7 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
       sourceText: kind === 'book' ? sourceText : '',
       isPinned,
       showOnHome,
+      photos,
     }
     setSaving(true)
     try {
@@ -346,6 +354,9 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
             className="w-full resize-y rounded-xl border border-black/10 bg-surface px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-main"
           />
         </label>
+
+        {/* 사진 — 공지·책 소식 모두. 글에서는 본문 바로 아래 */}
+        <NewsPhotoPicker photos={photos} onChange={setPhotos} onBusyChange={setPhotoBusy} />
 
         {kind === 'book' && (
           <section className="space-y-3 rounded-2xl border border-dashed border-black/15 bg-surface p-3">
@@ -561,10 +572,18 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
           <button
             type="button"
             onClick={submit}
-            disabled={saving || pendingResolve}
+            disabled={saving || pendingResolve || photoBusy}
             className="min-h-12 w-full rounded-xl bg-main text-base font-semibold text-white disabled:opacity-50"
           >
-            {saving ? '저장 중…' : pendingResolve ? '책 정보를 찾는 중…' : editing ? '수정 저장' : '발행하기'}
+            {saving
+              ? '저장 중…'
+              : photoBusy
+                ? '사진 올리는 중…'
+                : pendingResolve
+                  ? '책 정보를 찾는 중…'
+                  : editing
+                    ? '수정 저장'
+                    : '발행하기'}
           </button>
         </div>
       </div>

@@ -15,6 +15,14 @@ export const NEWS_NOTE_MAX = 40 // 책 한 줄 소개 — 휴대폰 폭에서 2�
 export const NEWS_SOURCE_MAX = 200
 export const NEWS_PIN_MAX = 2 // 목록 맨 위 고정은 2개까지
 export const NEWS_BOOKS_MAX = 30 // 글 하나에 넣는 책 상한(화면이 너무 길어지지 않게)
+export const NEWS_PHOTOS_MAX = 10 // 글 하나에 넣는 사진 상한 (작업지시서 4-1)
+export const NEWS_CAPTION_MAX = 60 // 사진 설명 — 사진 아래 작은 글씨 + 대체 텍스트
+export const NEWS_IMAGES_BUCKET = 'news-images' // 운영자가 직접 올린 사진만 저장(외부 이미지는 복사하지 않음)
+
+export interface NewsPhoto {
+  url: string
+  caption: string
+}
 
 // 책 카드에 쓰는 책 정보 — /api/books/search의 items[]와 같은 모양(CatalogBookInput 호환)
 export interface NewsCatalogBook {
@@ -65,12 +73,13 @@ export interface NewsPayload {
   sourceText: string
   isPinned: boolean
   showOnHome: boolean
+  photos: NewsPhoto[] // 본문 아래에 순서대로
 }
 
 // 본문 → 문단 블록 (빈 줄로 문단 구분). 책육아 글의 자동 정리는 다음 단계에서 이 위에 더한다
-export type NewsBlock = { type: 'p'; text: string }
+export type NewsBlock = { type: 'p'; text: string } | { type: 'img'; url: string; caption?: string }
 
-export function bodyToBlocks(body: string): NewsBlock[] {
+export function bodyToBlocks(body: string): { type: 'p'; text: string }[] {
   return body
     .replace(/\r\n/g, '\n')
     .split(/\n\s*\n/)
@@ -84,4 +93,9 @@ export function introOf(body: string): string {
   const firstLine = body.replace(/\r\n/g, '\n').split('\n').map((l) => l.trim()).find(Boolean) ?? ''
   const m = firstLine.match(/^.*?[.?!。](?=\s|$)/)
   return (m ? m[0] : firstLine).slice(0, 120)
+}
+
+// 글의 사진 블록 → 사진 목록 (수정 화면·목록 썸네일)
+export function photosOf(blocks: NewsBlock[] | null | undefined): NewsPhoto[] {
+  return (blocks ?? []).flatMap((b) => (b.type === 'img' && b.url ? [{ url: b.url, caption: b.caption ?? '' }] : []))
 }

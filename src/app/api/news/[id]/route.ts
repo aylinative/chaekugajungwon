@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server'
+import { photosOf, type NewsBlock } from '@/lib/newsShared'
 import { revalidatePath } from 'next/cache'
 import {
   checkPinLimit,
   operatorClient,
   parseNewsPayload,
   postRow,
+  removeDroppedPhotos,
   replacePostBooks,
   resolveBookRows,
   setHomeStrip,
@@ -23,11 +25,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { data: existing } = await supabase
     .from('news_posts')
-    .select('id, is_pinned, show_on_home, hidden_at')
+    .select('id, is_pinned, show_on_home, hidden_at, blocks')
     .eq('id', id)
     .maybeSingle()
   if (!existing) return NextResponse.json({ error: '글을 찾지 못했어요.' }, { status: 404 })
-  const prev = existing as { is_pinned: boolean; show_on_home: boolean; hidden_at: string | null }
+  const prev = existing as { is_pinned: boolean; show_on_home: boolean; hidden_at: string | null; blocks: NewsBlock[] | null }
+  // 사진 칸 없이 온 요청(사진 기능 전 화면)이면 기존 사진을 그대로 둔다 — 실수로 전부 지워지지 않게
+  if (parsed.keepPhotos) parsed.photos = photosOf(prev.blocks)
 
   // 숨긴 글은 고정해도 보이지 않으니 상한 확인은 보이는 글일 때만
   if (!prev.hidden_at && parsed.isPinned && !prev.is_pinned) {
@@ -45,6 +49,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     console.error('News update error:', error)
     return NextResponse.json({ error: '글 저장에 실패했어요.' }, { status: 500 })
   }
+
+  // 글에서 빠진 사진 파일 정리(글 저장이 끝난 뒤 — 실패해도 글은 그대로)
+  await removeDroppedPhotos(supabase, prev.blocks, parsed.photos)
 
   // 홈 띠: 숨긴 글은 값만 바꾸고(유일 인덱스는 보이는 글만 셈), 보이는 글을 켜면 다른 글의 띠를 끈다
   let homeError: string | null = null

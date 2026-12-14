@@ -4,12 +4,17 @@ import { findOrCreateBook } from '@/lib/bookUpsert'
 import {
   NEWS_BODY_MAX,
   NEWS_BOOKS_MAX,
+  NEWS_CAPTION_MAX,
+  NEWS_IMAGES_BUCKET,
+  NEWS_PHOTOS_MAX,
   NEWS_NOTE_MAX,
   NEWS_PIN_MAX,
   NEWS_SOURCE_MAX,
   NEWS_TITLE_MAX,
   bodyToBlocks,
   introOf,
+  photosOf,
+  type NewsBlock,
   type NewsKind,
   type NewsPayload,
 } from '@/lib/newsShared'
@@ -30,7 +35,7 @@ const KINDS: NewsKind[] = ['notice', 'book', 'guide']
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 
 // 요청 값 검사·정리. 문제가 있으면 { error }
-export function parseNewsPayload(raw: unknown): NewsPayload | { error: string } {
+export function parseNewsPayload(raw: unknown): (NewsPayload & { keepPhotos: boolean }) | { error: string } {
   const r = (raw ?? {}) as Record<string, unknown>
   const kind = r.kind as NewsKind
   if (!KINDS.includes(kind)) return { error: '분류를 골라 주세요.' }
@@ -59,6 +64,21 @@ export function parseNewsPayload(raw: unknown): NewsPayload | { error: string } 
     else return { error: '책 정보가 올바르지 않아요.' }
   }
 
+  // 사진 — 우리 news-images 버킷에 올린 파일 주소만 받는다(외부 이미지 주소 차단)
+  // photos 칸이 아예 없으면(사진 기능 전 화면이 보낸 요청) null → 수정 API가 기존 사진을 그대로 둔다
+  if (r.photos !== undefined && !Array.isArray(r.photos)) return { error: '사진 정보가 올바르지 않아요.' }
+  const keepPhotos = r.photos === undefined
+  const rawPhotos = Array.isArray(r.photos) ? r.photos : []
+  if (rawPhotos.length > NEWS_PHOTOS_MAX) return { error: `사진은 ${NEWS_PHOTOS_MAX}장까지 넣을 수 있어요.` }
+  const photos: NewsPayload['photos'] = []
+  for (const ph of rawPhotos as Record<string, unknown>[]) {
+    const url = str(ph?.url)
+    if (!newsImagePath(url)) return { error: '사진 주소가 올바르지 않아요. 사진을 다시 올려 주세요.' }
+    const caption = str(ph?.caption).trim()
+    if (caption.length > NEWS_CAPTION_MAX) return { error: `사진 설명은 ${NEWS_CAPTION_MAX}자까지예요.` }
+    if (!photos.some((x) => x.url === url)) photos.push({ url, caption })
+  }
+
   const showSource = r.showSource === true
   const sourceText = str(r.sourceText).trim().slice(0, NEWS_SOURCE_MAX)
 
@@ -71,7 +91,28 @@ export function parseNewsPayload(raw: unknown): NewsPayload | { error: string } 
     sourceText,
     isPinned: r.isPinned === true,
     showOnHome: r.showOnHome === true,
+    photos,
+    keepPhotos,
   }
+}
+
+// 사진 공개 주소 → 버킷 안 경로(posts/uuid.jpg). 우리 버킷 주소가 아니면 null
+const IMAGE_URL_PREFIX = `${(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '')}/storage/v1/object/public/${NEWS_IMAGES_BUCKET}/`
+export function newsImagePath(url: string): string | null {
+  if (!url.startsWith(IMAGE_URL_PREFIX)) return null
+  const path = url.slice(IMAGE_URL_PREFIX.length)
+  return /^posts\/[0-9a-f-]{36}\.jpg$/i.test(path) ? path : null
+}
+
+// 글에서 빠진 사진 파일 지우기(수정·사진 삭제 후). 실패해도 글 저장은 그대로(파일만 남음)
+export async function removeDroppedPhotos(supabase: SupabaseClient, before: NewsBlock[] | null, after: NewsPayload['photos']) {
+  const keep = new Set(after.map((p) => p.url))
+  const paths = photosOf(before)
+    .filter((p) => !keep.has(p.url))
+    .flatMap((p) => newsImagePath(p.url) ?? [])
+  if (paths.length === 0) return
+  const { error } = await supabase.storage.from(NEWS_IMAGES_BUCKET).remove(paths)
+  if (error) console.error('News photo remove error:', error)
 }
 
 // news_posts 행 값 — 홈 띠(show_on_home)는 글·책이 다 저장된 뒤 setHomeStrip으로 따로 켠다
@@ -81,7 +122,8 @@ export function postRow(p: NewsPayload) {
     title: p.title,
     intro: introOf(p.body) || null,
     body_raw: p.body || null,
-    blocks: bodyToBlocks(p.body),
+    // 본문 문단 다음에 사진(운영자가 정한 순서)
+    blocks: [...bodyToBlocks(p.body), ...p.photos.map((ph) => ({ type: 'img' as const, url: ph.url, ...(ph.caption ? { caption: ph.caption } : {}) }))],
     show_source: p.showSource,
     source_text: p.sourceText || null,
     is_pinned: p.isPinned,

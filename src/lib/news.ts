@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { NewsBlock, NewsKind } from '@/lib/newsShared'
+import { photosOf, type NewsBlock, type NewsKind } from '@/lib/newsShared'
 
 // 정원 소식 조회 (2026.12.01, 서버 전용) — 목록·상세·홈 진입점(헤더 새 글 점·홈 띠)
 
@@ -12,6 +12,7 @@ export interface NewsListItem {
   publishedAt: string
   bookCount: number
   firstBook: { title: string; cover: string | null } | null
+  firstPhoto: string | null // 책이 없는 글(공지 등)의 목록 썸네일
 }
 
 interface ListRow {
@@ -21,11 +22,12 @@ interface ListRow {
   intro: string | null
   is_pinned: boolean
   published_at: string
+  blocks: NewsBlock[] | null
   news_post_books: { sort: number; books: { title: string; cover_image_url: string | null } | null }[]
 }
 
 const LIST_SELECT =
-  'id, kind, title, intro, is_pinned, published_at, news_post_books(sort, books(title, cover_image_url))'
+  'id, kind, title, intro, is_pinned, published_at, blocks, news_post_books(sort, books(title, cover_image_url))'
 
 function toListItem(r: ListRow): NewsListItem {
   const first = [...(r.news_post_books ?? [])].sort((a, b) => a.sort - b.sort)[0]?.books ?? null
@@ -38,6 +40,7 @@ function toListItem(r: ListRow): NewsListItem {
     publishedAt: r.published_at,
     bookCount: r.news_post_books?.length ?? 0,
     firstBook: first ? { title: first.title, cover: first.cover_image_url } : null,
+    firstPhoto: photosOf(r.blocks)[0]?.url ?? null,
   }
 }
 

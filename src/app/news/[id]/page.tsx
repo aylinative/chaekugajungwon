@@ -8,6 +8,8 @@ import BottomTabBar from '@/components/BottomTabBar'
 import ShareButton from '@/components/ShareButton'
 import NewsBadge from '@/components/news/NewsBadge'
 import NewsBookCard from '@/components/news/NewsBookCard'
+import NewsPhotos from '@/components/news/NewsPhotos'
+import { photosOf } from '@/lib/newsShared'
 
 // 같은 요청 안에서 generateMetadata와 본문이 조회를 나눠 쓴다
 const loadPost = cache(async (id: string) => {
@@ -20,13 +22,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const post = await loadPost(id)
   if (!post || post.hidden) return { title: '정원 소식 | 책육아정원', robots: { index: false } }
   const description = post.intro ?? `${post.title} — 책육아정원 정원 소식`
-  // 공유 미리보기 이미지는 사이트 기본 이미지(작업지시서 Step 3)
+  // 공유 미리보기 이미지: 글에 사진이 있으면 첫 사진, 없으면 사이트 기본 이미지(작업지시서 Step 3)
+  const image = photosOf(post.blocks)[0]?.url ?? '/icon-512.png'
   return {
     title: `${post.title} | 정원 소식 | 책육아정원`,
     description,
     alternates: { canonical: `/news/${post.id}` },
-    openGraph: { type: 'article', title: post.title, description, images: ['/icon-512.png'] },
-    twitter: { card: 'summary', title: post.title, description, images: ['/icon-512.png'] },
+    openGraph: { type: 'article', title: post.title, description, images: [image] },
+    twitter: { card: image === '/icon-512.png' ? 'summary' : 'summary_large_image', title: post.title, description, images: [image] },
   }
 }
 
@@ -48,6 +51,8 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ id:
     getNewsList(supabase, 4),
   ])
   const otherPosts = others.filter((o) => o.id !== post.id).slice(0, 3)
+  const paragraphs = post.blocks.flatMap((b) => (b.type === 'p' ? [b.text] : []))
+  const photos = photosOf(post.blocks)
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
@@ -73,15 +78,18 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ id:
           <h1 className="text-[23px] font-bold leading-snug text-text [text-wrap:balance]">{post.title}</h1>
         </div>
 
-        {post.blocks.length > 0 && (
+        {paragraphs.length > 0 && (
           <div className="space-y-3">
-            {post.blocks.map((b, i) => (
+            {paragraphs.map((text, i) => (
               <p key={i} className="whitespace-pre-line text-base leading-[1.75] text-text">
-                {b.text}
+                {text}
               </p>
             ))}
           </div>
         )}
+
+        {/* 운영자가 올린 사진 — 본문 바로 아래, 누르면 크게 보기 */}
+        {photos.length > 0 && <NewsPhotos photos={photos} />}
 
         {post.books.length > 0 && (
           <div className="space-y-3">
