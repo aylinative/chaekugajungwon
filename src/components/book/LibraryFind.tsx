@@ -74,6 +74,7 @@ export default function LibraryFind({ isbn, title, children }: { isbn: string; t
 
   const fetchCounts = useCallback(
     async (r: LibraryRegion): Promise<{ count: number | null; areas: Record<string, number> }> => {
+      if (!isbn) return { count: null, areas: {} } // 책 번호가 없는 책(기록 상세 등) — 묻지 않음
       const qs = new URLSearchParams({ isbn, sido: r.sido, area: r.area })
       const res = await fetch(`/api/library-holdings?${qs}`, { signal: AbortSignal.timeout(HOLDINGS_TIMEOUT_MS) })
       if (!res.ok) return { count: null, areas: {} }

@@ -9,12 +9,14 @@ import { readOrderById, readOrderLabel } from '@/lib/readOrder'
 import { getBookDistribution } from '@/lib/distribution'
 import BookmarkButton from '@/components/BookmarkButton'
 import BookIntro from '@/components/book/BookIntro'
+import LibraryFind, { LibraryFindHoldings, LibraryFindLink } from '@/components/book/LibraryFind'
 import { bookSourceName } from '@/lib/bookSource'
 import RecommendButton, { ThumbIcon } from '@/components/RecommendButton'
 import ShareButton from '@/components/ShareButton'
 import TextDensityMeter from '@/components/TextDensityMeter'
 import PostPhotos from '@/components/post/PostPhotos'
 import BottomTabBar from '@/components/BottomTabBar'
+import ScrollTopOnEnter from '@/components/ScrollTopOnEnter'
 import PostActionsMenu from '@/components/post/PostActionsMenu'
 import BlockedCover from '@/components/report/BlockedCover'
 import RecordNudge from '@/components/book/RecordNudge'
@@ -256,6 +258,8 @@ export default async function PostDetailPage({
         <section className="rounded-2xl bg-surface p-4 shadow-sm">
           {/* 표지·제목 쪽 전체 = 이 책 페이지(다른 사람 기록까지 모인 곳)로 (2026.11.24 운영자).
               링크 안에 링크를 넣을 수 없어, 영역을 덮는 링크를 깔고 '책 정보 보기'(외부)만 그 위로 올린다 */}
+          {/* 도서관에서 찾기 — 책 페이지와 같은 카드 구성(2026.12.15 운영자: 기록 상세 책 정보 카드에도) */}
+          <LibraryFind isbn={book?.book_key ?? ''} title={book?.title ?? ''}>
           <div className="relative flex gap-4">
             {book?.book_key && (
               <Link
@@ -301,13 +305,22 @@ export default async function PostDetailPage({
                   책 정보 보기 ›
                 </a>
               )}
+              {/* 책 페이지로 가는 덮개 링크 위로 올림 */}
+              {book?.book_key && (
+                <div className="relative z-10">
+                  <LibraryFindLink />
+                  <LibraryFindHoldings />
+                </div>
+              )}
             </div>
           </div>
+          </LibraryFind>
           {/* 책 소개 2줄 + 더보기, 예스24 책이면 출처 — 책 페이지와 같은 자리 (2026.11.17) */}
           <BookIntro
             description={book?.description ?? null}
             sourceUrl={book?.source_url ?? null}
             source={bookSourceName(book?.source_url)}
+            libraryCredit={Boolean(book?.book_key)}
           />
           {/* 나도 추천해요 + 저장 + 공유 — 책 페이지 책 정보 영역과 같은 줄(책 단위). 공유 링크는 이 기록 */}
           {bookId && (
@@ -449,6 +462,8 @@ export default async function PostDetailPage({
       </main>
 
       <BottomTabBar />
+      {/* 새로 들어오면 맨 위부터(뒤로 가기는 보던 위치 그대로) */}
+      <ScrollTopOnEnter />
     </div>
   )
 }
