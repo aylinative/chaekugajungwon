@@ -44,10 +44,16 @@ export const metadata: Metadata = {
     // 공유·네이버 미리보기 기본 이미지(책·기록 페이지는 표지로 덮어씀)
     images: ["/icon-512.png"],
   },
-  // 네이버 서치어드바이저 소유확인 메타 태그 — Vercel 환경변수 NAVER_SITE_VERIFICATION(content 값만)
-  ...(process.env.NAVER_SITE_VERIFICATION
-    ? { verification: { other: { "naver-site-verification": process.env.NAVER_SITE_VERIFICATION } } }
-    : {}),
+  // 검색엔진 소유확인 메타 태그 — 네이버: Vercel 환경변수 NAVER_SITE_VERIFICATION(content 값만)
+  // 빙 웹마스터(2026.12.14, 운영자 구글 계정 gatae0425로 로그인한 Bing Webmaster Tools): msvalidate.01 — 지우면 인증이 풀림
+  verification: {
+    other: {
+      ...(process.env.NAVER_SITE_VERIFICATION
+        ? { "naver-site-verification": process.env.NAVER_SITE_VERIFICATION }
+        : {}),
+      "msvalidate.01": "72F13A236D8D1AF1A8AB631B96BDFE1D",
+    },
+  },
   twitter: {
     card: "summary_large_image",
   },
