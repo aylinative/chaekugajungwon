@@ -584,7 +584,7 @@ function RecommendCreateInner() {
     }
 
     if (!memo.trim()) {
-      setSubmitError('책육아 일기를 입력해주세요.')
+      setSubmitError('그림책 일기를 입력해주세요.')
       return
     }
     // 대충 쓴 글 막기 — 공백·문장부호 빼고 5자 이상 (2026.12.04 운영자)
@@ -1094,7 +1094,7 @@ function RecommendCreateInner() {
           <div>
             {/* 제목 줄 오른쪽 = 일기 날짜(기본 오늘, 눌러서 휴대폰 날짜 선택기). 그날 아이 나이는 표시 안 함(2026.11.19 운영자) */}
             <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-sm font-medium">책육아 일기</p>
+              <p className="text-sm font-medium">그림책 일기</p>
               <label className="relative flex items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-xs text-text/70">
                 📅 {formatYmd(diaryDate)}
                 {diaryDate === todayKST() && <span className="text-text/40">(오늘)</span>}
