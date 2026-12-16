@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { revalidateFeed } from '@/lib/cacheTags'
+import { pingPostAndBook } from '@/lib/indexNow'
 import { createServerSupabase } from '@/lib/supabase-server'
 import { RECOMMEND_GROUPS } from '@/lib/groups'
 import { resolveTagPicks, type TagPayload } from '@/lib/topicSave'
@@ -333,5 +334,6 @@ export async function PATCH(
   // 홈·책 페이지·상세·마이페이지 캐시 반영
   revalidatePath('/', 'layout')
   revalidateFeed()
+  pingPostAndBook(postId) // 검색엔진에 바뀐 기록·책 주소 알림(lib/indexNow)
   return NextResponse.json({ success: true, postId })
 }

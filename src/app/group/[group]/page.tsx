@@ -4,6 +4,10 @@ import { notFound } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabase-server'
 import { RECOMMEND_GROUPS, AGE_LABEL_FULL } from '@/lib/groups'
 import { getGroupCards, fetchOperatorTags } from '@/lib/feed'
+import { groupDescription, groupJsonLd, jsonLdString } from '@/lib/seo'
+
+// 구조화 데이터·설명의 절대 주소용 (sitemap과 같은 값)
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 import GroupBrowser from '@/components/feed/GroupBrowser'
 import BottomTabBar from '@/components/BottomTabBar'
 import ScrollTopOnEnter from '@/components/ScrollTopOnEnter'
@@ -26,8 +30,15 @@ export async function generateMetadata({
   const { group } = await params
   const g = RECOMMEND_GROUPS.find((x) => x.value === group)
   if (!g) return { title: '그림책 추천 | 책육아정원' }
+  // 시기마다 다른 설명 + 책 수(공개 피드 캐시라 추가 DB 비용 거의 없음) — 2026.12.16 SEO
+  const data = await getGroupCards(await createServerSupabase(), group)
+  const title = `${g.label}(${AGE_LABEL_FULL[g.label] ?? ''}) 그림책 추천 | 책육아정원`
+  const description = groupDescription(g.label, data?.cards.length ?? 0)
   return {
-    title: `${g.label}(${AGE_LABEL_FULL[g.label] ?? ''}) 그림책 추천 | 책육아정원`,
+    title,
+    description,
+    alternates: { canonical: `/group/${g.value}` },
+    openGraph: { title, description, url: `/group/${g.value}`, type: 'website' },
   }
 }
 
@@ -77,6 +88,21 @@ export default async function GroupPage({
       </header>
 
       <main className="mx-auto w-full max-w-md flex-1 px-4 pb-10 pt-4">
+        {/* 검색엔진·AI용 구조화 데이터 — 이 시기 추천 책 목록(추천순 앞 30권, lib/seo) */}
+        {data.cards.length > 0 && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: jsonLdString(
+                groupJsonLd({
+                  url: `${SITE_URL}/group/${data.value}`,
+                  label: data.label,
+                  books: data.cards.map((c) => ({ url: `${SITE_URL}/book/${encodeURIComponent(c.isbn)}`, title: c.title })),
+                }),
+              ),
+            }}
+          />
+        )}
         {data.cards.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-20 text-center">
             <span className="text-3xl">🌱</span>

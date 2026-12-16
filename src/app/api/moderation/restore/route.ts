@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { revalidateFeed } from '@/lib/cacheTags'
+import { pingPostAndBook } from '@/lib/indexNow'
 import { createServerSupabase, getIsOperator } from '@/lib/supabase-server'
 
 // 숨김 복구 — 운영자 전용. { type: 'post', id } 기록의 hidden_at을 null로.
@@ -31,5 +32,6 @@ export async function POST(request: Request) {
 
   revalidatePath('/', 'layout')
   revalidateFeed()
+  pingPostAndBook(String(id)) // 검색엔진에 다시 보이는 기록·책 주소 알림(lib/indexNow)
   return NextResponse.json({ success: true })
 }

@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabase-server'
 import { AGE_LABEL_FULL, sortGroupLabelsByAge } from '@/lib/groups'
 import { computeBookDistribution } from '@/lib/distribution'
+import { bookDescription, bookJsonLd, jsonLdString } from '@/lib/seo'
 import {
   getDistributionSummary,
   MIN_VOTERS_FOR_DISTRIBUTION,
@@ -91,6 +92,9 @@ const POSTS_SELECT = `id, user_id, text_density, child_reaction, content, create
 
 // React cache() — generateMetadata와 본문이 같은 요청 안에서 조회를 공유(중복 제거).
 // 캐시 키는 원시값(isbn/bookId)만 — supabase 클라이언트를 인자로 넘기면 매번 달라 중복제거가 안 됨.
+// 구조화 데이터의 절대 주소용 (sitemap·robots와 같은 값)
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+
 const getBook = cache(async (isbnParam: string): Promise<BookRow | null> => {
   const isbn = decodeURIComponent(isbnParam)
   const supabase = await createServerSupabase()
@@ -134,7 +138,7 @@ export async function generateMetadata({
   const book = await getBook(isbn)
   if (!book?.title) return { title: '그림책 | 책육아정원' }
 
-  const [posts, likes] = await Promise.all([getBookPosts(book.id), getBookLikes(book.id)])
+  const [posts, likes, operatorTopics] = await Promise.all([getBookPosts(book.id), getBookLikes(book.id), getBookTopics(book.id)])
   const distribution = computeBookDistribution(likes, posts)
 
   // 타이틀의 {시기}: 표 5개 이상이면 분포의 최빈 시기, 미만이면 작성자가 고른 시기 중 가장 어린 것 (19.2-4)
@@ -150,10 +154,18 @@ export async function generateMetadata({
   const recordCount = posts.length
   const periodPart = label ? ` - ${label}(${AGE_LABEL_FULL[label] ?? ''})` : ''
   const title = `${book.title}${periodPart} 그림책 추천 | 책육아정원`
-  const description =
-    recordCount > 0
-      ? `${book.title} — ${recordCount}개의 책육아 기록과 추천 시기를 확인해보세요.`
-      : `${book.title} — 아이와 함께 읽고 우리 아이 반응을 첫 기록으로 남겨 보세요.`
+  // 설명에 실제 정보(시기·기록 수·아이 반응·주제)를 — 검색 결과·AI 답변이 인용하기 좋게 (2026.12.16, lib/seo)
+  const recordTopics = aggregateTopics(posts)
+  const topicNames = [...recordTopics, ...operatorTopics.filter((t) => !recordTopics.some((r) => r.name === t.name))].map((t) => t.name)
+  const description = bookDescription({
+    title: book.title,
+    author: book.author,
+    label,
+    recordCount,
+    peopleCount: new Set(posts.map((p) => p.user_id)).size,
+    reactions: posts.map((p) => p.child_reaction),
+    topics: topicNames,
+  })
   const image = book.cover_image_url || undefined
 
   return {
@@ -328,6 +340,26 @@ export default async function BookPage({
       </header>
 
       <main className="mx-auto w-full max-w-md flex-1 px-4 pb-10 pt-4">
+        {/* 검색엔진·AI용 구조화 데이터 — 공개된 정보만(나만 보기 일기 제외, lib/seo) */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLdString(
+              bookJsonLd({
+                url: `${SITE_URL}/book/${encodeURIComponent(decodeURIComponent(isbn))}`,
+                isbn: decodeURIComponent(isbn),
+                title: book.title ?? '',
+                author: book.author,
+                publisher: book.publisher,
+                publishedDate: book.published_date,
+                image: book.cover_image_url,
+                description: book.description ?? null,
+                labels: sortGroupLabelsByAge([...new Set(posts.flatMap((p) => (p.post_groups ?? []).map((g) => g.group_name)))]),
+                topics: topics.map((t) => t.name),
+              }),
+            ),
+          }}
+        />
         {/* 책 정보 — 홈 시기 섹션·더보기에서 들어오면 좌우로 밀어 같은 목록의 이전/다음 책 */}
         <BookSwipeNav isbn={isbn}>
         <section className="rounded-2xl bg-surface p-4 shadow-sm">

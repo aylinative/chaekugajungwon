@@ -4,6 +4,7 @@ import { DIARY_TOO_LONG_MESSAGE, DIARY_TOO_SHORT_MESSAGE, isDiaryLongEnough, isD
 import { NextResponse } from 'next/server'
 import { RECOMMEND_GROUPS } from '@/lib/groups'
 import { revalidateFeed } from '@/lib/cacheTags'
+import { bookPath, pingIndexNow, postPath } from '@/lib/indexNow'
 import { resolveTagPicks, type TagPayload } from '@/lib/topicSave'
 import { ensureUserRow } from '@/lib/ensureUser'
 import { validDiaryDate } from '@/lib/diaryDate'
@@ -307,6 +308,8 @@ export async function POST(request: Request) {
 
     // 홈 피드·그룹 더보기 캐시 즉시 만료 — 새 기록이 바로 보이게
     revalidateFeed()
+    // 검색엔진(빙·네이버)에 바뀐 책 페이지·새 기록 주소 알림 — 응답 뒤에 보냄(lib/indexNow)
+    pingIndexNow([bookPath(bookKey), postPath(insertedPost.id)])
 
     // 완료 화면 순번(home-stats Step 3) — 저장 직후 바로 계산, 캐시 안 함. 지운 기록 제외(홈 숫자와 같은 기준).
     // 전체 = 이 기록까지 쌓인 기록 수, 내 기록 = 이 사람의 기록 수(재독 포함). 실패해도 기록은 성공 → null(화면은 순번 없이)

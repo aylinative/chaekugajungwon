@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { createClient } from '@supabase/supabase-js'
+import { RECOMMEND_GROUPS } from '@/lib/groups'
 
 // 배포 시 NEXT_PUBLIC_SITE_URL을 실제 도메인으로 설정할 것 (절대 URL용)
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
@@ -17,6 +18,13 @@ interface SitemapBookRow {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: 'daily', priority: 1 },
+    // 시기별 추천 페이지 — '돌아기 그림책 추천'처럼 가장 많이 찾는 질문에 맞는 목록 (2026.12.16 SEO 1번 묶음)
+    ...RECOMMEND_GROUPS.map((g) => ({
+      url: `${SITE_URL}/group/${g.value}`,
+      changeFrequency: 'daily' as const,
+      priority: 0.9,
+    })),
+    { url: `${SITE_URL}/guide`, changeFrequency: 'monthly', priority: 0.4 },
   ]
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
