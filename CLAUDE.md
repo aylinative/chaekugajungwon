@@ -1355,7 +1355,7 @@ G. 책 단위 통합 — 홈 피드 책 단위 묶기 + /book/[isbn] + 시기별
 - JSON-LD 구조화 데이터 (Book 스키마, 출시 후 고도화)
 - 검색엔진·AI 대응 1번 묶음 ✅ (2026.12.16 운영자):
   · 웹마스터: 구글 서치콘솔(운영자 구글 gatae0425, DNS TXT) / 네이버(NAVER_SITE_VERIFICATION 메타) / 빙(msvalidate.01 메타, layout, gatae0425로 로그인) /
-    다음(robots.txt 주석 #DaumWebMasterTool, 운영자 PIN). 네 곳 모두 sitemap.xml·rss.xml 제출(다음 제외 — 다음은 사이트맵 제출 메뉴 없음).
+    다음(robots.txt 맨 아래 주석 #DaumWebMasterTool, 운영자 PIN — 12.17 재발급 줄). 네 곳 모두 sitemap.xml·rss.xml 제출(다음 제외 — 다음은 사이트맵 제출 메뉴 없음).
   · robots.txt는 app/robots.txt/route.ts(주석 줄 때문에 robots.ts 폐지) — Daum 줄 지우면 인증 풀림.
   · 사이트맵에 시기 페이지 6개·/guide 추가. 책 페이지 설명 = 시기·양육자 수·기록 수·대표 반응·주제(lib/seo bookDescription), 시기 페이지 설명·canonical.
   · JSON-LD: 책 페이지 Book(대상 연령 PeopleAudience·주제 keywords — 기록은 Review로 안 넣음: 구글이 별점 요구), 시기 페이지 ItemList(앞 30권). 공개 정보만.

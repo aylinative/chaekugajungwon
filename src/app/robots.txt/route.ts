@@ -5,13 +5,11 @@
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
 const DAUM_VERIFICATION =
-  '#DaumWebMasterTool:e8e145917bc166862ed9d7d963c9af01195f50cc9f2b14dfce56fcc2e7cc3d4b:q1NETlRFWibVKaVco+1Bow=='
+  '#DaumWebMasterTool:e8e145917bc166862ed9d7d963c9af01195f50cc9f2b14dfce56fcc2e7cc3d4b:NL+/hHI9BCi+CkEzk7qTug=='
 
 export function GET() {
-  // 다음 인증 줄은 맨 위에 — 첫 등록 때 맨 아래에 뒀더니 인증이 안 돼서 옮김(2026.12.16)
+  // 다음 인증 줄은 맨 아래(다음 안내대로). 2026.12.17 PIN 재발급 — 새 줄로 교체
   const body = [
-    DAUM_VERIFICATION,
-    '',
     'User-Agent: *',
     'Allow: /',
     'Disallow: /api/',
@@ -22,8 +20,10 @@ export function GET() {
     '',
     `Sitemap: ${SITE_URL}/sitemap.xml`,
     '',
+    DAUM_VERIFICATION,
+    '',
   ].join('\n')
   return new Response(body, {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate' },
   })
 }
