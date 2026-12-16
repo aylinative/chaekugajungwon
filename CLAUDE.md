@@ -1361,6 +1361,13 @@ G. 책 단위 통합 — 홈 피드 책 단위 묶기 + /book/[isbn] + 시기별
   · JSON-LD: 책 페이지 Book(대상 연령 PeopleAudience·주제 keywords — 기록은 Review로 안 넣음: 구글이 별점 요구), 시기 페이지 ItemList(앞 30권). 공개 정보만.
   · /llms.txt(AI용 사이트 안내, app/llms.txt/route.ts). IndexNow(lib/indexNow, 키 파일 public/<키>.txt): 새 기록=책·기록 주소, 수정·숨김·복구=기록+책 주소를
     api.indexnow.org·네이버로 응답 뒤(after) 전송, 실서비스(VERCEL_ENV=production)만.
+- 검색엔진·AI 대응 2번 묶음 ✅ (2026.12.16 운영자):
+  · 시기 × 주제 페이지 /group/[group]/[topic](slug) — 활성 '주제'(세부 제외) 중 그 시기 책 3권 이상만(lib/feed TOPIC_PAGE_MIN_BOOKS, 공개 피드 캐시에서 계산).
+    서버 렌더 목록 + 요약 문단 + 같은 시기 다른 주제 링크 + ItemList JSON-LD + 사이트맵. 화면에서 주제 고르기는 기존 /group/[group]?tags= 그대로.
+    카드 그리드는 components/feed/BookGrid(클라이언트 — 카드 누르기 처리 때문). 피드 조회 실패는 404가 아니라 오류(검색엔진이 삭제로 오해 않게).
+  · 시기 페이지 상단 작은 요약('이 시기 전체 추천 그림책 N권(양육자 기록이 있는 책 M권)' + 많이 꺼내 본 책 2권 + 많이 기록된 주제 6개 링크).
+    문구 기준: '기록한' 수는 큐레이션 책 제외. 대표 책 = 반응 '자꾸 꺼내봐요' 기록 책 먼저(lib/seo topPickTitles).
+  · 다음 웹마스터 인증 줄은 robots.txt 맨 위로 옮김. www.bookgardening.co.kr이 Vercel 프로젝트에서 빠져 인증서 오류였음 → 308 → 루트로 다시 추가(2026.12.16).
 
 19.4 두 도메인 동시 운영 전략 (2026.09.15 확정) — 베타 vercel.app + 실서비스 bookgardening.co.kr
   ■ 문제: 같은 콘텐츠가 두 도메인에 동시 노출되면 (1) 구글 중복 콘텐츠 (2) 지금 vercel.app을 색인시키면

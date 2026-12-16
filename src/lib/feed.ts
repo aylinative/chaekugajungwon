@@ -314,6 +314,60 @@ export async function getGroupCards(
   }
 }
 
+// ---------- 시기 × 주제 조합 페이지 (SEO 2번 묶음, 2026.12.16 운영자) ----------
+// '돌아기 동물 그림책'처럼 시기+주제로 묻는 검색·AI 질문에 맞는 페이지(/group/[group]/[topic]).
+// 공개 피드 캐시에서 고르므로 추가 DB 조회가 없다. 얇은 페이지(책이 너무 적음)는 만들지 않는다.
+export const TOPIC_PAGE_MIN_BOOKS = 3
+
+export interface GroupTopicPage {
+  group: string // 시기 value
+  label: string // 시기 한글
+  slug: string // 주제 slug
+  name: string // 주제 이름
+  count: number
+}
+
+// 활성 '주제'(세부 제외) 중 그 시기에 책이 TOPIC_PAGE_MIN_BOOKS권 이상인 조합 — 책 많은 순
+function topicPagesFrom(feed: PublicFeed, groupValue?: string): GroupTopicPage[] {
+  const topics = feed.operatorTags.filter((t) => t.level === 'topic' && t.isActive)
+  const out: GroupTopicPage[] = []
+  for (const g of RECOMMEND_GROUPS) {
+    if (groupValue && g.value !== groupValue) continue
+    const inGroup = feed.cards.filter((c) => c.groups.includes(g.label))
+    for (const t of topics) {
+      const match = matchingGroups({ tags: [t.slug] }, feed.operatorTags)
+      const count = inGroup.filter((c) => passesAll(c.tagSlugs, match)).length
+      if (count >= TOPIC_PAGE_MIN_BOOKS) out.push({ group: g.value, label: g.label, slug: t.slug, name: t.name, count })
+    }
+  }
+  return out.sort((a, b) => b.count - a.count)
+}
+
+export async function listGroupTopicPages(groupValue?: string): Promise<GroupTopicPage[]> {
+  const feed = await loadPublicFeed()
+  return feed ? topicPagesFrom(feed, groupValue) : []
+}
+
+// 한 조합 페이지의 카드(시기 정렬 그대로) — 없는 시기·주제이거나 책이 기준 미만이면 null(페이지 없음)
+export async function getGroupTopicCards(
+  supabase: SupabaseClient,
+  groupValue: string,
+  slug: string,
+  userId?: string
+): Promise<{ page: GroupTopicPage; ageLabel: string; cards: BookCard[] } | null> {
+  const group = RECOMMEND_GROUPS.find((g) => g.value === groupValue)
+  if (!group) return null
+  const [feed, mine] = await Promise.all([loadPublicFeed(), fetchMyBookmarkIds(supabase, userId)])
+  // 피드 조회 실패는 '없는 페이지'(404)가 아니라 오류로 — 검색엔진이 일시 장애를 삭제로 오해하지 않게
+  if (!feed) throw new Error('public feed unavailable')
+  const page = topicPagesFrom(feed, groupValue).find((p) => p.slug === slug)
+  if (!page) return null
+  const match = matchingGroups({ tags: [slug] }, feed.operatorTags)
+  const inGroup = feed.cards.filter((c) => c.groups.includes(group.label) && passesAll(c.tagSlugs, match))
+  const sorted = sortByGroupRanking(inGroup, feed.groupRecordCounts[group.label] ?? 0)
+  return { page, ageLabel: group.ageLabel, cards: withBookmarks(sorted, mine) }
+}
+
 // ---------- 운영자 '서비스 규모' 경고용 (마이페이지) ----------
 // 캐시된 공개 피드에서 계산하므로 추가 DB 조회가 없다. 기준을 넘기 전에 구조 전환(CLAUDE.md 성능 단계 2)을 하기 위한 신호.
 

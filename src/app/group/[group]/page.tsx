@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabase-server'
 import { RECOMMEND_GROUPS, AGE_LABEL_FULL } from '@/lib/groups'
-import { getGroupCards, fetchOperatorTags } from '@/lib/feed'
-import { groupDescription, groupJsonLd, jsonLdString } from '@/lib/seo'
+import { getGroupCards, fetchOperatorTags, listGroupTopicPages } from '@/lib/feed'
+import { groupDescription, groupJsonLd, jsonLdString, topPickTitles } from '@/lib/seo'
 
 // 구조화 데이터·설명의 절대 주소용 (sitemap과 같은 값)
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
@@ -56,6 +56,10 @@ export default async function GroupPage({
 
   const data = await getGroupCards(supabase, group, user?.id)
   if (!data) notFound()
+  // 요약 문단·인기 주제 링크(시기 × 주제 페이지로) — 검색엔진·AI가 읽는 서버 렌더 글 (2026.12.16 SEO 2번 묶음)
+  const topicPages = (await listGroupTopicPages(group)).slice(0, 6)
+  const picks = topPickTitles(data.cards, 2)
+  const recordedCount = data.cards.filter((c) => !c.isCurated).length
 
   // 주제 필터 탭용 운영자 태그 + '내 기록 제외' 토글용 내가 기록한 책 id
   const [operatorTags, myPostRows, cookieStore] = await Promise.all([
@@ -102,6 +106,25 @@ export default async function GroupPage({
               ),
             }}
           />
+        )}
+        {data.cards.length > 0 && (
+          <div className="mb-4 text-xs leading-relaxed text-text/60">
+            <p>
+              이 시기 전체 추천 그림책 {data.cards.length}권
+              {recordedCount > 0 && <>(양육자 기록이 있는 책 {recordedCount}권)</>}이에요.
+              {picks.length > 0 && <> 많이 꺼내 본 책은 {picks.map((t) => `『${t}』`).join(', ')}이에요.</>}
+            </p>
+            {topicPages.length > 0 && (
+              <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
+                <span>많이 기록된 주제:</span>
+                {topicPages.map((t) => (
+                  <Link key={t.slug} href={`/group/${data.value}/${encodeURIComponent(t.slug)}`} className="underline">
+                    #{t.name}
+                  </Link>
+                ))}
+              </p>
+            )}
+          </div>
         )}
         {data.cards.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-20 text-center">

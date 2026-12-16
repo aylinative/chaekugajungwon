@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { createClient } from '@supabase/supabase-js'
 import { RECOMMEND_GROUPS } from '@/lib/groups'
+import { listGroupTopicPages } from '@/lib/feed'
 
 // 배포 시 NEXT_PUBLIC_SITE_URL을 실제 도메인으로 설정할 것 (절대 URL용)
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
@@ -65,5 +66,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }))
 
-  return [...staticRoutes, ...bookRoutes]
+  // 시기 × 주제 조합 페이지(책 3권 이상만, 공개 피드 캐시) — SEO 2번 묶음 2026.12.16
+  const topicRoutes: MetadataRoute.Sitemap = (await listGroupTopicPages()).map((t) => ({
+    url: `${SITE_URL}/group/${t.group}/${encodeURIComponent(t.slug)}`,
+    changeFrequency: 'weekly',
+    priority: 0.7,
+  }))
+
+  return [...staticRoutes, ...topicRoutes, ...bookRoutes]
 }

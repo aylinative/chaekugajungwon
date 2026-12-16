@@ -112,19 +112,19 @@ export function bookJsonLd(b: BookJsonLdInput) {
 // 시기별 페이지 설명 — 시기마다 다르게(예전엔 사이트 공통 문구라 검색 결과가 모두 같아 보였음)
 export function groupDescription(label: string, bookCount: number): string {
   const age = AGE_LABEL_FULL[label] ?? ''
-  const who = label === '어른' ? '어른도 함께 읽기 좋은' : `${age} 아이와`
+  const who = label === '어른' ? '어른도 함께' : `${age} 아이와`
   return clip(
-    `${who} 양육자들이 실제로 읽고 기록한 그림책 ${bookCount}권. 아이 반응·추천 시기·주제로 골라 보는 ${label}(${age}) 그림책 추천 목록 — ${SITE_NAME}`,
+    `${who} 읽기 좋은 그림책 ${bookCount}권 — 양육자들의 책육아 기록과 아이 반응·추천 시기·주제로 골라 보는 ${label}(${age}) 그림책 추천 목록. ${SITE_NAME}`,
     160
   )
 }
 
-export function groupJsonLd(input: { url: string; label: string; books: { url: string; title: string }[] }) {
+export function groupJsonLd(input: { url: string; label: string; name?: string; books: { url: string; title: string }[] }) {
   const age = AGE_LABEL_FULL[input.label] ?? ''
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `${input.label}(${age}) 그림책 추천`,
+    name: input.name ?? `${input.label}(${age}) 그림책 추천`,
     url: input.url,
     numberOfItems: input.books.length,
     itemListElement: input.books.slice(0, 30).map((b, i) => ({
@@ -142,3 +142,25 @@ export const GROUP_PAGES = RECOMMEND_GROUPS.map((g) => ({
   label: g.label,
   age: AGE_LABEL_FULL[g.label] ?? '',
 }))
+
+// ---------- 시기 페이지·시기 × 주제 페이지 요약 (SEO 2번 묶음, 2026.12.16) ----------
+// 화면 맨 위 요약 문단 — AI 답변이 그대로 인용하기 좋은 한두 문장. 실제 기록에서 나온 사실만.
+
+// 대표 책 제목: 아이 반응이 '자꾸 꺼내봐요'인 기록 책(정렬 순서대로) 먼저, 모자라면 앞에서부터. 큐레이션 책은 뒤로
+export function topPickTitles(cards: { title: string; reaction: number; isCurated: boolean }[], n = 3): string[] {
+  const recorded = cards.filter((c) => !c.isCurated)
+  const loved = recorded.filter((c) => c.reaction >= 3)
+  const pool = [...loved, ...recorded.filter((c) => c.reaction < 3), ...cards.filter((c) => c.isCurated)]
+  return [...new Set(pool.map((c) => c.title))].slice(0, n)
+}
+
+export function groupTopicTitle(label: string, topicName: string): string {
+  return `${label}(${AGE_LABEL_FULL[label] ?? ''}) ${topicName} 그림책 추천`
+}
+
+export function groupTopicDescription(label: string, topicName: string, count: number, picks: string[]): string {
+  const age = AGE_LABEL_FULL[label] ?? ''
+  const who = label === '어른' ? '어른도 함께' : `${age} 아이와`
+  const pickPart = picks.length > 0 ? ` 많이 꺼내 본 책: ${picks.map((t) => `『${t}』`).join(', ')}.` : ''
+  return clip(`${who} 읽기 좋은 ${topicName} 그림책 ${count}권 — 양육자들의 책육아 기록으로 고른 목록.${pickPart} ${SITE_NAME}`, 160)
+}
