@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { isInAppBrowser } from '@/lib/inAppBrowser'
 
 // 앱 안내 띠 배너 (2026.11.27 운영자) — 페이지 맨 위 한 줄, 스크롤하면 위로 사라짐(상단 헤더는 sticky라 그대로).
 // 띄우는 곳: 아이폰(사파리·앱 안 브라우저·크롬 등)·안드로이드의 모든 화면(쓰는 중·로그인 화면 제외) — SNS 글을 보고 책·기록 페이지로 바로 들어오는 사람도 보게
-//   (2026.12.18 운영자: 안드로이드 앱 출시. 아이폰 사파리도 애플 스마트 앱 배너(크림색, 색 변경 불가) 대신 이 올리브 띠로 — layout itunes 삭제).
+//   (2026.12.18 운영자: 안드로이드 앱 출시). 단 아이폰·아이패드 사파리 탭은 애플 스마트 앱 배너(layout itunes, 앱이 있으면 바로 '열기')를 쓰고 이 띠는 안 띄움.
 // 안 띄우는 곳: 우리 앱 안(아이폰 UA BookgardeningApp / 안드로이드 TWA = referrer android-app://, 그 탭 동안 기억)뿐. PC(두 스토어 버튼)·홈 화면에 추가한 웹앱에도 띄움(2026.12.18 운영자 — 앱을 받아 쓸 때까지).
 // ✕로 닫으면 그날만 숨김, 다음 날 다시.
 // 버튼은 스토어로 — 웹에서는 앱 설치 여부를 알 수 없고, 스토어가 설치돼 있으면 '열기', 아니면 '받기'를 보여준다.
@@ -42,7 +43,14 @@ function targetFor(ua: string): Target | null {
   if (/BookgardeningApp/.test(ua)) return null
   // 아이패드 사파리는 UA가 맥(Macintosh)으로 나옴 — 터치가 되는 맥 = 아이패드
   const iPadOS = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1
-  if (/iPhone|iPad|iPod/i.test(ua) || iPadOS) return 'ios'
+  if (/iPhone|iPad|iPod/i.test(ua) || iPadOS) {
+    // 사파리(브라우저 탭)는 애플 스마트 앱 배너(layout itunes)가 맡음 — 앱이 있으면 바로 '열기'(2026.12.18 운영자). 홈 화면 웹앱엔 애플 배너가 안 떠서 우리 띠
+    const otherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|Whale|YaBrowser|DuckDuckGo/i.test(ua)
+    // 진짜 사파리 UA는 'Version/… Safari/…' — Safari/만 붙인 앱 안 브라우저를 사파리로 오인하지 않게 Version/까지 확인
+    const isSafari = /Version\/[\d.]+.*Safari\//.test(ua) && !otherBrowser && !isInAppBrowser(ua)
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+    return isSafari && !standalone ? null : 'ios'
+  }
   if (/Android/i.test(ua)) return inAndroidApp() ? null : 'android'
   return 'pc'
 }

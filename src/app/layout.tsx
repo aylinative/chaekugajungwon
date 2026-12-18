@@ -64,7 +64,10 @@ export const metadata: Metadata = {
     title: "책육아정원",
   },
   formatDetection: { telephone: false },
-  // 애플 스마트 앱 배너(itunes appId)는 2026.12.18 삭제 — 색을 바꿀 수 없어(크림) 눈에 안 띄어서, 아이폰 사파리도 올리브 띠(AppBanner)로.
+  // 아이폰 사파리 맨 위 '책육아정원 앱 — 받기/열기' 배너(애플 스마트 앱 배너, 2026.11.15). 사파리에서만 보이고
+  // 우리 앱 안·카톡·스레드 브라우저에선 안 보인다(거기선 AppBanner 올리브 띠). 앱이 있으면 '열기' = 앱 첫 화면.
+  // (2026.12.18 올리브 띠로 바꿨다가 같은 날 되돌림 — 운영자: 바로 열기가 더 낫다)
+  itunes: { appId: "6830438312" },
   // manifest는 app/manifest.ts가 자동으로 <link rel="manifest"> 주입 (중복 방지 위해 수동 추가 안 함)
 };
 
