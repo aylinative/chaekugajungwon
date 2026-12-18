@@ -2,68 +2,96 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { isInAppBrowser } from '@/lib/inAppBrowser'
 
 // 앱 안내 띠 배너 (2026.11.27 운영자) — 페이지 맨 위 한 줄, 스크롤하면 위로 사라짐(상단 헤더는 sticky라 그대로).
-// 아이폰 사파리는 애플 스마트 앱 배너(layout itunes appId)가 따로 떠서 여기서는 안 띄운다.
-// 띄우는 곳: 아이폰의 앱 안 브라우저(네이버·카톡·인스타·스레드 등)·크롬 등 사파리 외 브라우저,
-//           안드로이드(ANDROID_STORE_URL이 있을 때만). PC·우리 앱 안·홈 화면 추가(PWA)에선 안 띄움.
+// 띄우는 곳: 아이폰(사파리·앱 안 브라우저·크롬 등)·안드로이드의 모든 화면(쓰는 중·로그인 화면 제외) — SNS 글을 보고 책·기록 페이지로 바로 들어오는 사람도 보게
+//   (2026.12.18 운영자: 안드로이드 앱 출시. 아이폰 사파리도 애플 스마트 앱 배너(크림색, 색 변경 불가) 대신 이 올리브 띠로 — layout itunes 삭제).
+// 안 띄우는 곳: 우리 앱 안(아이폰 UA BookgardeningApp / 안드로이드 TWA = referrer android-app://, 그 탭 동안 기억)뿐. PC(두 스토어 버튼)·홈 화면에 추가한 웹앱에도 띄움(2026.12.18 운영자 — 앱을 받아 쓸 때까지).
+// ✕로 닫으면 그날만 숨김, 다음 날 다시.
 // 버튼은 스토어로 — 웹에서는 앱 설치 여부를 알 수 없고, 스토어가 설치돼 있으면 '열기', 아니면 '받기'를 보여준다.
 
 const IOS_STORE_URL = 'https://apps.apple.com/kr/app/id6830438312'
-// ⚠️ 안드로이드 정식 출시(프로덕션) 후 채울 것: 'https://play.google.com/store/apps/details?id=kr.co.bookgardening.app'
-const ANDROID_STORE_URL: string | null = null
+const ANDROID_STORE_URL = 'https://play.google.com/store/apps/details?id=kr.co.bookgardening.android'
+// 안드로이드 앱(TWA)은 크롬으로 열려 UA로 구분이 안 됨 — 앱이 연 첫 화면의 referrer로 판단해 그 탭(sessionStorage) 동안 기억(GoogleAnalytics와 같은 방식)
+const ANDROID_APP_HOSTS = ['kr.co.bookgardening.android', 'kr.co.bookgardening.app']
+const ANDROID_APP_KEY = 'appBanner:androidApp'
 
-const DISMISS_KEY = 'appBannerDismissedAt'
-const DISMISS_DAYS = 14
+function inAndroidApp(): boolean {
+  let fromApp = false
+  try {
+    const r = new URL(document.referrer)
+    fromApp = r.protocol === 'android-app:' && ANDROID_APP_HOSTS.includes(r.host)
+  } catch {
+    // referrer 없음
+  }
+  try {
+    if (fromApp) sessionStorage.setItem(ANDROID_APP_KEY, '1')
+    return fromApp || sessionStorage.getItem(ANDROID_APP_KEY) === '1'
+  } catch {
+    return fromApp
+  }
+}
+
+const DISMISS_KEY = 'appBannerDismissedDay'
 // 쓰는 중이거나 로그인 흐름인 화면에선 띄우지 않는다
 const HIDDEN_PATHS = ['/recommend/create', '/onboarding', '/auth']
 
-function storeUrlFor(ua: string): string | null {
+type Target = 'ios' | 'android' | 'pc'
+
+function targetFor(ua: string): Target | null {
   if (/BookgardeningApp/.test(ua)) return null
-  if (/iPhone|iPad|iPod/i.test(ua)) {
-    const otherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|Whale|YaBrowser|DuckDuckGo/i.test(ua)
-    // 진짜 사파리 UA는 'Version/… Mobile/… Safari/…' — Safari/만 붙인 앱 안 브라우저를 사파리로 오인하지 않게 Version/까지 확인
-    const isSafari = /Version\/[\d.]+.*Safari\//.test(ua) && !otherBrowser && !isInAppBrowser(ua)
-    return isSafari ? null : IOS_STORE_URL
-  }
-  if (/Android/i.test(ua)) return ANDROID_STORE_URL
-  return null
+  // 아이패드 사파리는 UA가 맥(Macintosh)으로 나옴 — 터치가 되는 맥 = 아이패드
+  const iPadOS = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1
+  if (/iPhone|iPad|iPod/i.test(ua) || iPadOS) return 'ios'
+  if (/Android/i.test(ua)) return inAndroidApp() ? null : 'android'
+  return 'pc'
 }
+
+// 닫으면 그날(기기 날짜)만 — 다음 날 다시 뜸(2026.12.18 운영자: 앱을 받을 때까지 매일)
+const today = () => new Date().toLocaleDateString('sv')
 
 export default function AppBanner() {
   const pathname = usePathname()
-  const [storeUrl, setStoreUrl] = useState<string | null>(null)
+  const [target, setTarget] = useState<Target | null>(null)
+  const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
-    // 개발 서버 확인용: ?banner=preview면 아이폰 앱 안 브라우저처럼 표시(닫기 기억 무시). 실서비스에선 동작 안 함
-    if (process.env.NODE_ENV === 'development' && new URLSearchParams(location.search).get('banner') === 'preview') {
+    // 개발 서버 확인용: ?banner=preview|android|pc(닫기 기억 무시). 실서비스에선 동작 안 함
+    const preview = process.env.NODE_ENV === 'development' ? new URLSearchParams(location.search).get('banner') : null
+    if (preview) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setStoreUrl(IOS_STORE_URL)
+      setTarget(preview === 'android' || preview === 'pc' ? preview : 'ios')
       return
     }
-    if (window.matchMedia('(display-mode: standalone)').matches) return
-    try {
-      const at = Number(localStorage.getItem(DISMISS_KEY))
-      if (at && Date.now() - at < DISMISS_DAYS * 24 * 60 * 60 * 1000) return
-    } catch {
-      // 저장소를 못 쓰면 닫기 기억 없이 표시
+    // 브라우저 정보는 마운트 후에만 알 수 있음(서버·첫 렌더는 null로 같게 — 하이드레이션 안전).
+    // 닫기 확인보다 먼저 — 안드로이드 앱이 연 첫 화면 기억(inAndroidApp)을 놓치지 않게
+    setTarget(targetFor(navigator.userAgent))
+    // 닫은 날인지 — 들어올 때 + 화면으로 다시 돌아올 때마다(탭·웹앱을 켜 둔 채 날이 바뀌어도 다음 날 다시 뜨게)
+    const check = () => {
+      if (document.visibilityState !== 'visible') return
+      try {
+        setDismissed(localStorage.getItem(DISMISS_KEY) === today())
+      } catch {
+        setDismissed(false) // 저장소를 못 쓰면 닫기 기억 없이 표시
+      }
     }
-    // 브라우저 정보는 마운트 후에만 알 수 있음(서버·첫 렌더는 null로 같게 — 하이드레이션 안전)
-    setStoreUrl(storeUrlFor(navigator.userAgent))
+    check()
+    document.addEventListener('visibilitychange', check)
+    return () => document.removeEventListener('visibilitychange', check)
   }, [])
 
-  if (!storeUrl || HIDDEN_PATHS.some((p) => pathname.startsWith(p))) return null
+  if (!target || dismissed || HIDDEN_PATHS.some((p) => pathname.startsWith(p))) return null
 
   const dismiss = () => {
-    setStoreUrl(null)
+    setDismissed(true)
     try {
-      localStorage.setItem(DISMISS_KEY, String(Date.now()))
+      localStorage.setItem(DISMISS_KEY, today())
     } catch {
       // 무시 — 이번 방문에서만 닫힘
     }
   }
 
+  const btn = 'shrink-0 rounded-full bg-bg px-3 py-1 text-xs font-semibold text-main'
   // 올리브 배경·크림 버튼 (2026.12.01 운영자 — 홈 배경과 같은 색이라 눈에 안 띄어서)
   return (
     <div className="flex items-center gap-2.5 bg-main px-3 py-2 text-white">
@@ -81,14 +109,23 @@ export default function AppBanner() {
       <img src="/icon-192.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg" />
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate text-sm font-semibold">책육아정원 앱</p>
-        <p className="truncate text-xs text-white/80">앱에서 더 편하게 기록해요</p>
+        <p className="truncate text-xs text-white/80">{target === 'pc' ? '앱으로 더 편하게' : '앱에서 더 편하게 기록해요'}</p>
       </div>
-      <a
-        href={storeUrl}
-        className="shrink-0 rounded-full bg-bg px-3 py-1 text-xs font-semibold text-main"
-      >
-        앱 보기
-      </a>
+      {target === 'pc' ? (
+        // PC — 어느 휴대폰인지 모르니 두 스토어 모두
+        <>
+          <a href={IOS_STORE_URL} target="_blank" rel="noopener noreferrer" className={btn}>
+            App Store
+          </a>
+          <a href={ANDROID_STORE_URL} target="_blank" rel="noopener noreferrer" className={btn}>
+            Google Play
+          </a>
+        </>
+      ) : (
+        <a href={target === 'ios' ? IOS_STORE_URL : ANDROID_STORE_URL} className={btn}>
+          앱 보기
+        </a>
+      )}
     </div>
   )
 }
