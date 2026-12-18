@@ -106,7 +106,33 @@ const jsonLd = [
       "https://www.threads.com/@bookstore.workingmom",
       // 네이버 블로그 — 네이버 이름 검색에서 블로그와 사이트를 같은 엔티티로 연결
       "https://blog.naver.com/aylinative",
+      // 앱 스토어 — '책육아정원' 검색에 두 스토어가 모두 연결되게(2026.12.18 — 구글이 앱스토어만 보여 주던 문제)
+      "https://apps.apple.com/kr/app/id6830438312",
+      "https://play.google.com/store/apps/details?id=kr.co.bookgardening.android",
     ],
+  },
+  // 모바일 앱 2개 — 운영체제별로 어느 스토어인지 검색엔진에 알림(아이폰=앱스토어, 안드로이드=플레이 스토어)
+  {
+    "@context": "https://schema.org",
+    "@type": "MobileApplication",
+    name: "책육아정원",
+    operatingSystem: "iOS",
+    applicationCategory: "LifestyleApplication",
+    url: "https://apps.apple.com/kr/app/id6830438312",
+    downloadUrl: "https://apps.apple.com/kr/app/id6830438312",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
+    publisher: { "@type": "Organization", name: "책육아정원", url: siteUrl },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "MobileApplication",
+    name: "책육아정원",
+    operatingSystem: "ANDROID",
+    applicationCategory: "LifestyleApplication",
+    url: "https://play.google.com/store/apps/details?id=kr.co.bookgardening.android",
+    downloadUrl: "https://play.google.com/store/apps/details?id=kr.co.bookgardening.android",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
+    publisher: { "@type": "Organization", name: "책육아정원", url: siteUrl },
   },
 ];
 
