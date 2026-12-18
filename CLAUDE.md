@@ -161,6 +161,9 @@ OAuth 2.0 (Supabase Auth 연동)
       아이폰(앱 안 브라우저·크롬·홈 화면 웹앱)=앱스토어 / 안드로이드(브라우저·홈 화면 웹앱)=플레이 스토어 kr.co.bookgardening.android / PC='앱으로 더 편하게' + [App Store][Google Play].
       아이폰·아이패드 사파리 탭은 띠 대신 애플 스마트 앱 배너(앱이 있으면 바로 '열기' — 올리브 띠로 바꿨다가 같은 날 되돌림, 색 변경 불가).
       우리 앱 안은 숨김: 아이폰 UA BookgardeningApp / 안드로이드 TWA = 첫 화면 referrer android-app://(그 탭 sessionStorage 기억). ✕ = 그날만 숨김(localStorage appBannerDismissedDay), 다음 날 다시 — 앱을 받을 때까지.
+      안드로이드 '앱 보기' = 앱이 있으면 스토어를 거치지 않고 보던 화면을 앱으로 바로(2026.12.18, 크롬·스레드 실기기 확인): 크롬은 intent://+package+browser_fallback_url(없으면 플레이 스토어),
+        앱 안 브라우저(스레드·인스타·카톡 등)는 패키지 없는 VIEW/BROWSABLE intent(앱 있으면 앱 — assetlinks 인증, 없으면 기본 브라우저) — 스레드는 package 지정 시 앱이 있어도 스토어로 감.
+        1.5초 뒤에도 화면 그대로면 스토어로. 스레드의 '앱을 나갑니다' 확인창은 스레드 것이라 못 없앰.
 
 탭
 아이콘
