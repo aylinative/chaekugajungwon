@@ -22,11 +22,10 @@ const TABS: { value: NewsKind | 'all'; label: string }[] = [
 ]
 
 // 정원 소식 목록 (2026.12.01) — 시안 News.dc.html
-//   탭: 전체/공지/책 소식/책육아. 공지는 맨 위 한 줄 목록('책 소식'·'책육아' 탭에서는 숨김), 나머지는 카드.
-//   카드 썸네일은 글에 넣은 첫 책 표지 1장(운영자 확정 A안) + '📚 책 N권'
-//   한 번에 10개, 아래 '더 보기'로 10개씩 더(운영자 2026.12.01 — 길어지지 않게). 전체 탭의 공지는 최근 3개만
+//   탭: 전체/공지/책 소식/책육아. 모든 글이 같은 카드(2026.12.19 운영자 — 공지만 한 줄 목록이라 눈에 안 띄어 카드로 통일).
+//   카드 썸네일은 첫 책 표지 1장(운영자 확정 A안) + '📚 책 N권', 책이 없으면 첫 사진. 고정 글이 먼저, 그다음 최신순.
+//   한 번에 10개, 아래 '더 보기'로 10개씩 더(운영자 2026.12.01 — 길어지지 않게)
 const PAGE_SIZE = 10
-const NOTICE_PREVIEW = 3
 
 export default async function NewsPage({ searchParams }: { searchParams: Promise<{ tab?: string; n?: string }> }) {
   const { tab: rawTab, n: rawN } = await searchParams
@@ -39,25 +38,13 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
     {
       data: { user },
     },
-    noticeRows,
-    cardRows,
-  ] = await Promise.all([
-    supabase.auth.getUser(),
-    tab === 'all'
-      ? getNewsList(supabase, NOTICE_PREVIEW + 1, ['notice'])
-      : tab === 'notice'
-        ? getNewsList(supabase, shown + 1, ['notice'])
-        : Promise.resolve([]),
-    tab === 'notice' ? Promise.resolve([]) : getNewsList(supabase, shown + 1, tab === 'all' ? ['book', 'guide'] : [tab]),
-  ])
+    rows,
+  ] = await Promise.all([supabase.auth.getUser(), getNewsList(supabase, shown + 1, tab === 'all' ? undefined : [tab])])
   const isOperator = user ? await getIsOperator(supabase, user.id) : false
 
-  const noticeLimit = tab === 'all' ? NOTICE_PREVIEW : shown
-  const notices = noticeRows.slice(0, noticeLimit)
-  const moreNotices = noticeRows.length > noticeLimit
-  const cards = cardRows.slice(0, shown)
-  const hasMore = tab === 'notice' ? moreNotices : cardRows.length > shown
-  const latestAt = [...notices, ...cards].reduce<string | null>((max, p) => (!max || p.publishedAt > max ? p.publishedAt : max), null)
+  const cards = rows.slice(0, shown)
+  const hasMore = rows.length > shown
+  const latestAt = cards.reduce<string | null>((max, p) => (!max || p.publishedAt > max ? p.publishedAt : max), null)
   const moreHref = `/news?${tab === 'all' ? '' : `tab=${tab}&`}n=${shown + PAGE_SIZE}`
 
   return (
@@ -91,27 +78,6 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
           ))}
         </nav>
 
-        {notices.length > 0 && (
-          <ul className="divide-y divide-black/5 rounded-2xl bg-surface">
-            {notices.map((n) => (
-              <li key={n.id}>
-                <Link href={`/news/${n.id}`} className="flex min-h-12 items-center gap-2 px-3.5 py-2.5">
-                  <NewsBadge kind="notice" />
-                  <span className="min-w-0 flex-1 truncate text-sm text-text">{n.title}</span>
-                  <span className="shrink-0 text-[11px] text-text/40">{newsDateLabel(n.publishedAt)}</span>
-                </Link>
-              </li>
-            ))}
-            {tab === 'all' && moreNotices && (
-              <li>
-                <Link href="/news?tab=notice" className="flex min-h-11 items-center justify-center text-xs text-text/50">
-                  공지 모두 보기 ›
-                </Link>
-              </li>
-            )}
-          </ul>
-        )}
-
         {cards.map((p) => (
           <NewsCard key={p.id} post={p} />
         ))}
@@ -126,7 +92,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
           </Link>
         )}
 
-        {notices.length === 0 && cards.length === 0 && (
+        {cards.length === 0 && (
           <p className="py-16 text-center text-sm text-text/45">아직 올라온 소식이 없어요.</p>
         )}
       </main>
@@ -139,13 +105,21 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
 function NewsCard({ post }: { post: NewsListItem }) {
   return (
     <Link href={`/news/${post.id}`} className="flex gap-3 rounded-2xl border border-black/5 bg-surface p-3.5 active:opacity-80">
-      {/* 썸네일: 첫 책 표지, 책이 없으면 첫 사진(정사각, 잘라도 됨) */}
+      {/* 썸네일 — 모든 글이 같은 자리·크기(글자 시작이 맞게): 첫 책 표지 → 첫 사진(잘라서) → 확성기 칸 */}
       {post.firstBook ? (
         <BookCover src={post.firstBook.cover} title={post.firstBook.title} size="sm" className="h-20 w-14 shrink-0 rounded" />
       ) : post.firstPhoto ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={post.firstPhoto} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
-      ) : null}
+        <img src={post.firstPhoto} alt="" loading="lazy" className="h-20 w-14 shrink-0 rounded object-cover" />
+      ) : (
+        <span className="flex h-20 w-14 shrink-0 items-center justify-center rounded bg-surface-muted text-text/35" aria-hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+          </svg>
+        </span>
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex items-center gap-1.5 text-[11px] text-text/45">
           <NewsBadge kind={post.kind} />
