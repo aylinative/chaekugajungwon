@@ -385,3 +385,4 @@ TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — �
 - 우리 앱 안은 숨김: 아이폰 UA BookgardeningApp / 안드로이드 TWA referrer android-app:// (그 탭 sessionStorage 기억). 운영자 실기기 확인(안드로이드·아이폰) 완료.
 - 닫기 = 그날만(localStorage appBannerDismissedDay, 화면 복귀 때 다시 확인), 다음 날 다시.
 - CLAUDE.md 반영 요청: 5.2 '아이폰 유니버설 링크' 문단의 AppBanner 설명을 위 내용으로.
+- (추가) 안드로이드 '앱 보기' = 앱 있으면 보던 화면을 앱으로 바로: 크롬은 intent://+package+browser_fallback_url(없으면 스토어), 앱 안 브라우저(스레드 등)는 패키지 없는 VIEW/BROWSABLE intent(앱 있으면 앱 — assetlinks, 없으면 기본 브라우저). 1.5초 뒤에도 화면 그대로면 스토어. 스레드 실기기 확인 완료(스레드 '앱을 나갑니다' 확인창은 스레드 것이라 못 없앰).
