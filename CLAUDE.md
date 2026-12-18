@@ -90,6 +90,8 @@ OAuth 2.0 (Supabase Auth 연동)
         + 기록 현황(2026.12.01): 전체·오늘·7일·30일 기록 수, 기록한 사람(7·30일), 일별 기록 수(14일, 괄호=그날 기록한 사람 수).
           쓴 날(KST) 기준·지운 기록 제외·재독도 1건씩(책 수 아닌 기록 수).
         상단 탭 [가입][기록]으로 나눔(기본 가입, ?tab=records — 새로고침·뒤로 가기 유지, 2026.12.01 운영자 — 한 페이지가 너무 길어서).
+    (4) /admin/curation(큐레이션 책 목록, 2026.12.18 — 운영자 시기 또는 운영자 주제가 있는 책. 기본 기록 적은 순(0개 먼저)·?sort=many, 기록 수·내 기록 있음/[기록 남기기](?book=)).
+        큐레이션 시기를 기록과 합치는 안은 폐기(열매 칸에서 눌렀는데 꽃잎 기록이 보이는 게 이상함) — 지금 구조 유지, 운영자가 기록으로 채움. 마이 운영자 링크는 별도 줄(넘치면 줄바꿈).
     모두 getIsOperator 가드 + 마이페이지 운영자 링크로 진입. 권한 부여(is_operator) 자체는 여전히 콘솔로.
 
 
@@ -155,8 +157,10 @@ OAuth 2.0 (Supabase Auth 연동)
   ■ 아이폰 유니버설 링크(2026.11.15): 사이트 모든 화면 링크를 앱으로(/auth·/api 제외). /.well-known/apple-app-site-association → api 라우트(next.config rewrite,
     팀 ID=APPLE_TEAM_ID). 앱: App.entitlements applinks + SceneDelegate가 받은 주소를 웹뷰에 띄움(앱 1.0.1, 앱 ID에 Associated Domains 필요).
     카톡·스레드 등 앱 안 브라우저에선 앱으로 안 넘어갈 수 있음. 사파리 스마트 앱 배너(layout itunes appId 6830438312, 열기=앱 첫 화면).
-    사파리 외 브라우저(앱 안 브라우저 등)는 우리 앱 안내 띠 배너(components/AppBanner) — 올리브 배경·흰 글자 + 크림(bg-bg) '앱 보기' 버튼(2026.12.01 운영자, 홈 배경과 같아 눈에 안 띄어서).
-      사파리의 애플 스마트 앱 배너는 애플이 그려 색 변경 불가.
+    앱 안내 띠(components/AppBanner, 2026.12.18 운영자 — 안드로이드 앱 출시): 올리브 배경·흰 글자 + 크림 버튼, 모든 화면 맨 위(기록하기·가입·로그인 제외 — SNS로 책·기록 페이지에 바로 들어와도 보이게).
+      아이폰(앱 안 브라우저·크롬·홈 화면 웹앱)=앱스토어 / 안드로이드(브라우저·홈 화면 웹앱)=플레이 스토어 kr.co.bookgardening.android / PC='앱으로 더 편하게' + [App Store][Google Play].
+      아이폰·아이패드 사파리 탭은 띠 대신 애플 스마트 앱 배너(앱이 있으면 바로 '열기' — 올리브 띠로 바꿨다가 같은 날 되돌림, 색 변경 불가).
+      우리 앱 안은 숨김: 아이폰 UA BookgardeningApp / 안드로이드 TWA = 첫 화면 referrer android-app://(그 탭 sessionStorage 기억). ✕ = 그날만 숨김(localStorage appBannerDismissedDay), 다음 날 다시 — 앱을 받을 때까지.
 
 탭
 아이콘
