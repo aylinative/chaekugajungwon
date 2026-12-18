@@ -258,6 +258,10 @@ export default async function MyPage() {
                 <Link href="/admin/news" className="underline underline-offset-2">
                   정원 소식
                 </Link>
+                <span aria-hidden>·</span>
+                <Link href="/admin/curation" className="underline underline-offset-2">
+                  큐레이션 책
+                </Link>
               </>
             )}
           </div>
