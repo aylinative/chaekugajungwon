@@ -12,7 +12,21 @@ import { isInAppBrowser } from '@/lib/inAppBrowser'
 // 버튼은 스토어로 — 웹에서는 앱 설치 여부를 알 수 없고, 스토어가 설치돼 있으면 '열기', 아니면 '받기'를 보여준다.
 
 const IOS_STORE_URL = 'https://apps.apple.com/kr/app/id6830438312'
-const ANDROID_STORE_URL = 'https://play.google.com/store/apps/details?id=kr.co.bookgardening.android'
+const ANDROID_PACKAGE = 'kr.co.bookgardening.android'
+const ANDROID_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`
+
+// 안드로이드 '앱 보기' — 앱이 있으면 스토어를 거치지 않고 지금 보던 화면을 앱으로 바로 열고, 없으면 플레이 스토어로(2026.12.18 운영자).
+// intent:// + package: 앱(TWA, assetlinks로 이 도메인 링크를 받음)이 있으면 그 주소로 앱 실행, 없으면 브라우저가 browser_fallback_url(스토어)로 보낸다.
+// 주소는 누르는 순간의 것(필터를 바꿔 주소만 바뀐 경우도 그 화면 그대로).
+// intent를 못 다루는 앱 안 웹뷰 대비: 1.5초 뒤에도 이 화면이 그대로 보이면(앱도 스토어도 안 열림) 스토어 https 주소로.
+function openAndroidApp() {
+  const { host, pathname, search } = window.location
+  const startedAt = Date.now()
+  window.setTimeout(() => {
+    if (document.visibilityState === 'visible' && Date.now() - startedAt < 3000) window.location.href = ANDROID_STORE_URL
+  }, 1500)
+  window.location.href = `intent://${host}${pathname}${search}#Intent;scheme=https;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(ANDROID_STORE_URL)};end`
+}
 // 안드로이드 앱(TWA)은 크롬으로 열려 UA로 구분이 안 됨 — 앱이 연 첫 화면의 referrer로 판단해 그 탭(sessionStorage) 동안 기억(GoogleAnalytics와 같은 방식)
 const ANDROID_APP_HOSTS = ['kr.co.bookgardening.android', 'kr.co.bookgardening.app']
 const ANDROID_APP_KEY = 'appBanner:androidApp'
@@ -130,7 +144,15 @@ export default function AppBanner() {
           </a>
         </>
       ) : (
-        <a href={target === 'ios' ? IOS_STORE_URL : ANDROID_STORE_URL} className={btn}>
+        <a
+          href={target === 'ios' ? IOS_STORE_URL : ANDROID_STORE_URL}
+          onClick={(e) => {
+            if (target !== 'android') return
+            e.preventDefault()
+            openAndroidApp()
+          }}
+          className={btn}
+        >
           앱 보기
         </a>
       )}
