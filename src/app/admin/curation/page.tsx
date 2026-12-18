@@ -72,10 +72,11 @@ export default async function AdminCurationPage({ searchParams }: { searchParams
   const topicOnlyIds = [...new Set(topicRows.map((t) => t.book_id))].filter((id) => !known.has(id))
   const topicOnlyBooks: Book[] = []
   for (let i = 0; i < topicOnlyIds.length; i += 200) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('books')
       .select('id, book_key, title, cover_image_url, operator_groups')
       .in('id', topicOnlyIds.slice(i, i + 200))
+    if (error) throw error
     topicOnlyBooks.push(...((data as Book[] | null) ?? []))
   }
   const books = [...groupBooks, ...topicOnlyBooks]
