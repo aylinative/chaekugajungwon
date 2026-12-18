@@ -39,8 +39,15 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
       data: { user },
     },
     rows,
-  ] = await Promise.all([supabase.auth.getUser(), getNewsList(supabase, shown + 1, tab === 'all' ? undefined : [tab])])
+    { count: guideCount },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    getNewsList(supabase, shown + 1, tab === 'all' ? undefined : [tab]),
+    // 책육아 글이 하나도 없으면 '책육아' 탭을 숨긴다 — 첫 글이 올라오면 저절로 보임(2026.12.19 운영자)
+    supabase.from('news_posts').select('id', { count: 'exact', head: true }).eq('kind', 'guide').is('hidden_at', null),
+  ])
   const isOperator = user ? await getIsOperator(supabase, user.id) : false
+  const tabs = TABS.filter((t) => t.value !== 'guide' || (guideCount ?? 0) > 0 || tab === 'guide')
 
   const cards = rows.slice(0, shown)
   const hasMore = rows.length > shown
@@ -64,7 +71,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
 
       <main className="mx-auto w-full max-w-md flex-1 space-y-3 px-4 pb-24 pt-3">
         <nav className="flex gap-1.5 overflow-x-auto" aria-label="분류">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <Link
               key={t.value}
               href={t.value === 'all' ? '/news' : `/news?tab=${t.value}`}
