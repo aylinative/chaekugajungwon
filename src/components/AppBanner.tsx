@@ -25,7 +25,12 @@ function openAndroidApp() {
   window.setTimeout(() => {
     if (document.visibilityState === 'visible' && Date.now() - startedAt < 3000) window.location.href = ANDROID_STORE_URL
   }, 1500)
-  window.location.href = `intent://${host}${pathname}${search}#Intent;scheme=https;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(ANDROID_STORE_URL)};end`
+  const path = `${host}${pathname}${search}`
+  // 스레드·인스타·카톡 등 앱 안 브라우저(2026.12.18 실기기 — 스레드에선 앱이 있어도 스토어로 감): 패키지·스토어 대체 주소 없이 '이 주소 열기'만 요청 →
+  // 안드로이드가 이 도메인 링크를 맡은 우리 앱(assetlinks 인증)을 열고, 앱이 없으면 기본 브라우저로(구글 로그인 때 기본 브라우저로 넘기는 방식과 같음)
+  window.location.href = isInAppBrowser(navigator.userAgent)
+    ? `intent://${path}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`
+    : `intent://${path}#Intent;scheme=https;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(ANDROID_STORE_URL)};end`
 }
 // 안드로이드 앱(TWA)은 크롬으로 열려 UA로 구분이 안 됨 — 앱이 연 첫 화면의 referrer로 판단해 그 탭(sessionStorage) 동안 기억(GoogleAnalytics와 같은 방식)
 const ANDROID_APP_HOSTS = ['kr.co.bookgardening.android', 'kr.co.bookgardening.app']
