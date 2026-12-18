@@ -1359,7 +1359,7 @@ G. 책 단위 통합 — 홈 피드 책 단위 묶기 + /book/[isbn] + 시기별
 - JSON-LD 구조화 데이터 (Book 스키마, 출시 후 고도화)
 - 검색엔진·AI 대응 1번 묶음 ✅ (2026.12.16 운영자):
   · 웹마스터: 구글 서치콘솔(운영자 구글 gatae0425, DNS TXT) / 네이버(NAVER_SITE_VERIFICATION 메타) / 빙(msvalidate.01 메타, layout, gatae0425로 로그인) /
-    다음(robots.txt 맨 아래 주석 #DaumWebMasterTool, 운영자 PIN — 12.17 재발급 줄). 네 곳 모두 sitemap.xml·rss.xml 제출(다음 제외 — 다음은 사이트맵 제출 메뉴 없음).
+    다음(robots.txt 맨 아래 주석 #DaumWebMasterTool, 운영자 PIN — 12.17 재발급 줄). 네 곳 모두 sitemap.xml·rss.xml 제출(다음은 웹마스터도구 수집요청의 Seed URL 칸에, 12.18 인증 완료).
   · robots.txt는 app/robots.txt/route.ts(주석 줄 때문에 robots.ts 폐지) — Daum 줄 지우면 인증 풀림.
   · 사이트맵에 시기 페이지 6개·/guide 추가. 책 페이지 설명 = 시기·양육자 수·기록 수·대표 반응·주제(lib/seo bookDescription), 시기 페이지 설명·canonical.
   · JSON-LD: 책 페이지 Book(대상 연령 PeopleAudience·주제 keywords — 기록은 Review로 안 넣음: 구글이 별점 요구), 시기 페이지 ItemList(앞 30권). 공개 정보만.
@@ -1371,7 +1371,7 @@ G. 책 단위 통합 — 홈 피드 책 단위 묶기 + /book/[isbn] + 시기별
     카드 그리드는 components/feed/BookGrid(클라이언트 — 카드 누르기 처리 때문). 피드 조회 실패는 404가 아니라 오류(검색엔진이 삭제로 오해 않게).
   · 시기 페이지 상단 작은 요약('이 시기 전체 추천 그림책 N권(양육자 기록이 있는 책 M권)' + 많이 꺼내 본 책 2권 + 많이 기록된 주제 6개 링크).
     문구 기준: '기록한' 수는 큐레이션 책 제외. 대표 책 = 반응 '자꾸 꺼내봐요' 기록 책 먼저(lib/seo topPickTitles).
-  · 다음 웹마스터 인증 줄은 robots.txt 맨 위로 옮김. www.bookgardening.co.kr이 Vercel 프로젝트에서 빠져 인증서 오류였음 → 308 → 루트로 다시 추가(2026.12.16).
+  · 다음 웹마스터 인증 줄: 12.17 PIN 재발급 후 다음 안내대로 robots.txt 맨 아래(인증 완료 12.18). www.bookgardening.co.kr이 Vercel 프로젝트에서 빠져 인증서 오류였음 → 308 → 루트로 다시 추가(2026.12.16).
 
 19.4 두 도메인 동시 운영 전략 (2026.09.15 확정) — 베타 vercel.app + 실서비스 bookgardening.co.kr
   ■ 문제: 같은 콘텐츠가 두 도메인에 동시 노출되면 (1) 구글 중복 콘텐츠 (2) 지금 vercel.app을 색인시키면
