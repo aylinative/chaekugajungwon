@@ -235,10 +235,11 @@ export default async function MyPage() {
             >
               건의·제보
             </a>
-
-            {isOperator && (
+          </div>
+          {/* 운영자 링크는 따로 한 줄(링크가 늘어 한 줄에 다 안 들어감 — 넘치면 다음 줄로, 2026.12.18) */}
+          {isOperator && (
+            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 whitespace-nowrap text-xs text-text/40">
               <>
-                <span aria-hidden>·</span>
                 <Link href="/moderation" className="underline underline-offset-2">
                   {pendingReports > 0 ? (
                     <span className="font-semibold text-red-500">신고 {pendingReports}</span>
@@ -263,8 +264,8 @@ export default async function MyPage() {
                   큐레이션 책
                 </Link>
               </>
-            )}
-          </div>
+            </div>
+          )}
           <div className="flex items-center gap-2 text-[11px] text-text/35">
             <Link href="/privacy" className="underline underline-offset-2">
               개인정보처리방침
