@@ -378,3 +378,10 @@ TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — �
 - 마이페이지 운영자 링크 줄에 '큐레이션 책'. DB 변경 없음.
 - 결정(운영자): 큐레이션 시기를 기록과 합치는 안은 폐기 — 열매 칸에서 눌렀는데 꽃잎 기록이 보이는 게 이상해서. 지금 구조 유지, 운영자가 기록으로 채움.
 - CLAUDE.md 반영 요청: 4장 운영자 예외 화면 목록에 (4) /admin/curation 추가.
+
+## 2026.12.18 앱 다운로드 띠 (안드로이드 앱 출시)
+- AppBanner: 안드로이드 = 플레이 스토어(kr.co.bookgardening.android), PC = [App Store][Google Play] + 문구 '앱으로 더 편하게', 홈 화면 웹앱에도 표시.
+- 아이폰·아이패드 사파리 탭은 애플 스마트 앱 배너 유지(앱 있으면 바로 열기 — 올리브 띠로 바꿨다가 같은 날 되돌림). 아이폰 앱 안 브라우저·크롬·홈 화면 웹앱은 올리브 띠.
+- 우리 앱 안은 숨김: 아이폰 UA BookgardeningApp / 안드로이드 TWA referrer android-app:// (그 탭 sessionStorage 기억). 운영자 실기기 확인(안드로이드·아이폰) 완료.
+- 닫기 = 그날만(localStorage appBannerDismissedDay, 화면 복귀 때 다시 확인), 다음 날 다시.
+- CLAUDE.md 반영 요청: 5.2 '아이폰 유니버설 링크' 문단의 AppBanner 설명을 위 내용으로.
