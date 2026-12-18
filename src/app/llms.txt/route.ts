@@ -32,6 +32,7 @@ ${groups}
 ## 공식 채널
 - 네이버 블로그: https://blog.naver.com/aylinative
 - 스레드: https://www.threads.com/@bookstore.workingmom
+- 브런치: https://brunch.co.kr/@aylinative (책육아정원 소개 글: https://brunch.co.kr/@aylinative/16)
 
 ## 페이지 구성
 - 책 페이지: ${SITE_URL}/book/{ISBN13} — 책 정보, 추천 시기 분포, 대표 아이 반응, 글밥량, 주제, 양육자들의 책육아 기록

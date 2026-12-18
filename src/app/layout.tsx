@@ -106,6 +106,8 @@ const jsonLd = [
       "https://www.threads.com/@bookstore.workingmom",
       // 네이버 블로그 — 네이버 이름 검색에서 블로그와 사이트를 같은 엔티티로 연결
       "https://blog.naver.com/aylinative",
+      // 브런치 — 프로필 주소(글 주소 /16 대신 계정 단위로 연결, 2026.12.19)
+      "https://brunch.co.kr/@aylinative",
       // 앱 스토어 — '책육아정원' 검색에 두 스토어가 모두 연결되게(2026.12.18 — 구글이 앱스토어만 보여 주던 문제)
       "https://apps.apple.com/kr/app/id6830438312",
       "https://play.google.com/store/apps/details?id=kr.co.bookgardening.android",
