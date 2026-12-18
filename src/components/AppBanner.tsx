@@ -109,7 +109,7 @@ export default function AppBanner() {
       <img src="/icon-192.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg" />
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate text-sm font-semibold">책육아정원 앱</p>
-        <p className="truncate text-xs text-white/80">앱에서 더 편하게 기록해요</p>
+        <p className="truncate text-xs text-white/80">{target === 'pc' ? '앱으로 더 편하게' : '앱에서 더 편하게 기록해요'}</p>
       </div>
       {target === 'pc' ? (
         // PC — 어느 휴대폰인지 모르니 두 스토어 모두
