@@ -386,3 +386,8 @@ TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — �
 - 닫기 = 그날만(localStorage appBannerDismissedDay, 화면 복귀 때 다시 확인), 다음 날 다시.
 - CLAUDE.md 반영 요청: 5.2 '아이폰 유니버설 링크' 문단의 AppBanner 설명을 위 내용으로.
 - (추가) 안드로이드 '앱 보기' = 앱 있으면 보던 화면을 앱으로 바로: 크롬은 intent://+package+browser_fallback_url(없으면 스토어), 앱 안 브라우저(스레드 등)는 패키지 없는 VIEW/BROWSABLE intent(앱 있으면 앱 — assetlinks, 없으면 기본 브라우저). 1.5초 뒤에도 화면 그대로면 스토어. 스레드 실기기 확인 완료(스레드 '앱을 나갑니다' 확인창은 스레드 것이라 못 없앰).
+
+## 2026.12.22 기록하기 '큐레이션으로 등록'(운영자)
+- [4장 운영자 예외 또는 6.2 큐레이션 책 뒤] 기록하기 새 기록 화면 맨 위 운영자 전용 체크 '큐레이션으로 등록'(세션 동안 기억 sessionStorage record:curation). 켜면 제목 '큐레이션 등록', 필수 = 책·추천 시기·주제, 글밥량·보드북 선택, 반응·일기·날짜·사진·나만 보기 숨김.
+  저장 = POST /api/curation(운영자 재확인): findOrCreateBook → books.operator_groups 더하기(지우지 않음)·operator_density(고른 경우만)·is_board_book(켰을 때만) + book_topics(operator, 세부면 상위도, 중복 무시) → fillMissingBookInfo → revalidateFeed. posts 안 만듦(책장·통계·기록 수에 안 섞임).
+  저장 뒤 폼 전체 비우고 맨 위 '‘제목’을 큐레이션에 넣었어요 · 책 보기'. ※ data 탭 스크립트는 시기를 바꿔 넣기(교체), 화면은 더하기.

@@ -32,6 +32,8 @@ interface BookItem {
   isBoardBook?: boolean // 판형·제목으로 본 보드북 여부 — 체크 미리 켜기용
 }
 
+const CURATION_KEY = 'record:curation'
+
 // 글밥량 = 페이지당 글 양(중립 속성). 별점 연상을 피해 게이지+부연으로 표시.
 const amountOptions = [0, 1, 2, 3, 4, 5] // 0 = 글 없는 그림책(바 채움 없음)
 // 시기 라벨('씨앗')→폼 값('seed') 역매핑 — 편집 모드에서 기존 post_groups 프리필용
@@ -100,6 +102,16 @@ function RecommendCreateInner() {
   const [submitSuccess, setSubmitSuccess] = useState('')
   const [done, setDone] = useState<RecordDone | null>(null) // 새 기록 저장 완료 화면(home-stats Step 3)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // 큐레이션으로 등록(운영자 전용, 2026.12.22) — 체크하면 기록 대신 책을 큐레이션 칸에(/api/curation). 체크 상태는 그 세션 동안 기억(연속 입력)
+  const [isOperator, setIsOperator] = useState(false)
+  const [curation, setCuration] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && sessionStorage.getItem(CURATION_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  const [curationDone, setCurationDone] = useState<{ title: string; bookKey: string } | null>(null)
 
   const runSearch = async (keyword: string) => {
     setLoading(true)
@@ -199,6 +211,8 @@ function RecommendCreateInner() {
       }
       setMyUserId(user.id)
       if (!editId && !againId) {
+        const { data: me } = await supabase.from('users').select('is_operator').eq('id', user.id).maybeSingle()
+        setIsOperator(Boolean((me as { is_operator: boolean } | null)?.is_operator))
         const { count } = await supabase
           .from('posts')
           .select('id', { count: 'exact', head: true })
@@ -521,6 +535,8 @@ function RecommendCreateInner() {
       alive = false
     }
   }, [selectedKey, myUserId, editId, againId])
+  // 큐레이션 모드 — 운영자의 새 기록 화면에서만(수정·또 읽었어요에선 없음)
+  const curationMode = isOperator && curation && !isEdit && !isAgain
   const initialKey = initialBook ? initialBook.isbn13 || initialBook.link || initialBook.title : null
   const duplicatePostId =
     duplicate && duplicate.key === selectedKey && !(isEdit && selectedKey === initialKey) ? duplicate.postId : null
@@ -549,6 +565,56 @@ function RecommendCreateInner() {
   const handleSubmit = async () => {
     if (!selectedBook) {
       setSubmitError('책을 먼저 선택해주세요.')
+      return
+    }
+
+    // 큐레이션 등록 — 책·시기·주제만 필수, 글밥량·보드북은 선택. 기록(posts)은 만들지 않음
+    if (curationMode) {
+      if (selectedGroups.length === 0) {
+        setSubmitError('추천 시기를 하나 이상 골라주세요.')
+        return
+      }
+      if (topicPicks.length === 0) {
+        setSubmitError('주제를 하나 이상 골라주세요.')
+        return
+      }
+      setIsSubmitting(true)
+      setSubmitError('')
+      try {
+        const res = await fetch('/api/curation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            book: { ...selectedBook, isBoardBook },
+            groups: selectedGroups,
+            reading_amount: selectedAmount,
+            tags: topicPicks.map((p) => ({ slug: p.slug, source: p.source })),
+          }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok || data.error) throw new Error(data.error || '큐레이션 저장에 실패했어요.')
+        // 다음 책을 바로 넣을 수 있게 폼 비우기 + 맨 위에 완료 안내
+        setCurationDone({ title: selectedBook.title, bookKey: data.bookKey })
+        setSelectedBook(null)
+        setQuery('')
+        setBooks([])
+        setSelectedGroups([])
+        setSelectedAmount(null)
+        setTopicPicks([])
+        setIsBoardBook(false)
+        // 큐레이션에선 숨겨 둔 기록 칸도 비움 — 일반 기록으로 돌아갔을 때 옛 일기·반응이 다른 책에 붙지 않게
+        setSelectedReaction(null)
+        setMemo('')
+        setDiaryPrivate(false)
+        setDiaryDate(todayKST())
+        photos.forEach((ph) => ph.file && URL.revokeObjectURL(ph.url))
+        setPhotos([])
+        window.scrollTo(0, 0)
+      } catch (err) {
+        setSubmitError(err instanceof Error ? err.message : '큐레이션 저장에 실패했어요.')
+      } finally {
+        setIsSubmitting(false)
+      }
       return
     }
 
@@ -747,7 +813,7 @@ function RecommendCreateInner() {
           <div className="w-16" />
         )}
         <h1 className="text-base font-semibold">
-          {isEdit ? '기록 수정' : '책 기록하기'}
+          {isEdit ? '기록 수정' : curationMode ? '큐레이션 등록' : '책 기록하기'}
         </h1>
         <div className="w-16 text-right text-xs font-medium text-main">
           {isAgain && againDays ? `${againDays.filter((d) => d <= diaryDate).length + 1}번째 기록` : ''}
@@ -772,6 +838,42 @@ function RecommendCreateInner() {
                 닫기
               </button>
             </div>
+          </div>
+        )}
+
+        {/* 운영자 전용: 큐레이션으로 등록 — 체크하면 기록 대신 큐레이션 칸으로(기록·통계에 안 섞임) */}
+        {isOperator && !isEdit && !isAgain && (
+          <div className="mb-4 rounded-2xl border border-dashed border-main/40 bg-surface px-4 py-3">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={curation}
+                onChange={(e) => {
+                  const on = e.target.checked
+                  setCuration(on)
+                  setSubmitError('')
+                  try {
+                    if (on) sessionStorage.setItem(CURATION_KEY, '1')
+                    else sessionStorage.removeItem(CURATION_KEY)
+                  } catch {
+                    // 저장소를 못 쓰면 이번 화면만
+                  }
+                }}
+                className="h-4 w-4 accent-main"
+              />
+              큐레이션으로 등록 <span className="text-xs font-normal text-text/45">(운영자만 보여요)</span>
+            </label>
+            {curation && (
+              <p className="mt-1 text-xs text-text/50">기록은 남지 않고, 책·추천 시기·주제가 큐레이션으로 들어가요. 같은 책은 시기·주제가 더해져요.</p>
+            )}
+            {curationDone && (
+              <p className="mt-2 rounded-xl bg-main/10 px-3 py-2 text-xs text-text/80">
+                ‘{curationDone.title}’을 큐레이션에 넣었어요 ·{' '}
+                <Link href={`/book/${encodeURIComponent(curationDone.bookKey)}`} className="font-medium text-main underline underline-offset-2">
+                  책 보기
+                </Link>
+              </p>
+            )}
           </div>
         )}
 
@@ -927,7 +1029,7 @@ function RecommendCreateInner() {
                 </p>
               </div>
             </div>
-            {duplicatePostId && (
+            {duplicatePostId && !curationMode && (
               <div className="mt-3 rounded-xl bg-point/10 px-3 py-2.5 text-xs text-text/80">
                 <p className="font-medium">이미 기록한 책이에요.</p>
                 {/* 기록 보기(거기서 수정) / 또 읽었어요(재독 새 기록 — 가장 최근 기록 값으로 채움) (2026.11.23 운영자) */}
@@ -992,6 +1094,7 @@ function RecommendCreateInner() {
             </div>
           </div>
 
+          {!curationMode && (
           <div>
             <p className="mb-2 flex items-center gap-1.5 text-sm font-medium">
               우리 아이 반응
@@ -1028,9 +1131,12 @@ function RecommendCreateInner() {
               ))}
             </div>
           </div>
+          )}
 
           <div>
-            <p className="mb-2 text-sm font-medium">페이지당 글밥량</p>
+            <p className="mb-2 text-sm font-medium">
+              페이지당 글밥량{curationMode && <span className="ml-1 text-xs font-normal text-text/45">(선택)</span>}
+            </p>
             <div className="grid grid-cols-2 gap-2">
               {amountOptions.map((level) => {
                 const selected = selectedAmount === level
@@ -1091,6 +1197,7 @@ function RecommendCreateInner() {
             bookKey={selectedBook ? selectedBook.isbn13 || selectedBook.link || selectedBook.title : null}
           />
 
+          {!curationMode && (
           <div>
             {/* 제목 줄 오른쪽 = 일기 날짜(기본 오늘, 눌러서 휴대폰 날짜 선택기). 그날 아이 나이는 표시 안 함(2026.11.19 운영자) */}
             <div className="mb-2 flex items-center justify-between gap-2">
@@ -1217,6 +1324,7 @@ function RecommendCreateInner() {
               )}
             </div>
           </div>
+          )}
         </section>
 
         <section className="mt-4 space-y-3">
@@ -1234,7 +1342,11 @@ function RecommendCreateInner() {
             disabled={isSubmitting}
             className="w-full rounded-2xl bg-main px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
           >
-            {isEdit
+            {curationMode
+              ? isSubmitting
+                ? '넣는 중...'
+                : '큐레이션에 넣기'
+              : isEdit
               ? isSubmitting
                 ? '수정 중...'
                 : '수정 완료'
