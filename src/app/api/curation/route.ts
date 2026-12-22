@@ -8,8 +8,8 @@ import { revalidateFeed } from '@/lib/cacheTags'
 // 기록하기 화면의 '큐레이션으로 등록'(운영자 전용, 2026.12.22) — 기록(posts) 없이 책을 큐레이션 칸에 넣는다.
 // data 탭 스크립트(scripts/curation/import-books.mjs)와 같은 칸: books.operator_groups·operator_density + book_topics(added_by_role='operator').
 // - 기록을 만들지 않으므로 운영자 본인 책장·통계·기록 수·하루 숫자에 섞이지 않는다.
-// - 같은 책을 다시 넣으면 시기·주제는 더하기만(지우지 않음 — 화면이 기존 값을 보여주지 않아 덮어쓰면 실수로 빠질 수 있음).
-//   글밥량은 고른 경우에만 바꾼다. 세부 주제를 고르면 상위 주제도(resolveTagPicks).
+// - 이미 큐레이션 책(운영자 시기 또는 운영자 주제가 있음)이면 409로 막는다(2026.12.23 운영자 — 중복 등록 방지, 화면도 미리 막음).
+//   글밥량은 고른 경우에만. 세부 주제를 고르면 상위 주제도(resolveTagPicks).
 // - 권한: 화면에서 운영자만 보이지만 여기서 다시 확인. DB도 운영자 칸은 트리거, book_topics는 RLS로 운영자만.
 
 const GROUP_VALUE_TO_LABEL: Record<string, string> = Object.fromEntries(RECOMMEND_GROUPS.map((g) => [g.value, g.label]))
@@ -52,15 +52,20 @@ export async function POST(request: Request) {
   const found = await findOrCreateBook(supabase, { ...book, title, isBoardBook } as CatalogBookInput)
   if ('error' in found) return NextResponse.json({ error: found.error }, { status: 500 })
 
-  // 시기 더하기 — 지금 값을 읽어 합친다
-  const { data: current, error: readError } = await supabase
-    .from('books')
-    .select('operator_groups')
-    .eq('id', found.id)
-    .maybeSingle()
-  if (readError || !current) return NextResponse.json({ error: '책 정보를 불러오지 못했어요.' }, { status: 500 })
-  const merged = [...new Set([...(((current as { operator_groups: string[] | null }).operator_groups) ?? []), ...groups])]
-  const update: Record<string, unknown> = { operator_groups: merged }
+  // 이미 큐레이션 책이면 막기
+  const [{ data: current, error: readError }, { count: topicCount, error: topicReadError }] = await Promise.all([
+    supabase.from('books').select('operator_groups, operator_density').eq('id', found.id).maybeSingle(),
+    supabase
+      .from('book_topics')
+      .select('tag_id', { count: 'exact', head: true })
+      .eq('book_id', found.id)
+      .eq('added_by_role', 'operator'),
+  ])
+  if (readError || topicReadError || !current) return NextResponse.json({ error: '책 정보를 불러오지 못했어요.' }, { status: 500 })
+  if (((current as { operator_groups: string[] | null }).operator_groups ?? []).length > 0 || (topicCount ?? 0) > 0) {
+    return NextResponse.json({ error: '이미 큐레이션에 있는 책이에요.', alreadyCurated: true, bookKey: found.bookKey }, { status: 409 })
+  }
+  const update: Record<string, unknown> = { operator_groups: groups }
   if (density !== null) update.operator_density = density
   if (isBoardBook) update.is_board_book = true // 켰을 때만(끈 상태로 기존 보드북 표시를 지우지 않음)
   const { error: updateError } = await supabase.from('books').update(update).eq('id', found.id)
@@ -75,10 +80,17 @@ export async function POST(request: Request) {
   )
   if (topicError) {
     console.error('Curation book_topics insert error:', topicError)
-    return NextResponse.json({ error: '주제 저장에 실패했어요. (시기는 저장됨)' }, { status: 500 })
+    // 시기만 남으면 '이미 큐레이션 책'으로 막혀 다시 넣을 수 없으니 되돌린다(보드북 표시는 책 속성이라 그대로)
+    const prevDensity = (current as { operator_density: number | null }).operator_density ?? null
+    const { error: undoError } = await supabase
+      .from('books')
+      .update({ operator_groups: [], operator_density: prevDensity })
+      .eq('id', found.id)
+    if (undoError) console.error('Curation undo error:', undoError)
+    return NextResponse.json({ error: '주제 저장에 실패했어요. 다시 시도해 주세요.' }, { status: 500 })
   }
 
   await fillMissingBookInfo(supabase, found.id) // 표지·소개가 빈 옛 책이면 예스24로 채움
   revalidateFeed()
-  return NextResponse.json({ ok: true, bookKey: found.bookKey, groups: merged })
+  return NextResponse.json({ ok: true, bookKey: found.bookKey, groups })
 }

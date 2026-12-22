@@ -537,6 +537,41 @@ function RecommendCreateInner() {
   }, [selectedKey, myUserId, editId, againId])
   // 큐레이션 모드 — 운영자의 새 기록 화면에서만(수정·또 읽었어요에선 없음)
   const curationMode = isOperator && curation && !isEdit && !isAgain
+  // 큐레이션 모드: 고른 책이 이미 큐레이션 책인지(막음)·양육자 기록이 있는지(알림) 확인 (2026.12.23 운영자)
+  const [curationCheck, setCurationCheck] = useState<{ key: string; curated: boolean; records: number } | null>(null)
+  useEffect(() => {
+    if (!curationMode || !selectedKey) return
+    let alive = true
+    const supabase = createClient()
+    supabase
+      .from('books')
+      .select('id, operator_groups')
+      .eq('book_key', selectedKey)
+      .maybeSingle()
+      .then(async ({ data }) => {
+        const book = data as { id: string; operator_groups: string[] | null } | null
+        if (!book) {
+          if (alive) setCurationCheck({ key: selectedKey, curated: false, records: 0 })
+          return
+        }
+        const [{ count: topics }, { count: records }] = await Promise.all([
+          supabase.from('book_topics').select('tag_id', { count: 'exact', head: true }).eq('book_id', book.id).eq('added_by_role', 'operator'),
+          supabase.from('posts').select('id', { count: 'exact', head: true }).eq('book_id', book.id).is('hidden_at', null),
+        ])
+        if (alive) {
+          setCurationCheck({
+            key: selectedKey,
+            curated: (book.operator_groups ?? []).length > 0 || (topics ?? 0) > 0,
+            records: records ?? 0,
+          })
+        }
+      })
+    return () => {
+      alive = false
+    }
+  }, [curationMode, selectedKey])
+  const curationInfo = curationMode && curationCheck?.key === selectedKey ? curationCheck : null
+  const alreadyCurated = Boolean(curationInfo?.curated)
   const initialKey = initialBook ? initialBook.isbn13 || initialBook.link || initialBook.title : null
   const duplicatePostId =
     duplicate && duplicate.key === selectedKey && !(isEdit && selectedKey === initialKey) ? duplicate.postId : null
@@ -570,6 +605,10 @@ function RecommendCreateInner() {
 
     // 큐레이션 등록 — 책·시기·주제만 필수, 글밥량·보드북은 선택. 기록(posts)은 만들지 않음
     if (curationMode) {
+      if (alreadyCurated) {
+        setSubmitError('이미 큐레이션에 있는 책이에요.')
+        return
+      }
       if (selectedGroups.length === 0) {
         setSubmitError('추천 시기를 하나 이상 골라주세요.')
         return
@@ -592,6 +631,9 @@ function RecommendCreateInner() {
           }),
         })
         const data = await res.json().catch(() => ({}))
+        if (res.status === 409 && data.alreadyCurated && selectedKey) {
+          setCurationCheck((c) => ({ key: selectedKey, curated: true, records: c?.key === selectedKey ? c.records : 0 }))
+        }
         if (!res.ok || data.error) throw new Error(data.error || '큐레이션 저장에 실패했어요.')
         // 다음 책을 바로 넣을 수 있게 폼 비우기 + 맨 위에 완료 안내
         setCurationDone({ title: selectedBook.title, bookKey: data.bookKey })
@@ -1029,6 +1071,21 @@ function RecommendCreateInner() {
                 </p>
               </div>
             </div>
+            {curationInfo && (curationInfo.curated || curationInfo.records > 0) && (
+              <div className="mt-3 space-y-1 rounded-xl bg-point/10 px-3 py-2.5 text-xs text-text/80">
+                {curationInfo.curated && (
+                  <p className="font-medium">
+                    이미 큐레이션에 있는 책이에요 ·{' '}
+                    <Link href={`/book/${encodeURIComponent(selectedKey ?? '')}`} className="text-main underline underline-offset-2">
+                      책 보기
+                    </Link>
+                  </p>
+                )}
+                {curationInfo.records > 0 && (
+                  <p>양육자 기록이 {curationInfo.records}개 있는 책이에요. 홈에는 기록 기준으로 보여요.</p>
+                )}
+              </div>
+            )}
             {duplicatePostId && !curationMode && (
               <div className="mt-3 rounded-xl bg-point/10 px-3 py-2.5 text-xs text-text/80">
                 <p className="font-medium">이미 기록한 책이에요.</p>
@@ -1339,7 +1396,7 @@ function RecommendCreateInner() {
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={isSubmitting}
+            disabled={isSubmitting || alreadyCurated}
             className="w-full rounded-2xl bg-main px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
           >
             {curationMode
