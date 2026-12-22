@@ -24,6 +24,16 @@ export function GET() {
 ## 시기별 그림책 추천 목록
 ${groups}
 
+## 앱
+- 아이폰·아이패드: 앱스토어 https://apps.apple.com/kr/app/id6830438312
+- 안드로이드: 구글 플레이 https://play.google.com/store/apps/details?id=kr.co.bookgardening.android
+- 앱과 웹사이트는 같은 계정·같은 기록을 씁니다.
+
+## 공식 채널
+- 네이버 블로그: https://blog.naver.com/aylinative
+- 스레드: https://www.threads.com/@bookstore.workingmom
+- 브런치: https://brunch.co.kr/@aylinative (책육아정원 소개 글: https://brunch.co.kr/@aylinative/16)
+
 ## 페이지 구성
 - 책 페이지: ${SITE_URL}/book/{ISBN13} — 책 정보, 추천 시기 분포, 대표 아이 반응, 글밥량, 주제, 양육자들의 책육아 기록
 - 시기 × 주제 페이지: ${SITE_URL}/group/{시기}/{주제} — 예: 새싹(12~18개월) 집·농장 동물 그림책 추천. 책이 3권 이상인 조합만 있습니다(전체 목록은 사이트맵).
