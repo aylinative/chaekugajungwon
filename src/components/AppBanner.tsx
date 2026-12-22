@@ -40,7 +40,8 @@ const HIDDEN_PATHS = ['/recommend/create', '/onboarding', '/auth']
 type Target = 'ios' | 'android' | 'pc'
 
 function targetFor(ua: string): Target | null {
-  if (/BookgardeningApp/.test(ua)) return null
+  // 우리 앱 안이면 숨김 — 안드로이드 앱 판단은 UA보다 먼저(데스크톱 모드 UA인 안드로이드 태블릿 앱이 PC로 보이지 않게)
+  if (/BookgardeningApp/.test(ua) || isInAndroidApp()) return null
   // 아이패드 사파리는 UA가 맥(Macintosh)으로 나옴 — 터치가 되는 맥 = 아이패드
   const iPadOS = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1
   if (/iPhone|iPad|iPod/i.test(ua) || iPadOS) {
@@ -51,7 +52,7 @@ function targetFor(ua: string): Target | null {
     const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
     return isSafari && !standalone ? null : 'ios'
   }
-  if (/Android/i.test(ua)) return isInAndroidApp() ? null : 'android'
+  if (/Android/i.test(ua)) return 'android'
   return 'pc'
 }
 
