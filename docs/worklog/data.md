@@ -235,3 +235,4 @@ master에 합칠 때 CLAUDE.md로 옮기고, 옮긴 항목에는 (반영됨 커�
 - supabase/20261222_data_add_post_child_indexes.sql 적용: idx_post_tags_post_id, idx_post_images_post_id.
   뷰 실행 0.85초 → 0.12초. 데이터·화면 변화 없음. 되돌리기는 파일 끝 drop index.
 - 남은 확인(필요 시 service-record 탭): 로그인 상태 개인화 조회, 표지 이미지 크기, 앱 웹뷰, 피드 뷰 호출 빈도(캐시 적중).
+- 2026.12.22 git merge master(bcdb2e8 포함, 8839c9a). 커밋 안 된 채 있던 supabase/20261208_data_site_stats.sql(get_site_stats, 12.08 service-record 탭이 운영 DB에 적용·CLAUDE.md 13.3 등재)을 기록용으로 커밋 — DB 함수 존재 확인.
