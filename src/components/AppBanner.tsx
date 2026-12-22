@@ -3,11 +3,12 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { isInAppBrowser } from '@/lib/inAppBrowser'
+import { isInAndroidApp } from '@/lib/androidApp'
 
 // 앱 안내 띠 배너 (2026.11.27 운영자) — 페이지 맨 위 한 줄, 스크롤하면 위로 사라짐(상단 헤더는 sticky라 그대로).
 // 띄우는 곳: 아이폰(사파리·앱 안 브라우저·크롬 등)·안드로이드의 모든 화면(쓰는 중·로그인 화면 제외) — SNS 글을 보고 책·기록 페이지로 바로 들어오는 사람도 보게
 //   (2026.12.18 운영자: 안드로이드 앱 출시). 단 아이폰·아이패드 사파리 탭은 애플 스마트 앱 배너(layout itunes, 앱이 있으면 바로 '열기')를 쓰고 이 띠는 안 띄움.
-// 안 띄우는 곳: 우리 앱 안(아이폰 UA BookgardeningApp / 안드로이드 TWA = referrer android-app://, 그 탭 동안 기억)뿐. PC(두 스토어 버튼)·홈 화면에 추가한 웹앱에도 띄움(2026.12.18 운영자 — 앱을 받아 쓸 때까지).
+// 안 띄우는 곳: 우리 앱 안(아이폰 UA BookgardeningApp / 안드로이드 TWA = lib/androidApp isInAndroidApp)뿐. PC(두 스토어 버튼)·홈 화면에 추가한 웹앱에도 띄움(2026.12.18 운영자 — 앱을 받아 쓸 때까지).
 // ✕로 닫으면 그날만 숨김, 다음 날 다시.
 // 버튼은 스토어로 — 웹에서는 앱 설치 여부를 알 수 없고, 스토어가 설치돼 있으면 '열기', 아니면 '받기'를 보여준다.
 
@@ -32,26 +33,6 @@ function openAndroidApp() {
     ? `intent://${path}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`
     : `intent://${path}#Intent;scheme=https;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(ANDROID_STORE_URL)};end`
 }
-// 안드로이드 앱(TWA)은 크롬으로 열려 UA로 구분이 안 됨 — 앱이 연 첫 화면의 referrer로 판단해 그 탭(sessionStorage) 동안 기억(GoogleAnalytics와 같은 방식)
-const ANDROID_APP_HOSTS = ['kr.co.bookgardening.android', 'kr.co.bookgardening.app']
-const ANDROID_APP_KEY = 'appBanner:androidApp'
-
-function inAndroidApp(): boolean {
-  let fromApp = false
-  try {
-    const r = new URL(document.referrer)
-    fromApp = r.protocol === 'android-app:' && ANDROID_APP_HOSTS.includes(r.host)
-  } catch {
-    // referrer 없음
-  }
-  try {
-    if (fromApp) sessionStorage.setItem(ANDROID_APP_KEY, '1')
-    return fromApp || sessionStorage.getItem(ANDROID_APP_KEY) === '1'
-  } catch {
-    return fromApp
-  }
-}
-
 const DISMISS_KEY = 'appBannerDismissedDay'
 // 쓰는 중이거나 로그인 흐름인 화면에선 띄우지 않는다
 const HIDDEN_PATHS = ['/recommend/create', '/onboarding', '/auth']
@@ -70,7 +51,7 @@ function targetFor(ua: string): Target | null {
     const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
     return isSafari && !standalone ? null : 'ios'
   }
-  if (/Android/i.test(ua)) return inAndroidApp() ? null : 'android'
+  if (/Android/i.test(ua)) return isInAndroidApp() ? null : 'android'
   return 'pc'
 }
 
@@ -91,7 +72,7 @@ export default function AppBanner() {
       return
     }
     // 브라우저 정보는 마운트 후에만 알 수 있음(서버·첫 렌더는 null로 같게 — 하이드레이션 안전).
-    // 닫기 확인보다 먼저 — 안드로이드 앱이 연 첫 화면 기억(inAndroidApp)을 놓치지 않게
+    // 닫기 확인보다 먼저 — 안드로이드 앱이 연 첫 화면 기억(isInAndroidApp)을 놓치지 않게
     setTarget(targetFor(navigator.userAgent))
     // 닫은 날인지 — 들어올 때 + 화면으로 다시 돌아올 때마다(탭·웹앱을 켜 둔 채 날이 바뀌어도 다음 날 다시 뜨게)
     const check = () => {

@@ -4,13 +4,13 @@ import { useEffect } from 'react'
 import { createClient } from '@/lib/supabase'
 import { isGaOptedOut } from '@/lib/gaOptOut'
 import { gaSendingAllowed } from '@/lib/gaStart'
+import { isInAndroidApp } from '@/lib/androidApp'
 
 // 구글 애널리틱스(GA4) — 활성 사용자·재방문을 이용 환경별로 보기 위해 (2026.12.04 운영자)
 // - 측정 ID: 환경변수 NEXT_PUBLIC_GA_ID(G-…). 없거나 개발 서버면 아무것도 안 함. NEXT_PUBLIC_*라 값 바꾸면 재배포.
 // - 이용 환경: 사용자 속성 app_platform = ios_app | android_app | web
 //     · ios_app: 우리 아이폰 앱(UA에 BookgardeningApp/iOS — capacitor.config appendUserAgent)
-//     · android_app: 우리 안드로이드 앱(TWA — 크롬으로 열려 UA로는 구분 불가). 앱이 열 때 referrer가 android-app://패키지 →
-//       그 탭(세션) 동안 sessionStorage에 기억. localStorage는 같은 크롬의 일반 탭과 공유되므로 쓰지 않음.
+//     · android_app: 우리 안드로이드 앱(TWA — 크롬으로 열려 UA로는 구분 불가) — 판단은 lib/androidApp isInAndroidApp(띠 배너와 공용).
 //     · web: 나머지(모바일·PC 브라우저, 앱 안 브라우저, 홈 화면 추가). 아이폰/안드로이드/PC 구분은 GA 기본 '운영체제'로.
 //   ⚠️ GA 관리 → 맞춤 정의에 사용자 범위 측정기준 app_platform을 등록해야 보고서에서 나눠 볼 수 있다.
 // - 운영자 계정(users.is_operator)은 보내지 않음 — 운영자가 관리 화면을 자주 열어 숫자가 부풀지 않게.
@@ -25,31 +25,11 @@ const GA_ID = process.env.NEXT_PUBLIC_GA_ID
 // 구글 태그 관리자(GTM) 컨테이너 (2026.12.07 운영자 — 나중에 다른 태그용). GA와 같은 조건(운영자 제외·수집 끄기·시행일)으로 함께 불러옴.
 // ⚠️ GA는 위 GA_ID로 이미 직접 보내므로 이 컨테이너 안에 GA4 태그(G-06B7SEE8ZL)를 또 넣으면 방문이 두 번 집계된다.
 const GTM_ID = 'GTM-WHM7TW7S'
-// 안드로이드 앱 패키지 — 실제 출시 앱은 .android(2026.11.27 새 앱), .app은 출시 안 한 옛 앱(assetlinks와 같은 두 개)
-const ANDROID_APP_HOSTS = ['kr.co.bookgardening.android', 'kr.co.bookgardening.app']
-const PLATFORM_KEY = 'ga:platform'
-
 type Gtag = (...args: unknown[]) => void
-
-function fromAndroidApp(): boolean {
-  try {
-    const r = new URL(document.referrer)
-    return r.protocol === 'android-app:' && ANDROID_APP_HOSTS.includes(r.host)
-  } catch {
-    return false
-  }
-}
 
 function detectPlatform(): 'ios_app' | 'android_app' | 'web' {
   if (/BookgardeningApp\/iOS/.test(navigator.userAgent)) return 'ios_app'
-  const fromApp = fromAndroidApp()
-  try {
-    if (fromApp) sessionStorage.setItem(PLATFORM_KEY, 'android_app')
-    if (sessionStorage.getItem(PLATFORM_KEY) === 'android_app') return 'android_app'
-  } catch {
-    // 저장소를 못 쓰면 첫 화면의 referrer로만 판단
-  }
-  return fromApp ? 'android_app' : 'web'
+  return isInAndroidApp() ? 'android_app' : 'web'
 }
 
 // 보내도 되면 true. 로그인했는데 운영자인지 확인하지 못하면 이번엔 보내지 않는다(운영자 숫자가 섞이지 않게, 다음 방문에 다시 확인)
