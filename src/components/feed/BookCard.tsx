@@ -1,18 +1,12 @@
 import Link from 'next/link'
-import { RECOMMEND_GROUPS, LABEL_TO_EMOJI } from '@/lib/groups'
-import { REACTION_BY_VALUE } from '@/lib/reactions'
 import type { BookCard } from '@/lib/feedShared'
 import { saveBookNav, bookNavHref } from '@/lib/bookNav'
 
 // 홈 피드 카드 = 책 1권 (기록 집계). 탭 시 /book/[isbn]으로 이동.
-// 정보 우선순위: 대표 아이 반응 > 시기·주제.
+// 카드 = 표지·제목·주제만(2026.12.23 운영자 — 홈·시기 더보기 통일: 아이 반응 줄·시기 배지 줄 삭제. 섹션·화면이 이미 시기를 보여 주고, 반응은 책 페이지에서).
 // 기록 수·추천 수·저장 버튼은 두지 않는다(2026.11.20 운영자) — 추천순 정렬이 이미 반영하고, 책 페이지에 다 있으며,
 // 이용자가 적은 지금 '1, 2' 같은 작은 숫자가 서비스가 한산하다는 인상을 준다.
 // 글밥량은 책 페이지에서 확인 (홈에서는 미표시 — 정보 과밀 방지).
-
-const LABEL_TO_BADGE: Record<string, string> = Object.fromEntries(
-  RECOMMEND_GROUPS.map((g) => [g.label, g.selectedClass])
-)
 
 export default function BookCardItem({
   card,
@@ -59,39 +53,6 @@ export default function BookCardItem({
       <p className="line-clamp-2 min-h-[2.4rem] text-sm font-medium leading-snug text-text">
         {card.title}
       </p>
-
-      {/* 대표 반응 (최빈) — 없어도 자리 예약 */}
-      <div className="min-h-[1.1rem]">
-        {!card.isCurated && REACTION_BY_VALUE[card.reaction] && (
-          <p className="flex items-center gap-0.5 whitespace-nowrap text-[11px] font-medium tracking-tight text-point">
-            <span className="text-sm leading-none">
-              {REACTION_BY_VALUE[card.reaction].emoji}
-            </span>
-            {REACTION_BY_VALUE[card.reaction].label}
-          </p>
-        )}
-      </div>
-
-      {/* 시기 배지 (합집합) — 카드 높이 유지 위해 한 줄(최대 3개) + 나머지는 +N.
-          홈 카드에서는 뺌(2026.12.23 운영자 — 섹션이 이미 시기를 보여 줌, 첫 화면에 시기 3개가 보이게). 시기 더보기 그리드(fullWidth)는 유지 */}
-      {fullWidth && (
-      <div className="flex flex-wrap items-center gap-1">
-        {card.groups.slice(0, 3).map((g) => (
-          <span
-            key={g}
-            aria-label={g}
-            className={`flex h-5 w-5 items-center justify-center rounded-full text-xs ${
-              LABEL_TO_BADGE[g] ?? 'bg-surface-muted'
-            }`}
-          >
-            {LABEL_TO_EMOJI[g] ?? g}
-          </span>
-        ))}
-        {card.groups.length > 3 && (
-          <span className="text-[10px] text-text/40">+{card.groups.length - 3}</span>
-        )}
-      </div>
-      )}
 
       {/* 주제 태그 (최대 2 + 나머지 +N) — 없어도 자리 예약(주제 유무로 정렬이 어긋나지 않게) */}
       <div className="min-h-[1rem]">
