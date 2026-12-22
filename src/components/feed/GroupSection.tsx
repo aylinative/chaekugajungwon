@@ -32,13 +32,14 @@ export default function GroupSection({
   // 책 페이지에서 좌우로 넘길 목록 = 이 섹션에 보이는 순서 그대로
   const navIsbns = section.cards.map((c) => c.isbn)
   return (
-    <section className="pt-3 pb-2">
+    // 섹션 머리·사이 여백 조금 줄임(2026.12.23 운영자 — 첫 화면에 시기 3개)
+    <section className="pt-2 pb-1">
       {/* 섹션 헤더 */}
-      <div className="mb-2 flex items-end justify-between px-4">
+      <div className="mb-1.5 flex items-end justify-between px-4">
         <div className="flex items-center gap-2">
           <span
             aria-label={LABEL_BY_VALUE[section.value] ?? section.label}
-            className={`flex h-8 w-8 items-center justify-center rounded-full text-lg ${
+            className={`flex h-7 w-7 items-center justify-center rounded-full text-base ${
               BADGE_BY_VALUE[section.value] ?? 'bg-surface-muted'
             }`}
           >
@@ -57,7 +58,7 @@ export default function GroupSection({
       {section.cards.length === 0 ? (
         <p className="px-4 text-xs text-text/30">아직 추천이 없어요.</p>
       ) : (
-        <div className="flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {section.cards.map((card) => (
             <BookCardItem
               key={card.bookId}

@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { unstable_cache } from 'next/cache'
 import { RECOMMEND_GROUPS, sortGroupLabelsByAge } from '@/lib/groups'
-import { interleaveCurated, sortByGroupRanking } from '@/lib/ranking'
+import { HOME_PREVIEW_EXTRA, dailyPickPool, interleaveCurated, sortByGroupRanking } from '@/lib/ranking'
 import { FEED_CACHE_TAG } from '@/lib/cacheTags'
 import type { BookCard, GroupSectionData, OperatorTag, FeedData, GroupCardsData } from '@/lib/feedShared'
 import { HOME_CARDS_PER_GROUP } from '@/lib/feedShared'
@@ -28,11 +28,11 @@ const MAX_PAGES = 10_000
 // book_feed_cards에서 가져오는 컬럼(뷰에 컬럼이 늘어도 페이로드가 불지 않게 명시)
 const FEED_CARD_COLUMNS =
   'book_id, book_key, title, cover_image_url, published_date, bookmark_count, is_board_book, ' +
-  'record_count, recommend_count, reaction, density, latest_created_at, group_post_counts, ' +
+  'record_count, recommend_count, group_recommend_counts, reaction, density, latest_created_at, group_post_counts, ' +
   'op_slugs, op_categories, custom_topics'
 
 // 카드 형태가 바뀌면 올린다 — 배포 후에도 남는 옛 캐시(다른 형태)를 쓰지 않게.
-const PUBLIC_FEED_CACHE_KEY = ['public-feed', 'v4'] // v3: 주제 개편(op_slugs·tagSlugs) / v4: 큐레이션 책(isCurated, 2026.12.08)
+const PUBLIC_FEED_CACHE_KEY = ['public-feed', 'v5'] // v3: 주제 개편(op_slugs·tagSlugs) / v4: 큐레이션 책(isCurated, 2026.12.08) / v5: 시기별 추천 수(2026.12.23)
 
 export type { BookCard, GroupSectionData, OperatorTag, FeedData, GroupCardsData, CardSort } from '@/lib/feedShared'
 export { CARD_SORT_LABELS, sortCardsBy } from '@/lib/feedShared'
@@ -48,6 +48,7 @@ interface FeedCardRow {
   is_board_book: boolean
   record_count: number
   recommend_count: number
+  group_recommend_counts: Record<string, number> | null // 시기별 추천 수(2026.12.23 data 탭) — 없는 시기는 0
   reaction: number | null
   density: number
   latest_created_at: string
@@ -120,6 +121,7 @@ function toCard(row: FeedCardRow, bySlug: Map<string, OperatorTag>): BookCard {
     cover: row.cover_image_url,
     recordCount: row.record_count,
     recommendUserCount: row.recommend_count,
+    groupRecommendCounts: row.group_recommend_counts ?? {},
     reaction: curated ? 0 : row.reaction ?? 2, // 큐레이션 책은 반응 없음(0 → 카드에 캡션 안 보임)
     density: row.density,
     groups: sortGroupLabelsByAge(Object.keys(row.group_post_counts)), // 시기는 순서형 — 항상 연령 오름차순
@@ -260,22 +262,26 @@ export async function getFeedData(
 
   const sections: GroupSectionData[] = RECOMMEND_GROUPS.map((g) => {
     const inGroup = filtered.filter((c) => c.groups.includes(g.label))
-    const ranked = sortByGroupRanking(inGroup, feed?.groupRecordCounts[g.label] ?? 0)
-    // 화면(FeedSections)이 '내 기록 제외' 상태에 맞춰 큐레이션 책을 4칸마다 끼우고 12권으로 자른다(lib/ranking interleaveCurated).
-    // 그래서 두 상태(내 기록 포함/제외) 모두의 12권이 들어가게 합쳐서, 순서는 정렬 그대로 보낸다
+    const ranked = sortByGroupRanking(inGroup, feed?.groupRecordCounts[g.label] ?? 0, g.label)
+    // 화면(FeedSections)이 '내 기록 제외' 상태에 맞춰 앞 3칸(시기 간 중복 제거·오늘의 책)·큐레이션 4칸마다를 정하고 12권으로 자른다(lib/ranking buildHomePreview).
+    // 그래서 두 상태(내 기록 포함/제외) 모두의 12권 + 앞 칸에서 밀릴 여유분 + 오늘의 책 후보가 들어가게 합쳐서, 순서는 정렬 그대로 보낸다
     const notMine = ranked.filter((c) => !myBookSet.has(c.bookId))
-    const pick = new Set(
-      [
-        ...interleaveCurated(ranked).slice(0, HOME_CARDS_PER_GROUP),
-        ...interleaveCurated(notMine).slice(0, HOME_CARDS_PER_GROUP),
-      ].map((c) => c.bookId)
-    )
+    // 오늘의 책 후보 — 내 기록 포함/제외 두 상태 모두 채워지게(같은 시드라 앞쪽 순서는 같음, 제외 상태용 후보를 뒤에 덧붙임)
+    const dailyPool = [...new Set([...dailyPickPool(ranked, g.label), ...dailyPickPool(notMine, g.label)])]
+    const pick = new Set([
+      ...[
+        ...interleaveCurated(ranked).slice(0, HOME_CARDS_PER_GROUP + HOME_PREVIEW_EXTRA),
+        ...interleaveCurated(notMine).slice(0, HOME_CARDS_PER_GROUP + HOME_PREVIEW_EXTRA),
+      ].map((c) => c.bookId),
+      ...dailyPool,
+    ])
     const top = ranked.filter((c) => pick.has(c.bookId))
     return {
       value: g.value,
       label: g.label,
       ageRange: g.ageRange,
       cards: withBookmarks(top, mine), // 노출되는 카드에만 덧씌움
+      dailyPool,
     }
   })
 
@@ -304,7 +310,7 @@ export async function getGroupCards(
 
   const [feed, mine] = await Promise.all([loadPublicFeed(), fetchMyBookmarkIds(supabase, userId)])
   const inGroup = (feed?.cards ?? []).filter((c) => c.groups.includes(group.label))
-  const sorted = sortByGroupRanking(inGroup, feed?.groupRecordCounts[group.label] ?? 0)
+  const sorted = sortByGroupRanking(inGroup, feed?.groupRecordCounts[group.label] ?? 0, group.label)
 
   return {
     value: group.value,
@@ -364,7 +370,7 @@ export async function getGroupTopicCards(
   if (!page) return null
   const match = matchingGroups({ tags: [slug] }, feed.operatorTags)
   const inGroup = feed.cards.filter((c) => c.groups.includes(group.label) && passesAll(c.tagSlugs, match))
-  const sorted = sortByGroupRanking(inGroup, feed.groupRecordCounts[group.label] ?? 0)
+  const sorted = sortByGroupRanking(inGroup, feed.groupRecordCounts[group.label] ?? 0, group.label)
   return { page, ageLabel: group.ageLabel, cards: withBookmarks(sorted, mine) }
 }
 

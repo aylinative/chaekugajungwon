@@ -29,7 +29,8 @@ export default function BookCardItem({
     <Link
       href={navIsbns ? bookNavHref(card.isbn) : `/book/${encodeURIComponent(card.isbn)}`}
       onClick={navIsbns ? () => saveBookNav(navIsbns) : undefined}
-      className={`flex flex-col gap-2 ${fullWidth ? 'w-full' : 'w-28 flex-shrink-0'}`}
+      // 홈 가로 줄: 한 화면에 3.5장(넷째 카드가 살짝 보여 옆으로 넘길 수 있음을 알림, 2026.12.23 운영자). 화면 폭(최대 28rem) − 좌우 여백 기준, 간격 0.625rem
+      className={`flex flex-col ${fullWidth ? 'w-full gap-2' : 'w-[calc((min(100vw,28rem)_-_1rem)_/_3.5_-_0.625rem)] flex-shrink-0 gap-1'}`}
     >
       {/* 표지 */}
       {/* 눌림 효과(표지에만) */}
@@ -62,7 +63,7 @@ export default function BookCardItem({
       {/* 대표 반응 (최빈) — 없어도 자리 예약 */}
       <div className="min-h-[1.1rem]">
         {!card.isCurated && REACTION_BY_VALUE[card.reaction] && (
-          <p className="flex items-center gap-1 text-[11px] font-medium text-point">
+          <p className="flex items-center gap-0.5 whitespace-nowrap text-[11px] font-medium tracking-tight text-point">
             <span className="text-sm leading-none">
               {REACTION_BY_VALUE[card.reaction].emoji}
             </span>
@@ -71,7 +72,9 @@ export default function BookCardItem({
         )}
       </div>
 
-      {/* 시기 배지 (합집합) — 카드 높이 유지 위해 한 줄(최대 3개) + 나머지는 +N */}
+      {/* 시기 배지 (합집합) — 카드 높이 유지 위해 한 줄(최대 3개) + 나머지는 +N.
+          홈 카드에서는 뺌(2026.12.23 운영자 — 섹션이 이미 시기를 보여 줌, 첫 화면에 시기 3개가 보이게). 시기 더보기 그리드(fullWidth)는 유지 */}
+      {fullWidth && (
       <div className="flex flex-wrap items-center gap-1">
         {card.groups.slice(0, 3).map((g) => (
           <span
@@ -88,6 +91,7 @@ export default function BookCardItem({
           <span className="text-[10px] text-text/40">+{card.groups.length - 3}</span>
         )}
       </div>
+      )}
 
       {/* 주제 태그 (최대 2 + 나머지 +N) — 없어도 자리 예약(주제 유무로 정렬이 어긋나지 않게) */}
       <div className="min-h-[1rem]">

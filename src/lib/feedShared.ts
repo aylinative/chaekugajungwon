@@ -10,6 +10,7 @@ export interface BookCard {
   cover: string | null
   recordCount: number // 이 책의 기록 수(반응 무관 전체)
   recommendUserCount: number // 추천한 사람 수 (책 단위 distinct user)
+  groupRecommendCounts: Record<string, number> // 시기별 추천 수(뷰 group_recommend_counts, 2026.12.23) — 시기 섹션 정렬 1순위
   reaction: number // 대표 반응 = 노출 자격(≥2) 기록들의 최빈값
   density: number // 글밥량 대표값 = 최빈값
   groups: string[] // 노출 자격 기록들의 시기 합집합 (여러 섹션 등장 가능, 섹션당 1번)
@@ -28,6 +29,7 @@ export interface GroupSectionData {
   label: string
   ageRange: string
   cards: BookCard[]
+  dailyPool?: string[] // 홈 3번째 칸 후보 — 그 시기 '자꾸 꺼내봐요' 책 id, 날짜 시드 순(lib/ranking dailyPickPool)
 }
 
 // 필터·표시용 태그 (숨김 포함). 기록하기 화면은 /api/topics를 쓴다.

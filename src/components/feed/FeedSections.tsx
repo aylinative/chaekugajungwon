@@ -13,7 +13,7 @@ import {
   type CardSort,
   type GroupSectionData,
 } from '@/lib/feedShared'
-import { interleaveCurated } from '@/lib/ranking'
+import { buildHomePreview } from '@/lib/ranking'
 
 // 홈 피드 섹션 정렬 컨트롤 — 한 줄: [우리 아이 시기 먼저] [내 기록 제외] [정렬] (2026.11.30 운영자 — 꼭 한 줄, 좁으면 글자·토글을 줄임)
 // - '우리 아이 시기 먼저'·'내 기록 제외'는 세션을 시작할 때 켬, 그 세션 동안은 마지막 선택을 홈·시기 더보기·뒤로 가기에서 그대로(lib/feedToggles, 2026.12.10 운영자). 토글은 모두에게 보인다:
@@ -78,10 +78,14 @@ export default function FeedSections({
         ]
       : sections
 
+  // 앞 3칸: 위 섹션(화면 순서)의 앞 3칸 책은 빼고 + 3번째는 오늘의 '자꾸 꺼내봐요' 책, 큐레이션은 4·8·12번째 (lib/ranking buildHomePreview)
+  // 내 기록을 뺀 뒤에 정해야 자리가 맞는다. 신간순·제목순은 그 12권을 그 순서로만 다시 놓는다
+  const usedFront = new Set<string>()
   const shownSections = ordered
     .map((s) => {
-      // 큐레이션 책은 4칸마다 하나씩(내 기록을 뺀 뒤에 끼워야 4·8·12번째에 옴 — lib/ranking)
-      const shown = interleaveCurated(excludeMine ? s.cards.filter((c) => !mine.has(c.bookId)) : s.cards).slice(0, HOME_CARDS_PER_GROUP)
+      const base = excludeMine ? s.cards.filter((c) => !mine.has(c.bookId)) : s.cards
+      const { cards: shown, front } = buildHomePreview(base, s.dailyPool ?? [], usedFront, HOME_CARDS_PER_GROUP)
+      front.forEach((id) => usedFront.add(id))
       return { ...s, cards: sortCardsBy(shown, sort) }
     })
     .filter((s) => !hideEmpty || s.cards.length > 0)
