@@ -97,8 +97,8 @@ export default function ReadingCalendar({
 
       {/* 요일+날짜 영역을 좌우로 밀어 달 넘기기 (2026.11.14) */}
       <div {...swipe}>
-      {/* 요일 — 12px(2026.12.23 운영자: 10px는 휴대폰에서 안 보임) */}
-      <div className="grid grid-cols-7 text-center text-xs text-text/55">
+      {/* 요일 */}
+      <div className="grid grid-cols-7 text-center text-[10px] text-text/40">
         {WEEKDAYS.map((w) => (
           <div key={w} className="pb-1">
             {w}
@@ -134,19 +134,18 @@ export default function ReadingCalendar({
                 />
               )}
               <span
-                // 날짜 숫자 12px(2026.12.23 운영자 — 10px·옅은 배경은 휴대폰에서 거의 안 보임). 표지 위는 진한 배경으로 대비
-                className={`relative z-10 m-0.5 self-start rounded px-1 py-0.5 text-xs font-semibold leading-none ${
+                className={`relative z-10 m-0.5 self-start rounded px-1 text-[10px] leading-none ${
                   rep?.cover
-                    ? 'bg-black/60 text-white'
+                    ? 'bg-black/40 text-white'
                     : isToday
                       ? 'font-bold text-main'
-                      : 'text-text/70'
+                      : 'text-text/50'
                 }`}
               >
                 {day}
               </span>
               {recs && recs.length > 1 && (
-                <span className="absolute bottom-0.5 right-0.5 z-10 rounded bg-black/70 px-1 py-px text-[11px] font-semibold leading-tight text-white">
+                <span className="absolute bottom-0.5 right-0.5 z-10 rounded bg-black/55 px-1 text-[9px] leading-tight text-white">
                   +{recs.length - 1}
                 </span>
               )}
