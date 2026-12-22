@@ -183,8 +183,8 @@ export default function ReadingCalendar({
         </div>
       )}
 
-      {/* 기록 통계 — 총·올해는 고정, 이번 달은 보는 달 기준(월 이동 시 갱신) */}
-      <div className="mt-3 border-t border-black/5 pt-2 text-center text-xs text-text/50">
+      {/* 기록 통계 — 총·올해는 고정, 이번 달은 보는 달 기준(월 이동 시 갱신). 굵게·진하게(2026.12.23 운영자 — 연한 회색이라 눈에 안 들어와서) */}
+      <div className="mt-3 border-t border-black/5 pt-2 text-center text-xs font-semibold text-text/80">
         총 기록 {totalCount}개 · 올해 {yearCount}개 · 이번 달 {viewMonthCount}개
       </div>
     </section>
