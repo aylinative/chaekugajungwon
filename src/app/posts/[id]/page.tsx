@@ -202,7 +202,14 @@ export default async function PostDetailPage({
   const diaryYmd = post.diary_date ?? post.created_at.slice(0, 10)
 
   // 같은 책 재독 순번 — 이 작성자의 같은 책 기록(삭제 제외) 중 몇 번째인지 (2026.11.23, lib/readOrder)
+  // + 공유 문구 '아이와 함께 읽은 N번째 기록' — 이 작성자의 기록(삭제 제외, 재독 포함) 중 쓴 순서(2026.12.24 운영자, 기록 완료 화면 '내 기록 N번째'와 같은 기준)
   let orderLabel: string | null = null
+  const myOrdinalQuery = supabase
+    .from('posts')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', post.user_id)
+    .is('hidden_at', null)
+    .lte('created_at', post.created_at)
   if (bookId) {
     const { data: sameBook } = await supabase
       .from('posts')
@@ -213,6 +220,9 @@ export default async function PostDetailPage({
     const rows = (sameBook as { id: string; user_id: string; diary_date: string | null; created_at: string }[] | null) ?? []
     if (rows.length > 1) orderLabel = readOrderLabel(readOrderById(rows).get(post.id))
   }
+
+  const { count: myOrdinal } = await myOrdinalQuery
+  const shareRecordLabel = myOrdinal ? `아이와 함께 읽은 ${myOrdinal}번째 기록` : '아이와 함께 읽은 기록'
 
   const book = post.book
   const groups = sortGroupLabelsByAge((post.post_groups ?? []).map((g) => g.group_name))
@@ -352,7 +362,7 @@ export default async function PostDetailPage({
                 <ShareButton
                   path={`/posts/${id}`}
                   title={`${book?.title ?? '그림책'} | 책육아정원`}
-                  text={`${book?.title ?? '그림책'} — 아이와 함께 읽은 기록`}
+                  text={`${book?.title ?? '그림책'} — ${shareRecordLabel}`}
                 />
               </div>
             </div>
