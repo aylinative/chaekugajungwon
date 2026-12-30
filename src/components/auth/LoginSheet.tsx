@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import Link from 'next/link'
 import { nativeFinishUrl, oauthLoginUrl, safeNext } from '@/lib/loginNext'
 import {
   AUTH_PROVIDER_LABEL,
@@ -203,6 +204,10 @@ export function LoginSheetHost() {
         <button type="button" onClick={() => setReason(null)} className="mt-2 w-full py-2 text-sm text-text/50">
           둘러보기 계속하기
         </button>
+        {/* 로그인 안 한 사람도 소개 페이지를 찾을 수 있게(2026.12.30 운영자) — 시트를 닫고 이동 */}
+        <Link href="/about" onClick={() => setReason(null)} className="block py-1 text-center text-xs text-text/45 underline underline-offset-2">
+          책육아정원이 뭔가요?
+        </Link>
       </div>
     </div>,
     document.body

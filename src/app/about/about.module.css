@@ -1,0 +1,28 @@
+/* 소개 페이지(/about) — about.html(확정 시안)의 전역 규칙을 이 페이지에만. 값은 시안 그대로 */
+.root {
+  background: #fbf6ec;
+  color: #2f2922;
+  font-size: 16px;
+  line-height: 1.65;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+.root a {
+  color: #3f5a31;
+}
+.root a:hover {
+  color: #2b4020;
+}
+.root a:focus-visible {
+  outline: 3px solid #d9653c;
+  outline-offset: 3px;
+}
+.root p {
+  text-wrap: pretty;
+}
+/* 로고의 종이 오림 느낌 — 책갈피 질문·여섯 시기 그림·책장 위 한 권 */
+.paper {
+  filter: drop-shadow(0 1px 1px rgba(63, 45, 20, 0.22)) drop-shadow(0 5px 6px rgba(63, 45, 20, 0.16));
+}

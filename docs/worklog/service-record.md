@@ -391,3 +391,11 @@ TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — �
 - [4장 운영자 예외 또는 6.2 큐레이션 책 뒤] 기록하기 새 기록 화면 맨 위 운영자 전용 체크 '큐레이션으로 등록'(세션 동안 기억 sessionStorage record:curation). 켜면 제목 '큐레이션 등록', 필수 = 책·추천 시기·주제, 글밥량·보드북 선택, 반응·일기·날짜·사진·나만 보기 숨김.
   저장 = POST /api/curation(운영자 재확인): findOrCreateBook → books.operator_groups 더하기(지우지 않음)·operator_density(고른 경우만)·is_board_book(켰을 때만) + book_topics(operator, 세부면 상위도, 중복 무시) → fillMissingBookInfo → revalidateFeed. posts 안 만듦(책장·통계·기록 수에 안 섞임).
   저장 뒤 폼 전체 비우고 맨 위 '‘제목’을 큐레이션에 넣었어요 · 책 보기'. ※ data 탭 스크립트는 시기를 바꿔 넣기(교체), 화면은 더하기.
+
+## 2026.12.30 소개 페이지 /about (지시서 소개페이지_작업묶음/WORK_ORDER.md, 디자인 about.html 확정)
+- [5장 또는 새 절] src/app/about(page.tsx·about.module.css·pretendard.woff2·logo.png(wt/store 1024 원본)·home.webp·shelf.webp), components/about/AboutButtons. 로그인 없이, 하단 탭 바 없음(시안대로), 상단 앱 띠 숨김(AppBanner HIDDEN_PATHS).
+  문구·색·간격은 시안 그대로('300명 가까운'→'300명이 넘는'만). Pretendard는 next/font/local로 이 페이지만. force-dynamic(요청마다 UA).
+- 스토어 버튼(Step 2-1, 애플 2.3.10): 서버 UA → ios-app(BookgardeningApp)=둘러보기만 / ios(iPhone·iPad·iPod)=App Store만(이중 안전장치, Google Play는 HTML에 없음) /
+  android=화면에서 isInAndroidApp(판별 전 자리 비움)→앱이면 둘러보기만, 아니면 Google Play만 / desktop=둘 다, 단 맥 UA+터치(아이패드 사파리)면 App Store만(운영자), 안드로이드 앱 표시가 있으면 앱.
+- 들어오는 길: 마이 하단 '책육아정원 소개'(이용가이드 옆), 로그인 시트 '둘러보기 계속하기' 아래 '책육아정원이 뭔가요?'(운영자). 사이트맵 /about. title·description 지시서 값.
+- 확인: 360·390·430 넘침 없음, 높이 6,315/6,258/6,226px. 서버 HTML 기기별 버튼 확인. 실기기(iOS 앱·안드로이드 앱)는 운영자.

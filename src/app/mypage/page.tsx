@@ -227,6 +227,10 @@ export default async function MyPage() {
               이용가이드
             </Link>
             <span aria-hidden>·</span>
+            <Link href="/about" className="underline underline-offset-2">
+              책육아정원 소개
+            </Link>
+            <span aria-hidden>·</span>
             <a
               href={FEEDBACK_FORM_URL}
               target="_blank"

@@ -26,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     })),
     { url: `${SITE_URL}/guide`, changeFrequency: 'monthly', priority: 0.4 },
+    { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.5 }, // 소개 페이지(2026.12.30)
   ]
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL

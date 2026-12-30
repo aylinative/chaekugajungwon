@@ -35,7 +35,8 @@ function openAndroidApp() {
 }
 const DISMISS_KEY = 'appBannerDismissedDay'
 // 쓰는 중이거나 로그인 흐름인 화면에선 띄우지 않는다
-const HIDDEN_PATHS = ['/recommend/create', '/onboarding', '/auth']
+// /about: 소개 페이지는 아래에 스토어 버튼이 있어 띠와 중복(2026.12.30)
+const HIDDEN_PATHS = ['/recommend/create', '/onboarding', '/auth', '/about']
 
 type Target = 'ios' | 'android' | 'pc'
 
