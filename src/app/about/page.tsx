@@ -16,7 +16,7 @@ import shelfShot from './shelf.webp'
 // - 글꼴 Pretendard(한글 2,350자 서브셋)는 이 페이지에만. 색·간격·글자 크기는 시안 값을 inline으로 그대로 옮김(임의 변경 금지)
 // - 스토어 버튼은 보는 곳에 따라(Step 2-1, 애플 심사 2.3.10) — components/about/AboutButtons. 요청마다 UA를 보므로 정적 캐시 안 함
 // - 시안과 다른 점 두 가지뿐: '300명 가까운'→'300명이 넘는'(운영자), 상단 헤더에 아이폰 앱 시계 영역 여백(CLAUDE.md 5.2)
-// - 숫자('300명이 넘는'·'700개'·'2026년 12월 기준'·막대 12·9·3·2명)는 고정값 — 바뀌면 기준 월과 함께 손으로 고침
+// - 숫자('300명이 넘는'·'800개'·'2026년 12월 기준'·막대 12·9·3·2명)는 고정값 — 바뀌면 기준 월과 함께 손으로 고침
 
 export const dynamic = 'force-dynamic'
 
@@ -435,7 +435,7 @@ export default async function AboutPage() {
         {/* 6. 이용 현황 — 숫자는 고정값, 바뀌면 기준 월과 함께 수정 */}
         <section style={{ background: '#F2B08E', padding: '38px 24px' }}>
           <p style={{ margin: 0, fontWeight: 700, fontSize: 23, lineHeight: 1.45, letterSpacing: '-0.04em' }}>
-            지금 300명이 넘는 양육자가 함께하고,<br />저를 포함한 양육자들이 직접 남긴 기록은 700개를 넘었어요.
+            지금 300명이 넘는 양육자가 함께하고,<br />저를 포함한 양육자들이 직접 남긴 기록은 800개를 넘었어요.
           </p>
           <p style={{ margin: '8px 0 0', fontSize: 14, color: '#4A2F20' }}>2026년 12월 기준</p>
         </section>
