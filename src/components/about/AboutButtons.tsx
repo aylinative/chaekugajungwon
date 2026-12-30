@@ -95,7 +95,7 @@ export function AboutDownloadButtons({ variant }: { variant: AboutVariant }) {
   return (
     <>
       <p style={{ margin: '0 0 30px', color: '#574F45' }}>
-        {inApp ? '우리 아이의 다음 한 권을 찾아보세요.' : '책육아정원 앱에서 우리 아이의 다음 한 권을 찾아보세요.'}
+        {inApp ? '우리 아이와 함께 읽을 그림책 한 권을 찾아보세요.' : '책육아정원 앱에서 우리 아이와 함께 읽을 그림책 한 권을 찾아보세요.'}
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {inApp ? (
