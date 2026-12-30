@@ -5,6 +5,7 @@ import Link from 'next/link'
 import localFont from 'next/font/local'
 import { headers } from 'next/headers'
 import { AboutDownloadButtons, AboutHeroButtons, type AboutVariant } from '@/components/about/AboutButtons'
+import { jsonLdString } from '@/lib/seo'
 import styles from './about.module.css'
 import logo from './logo.png'
 import homeShot from './home.webp'
@@ -32,6 +33,22 @@ export const metadata: Metadata = {
     locale: 'ko_KR',
     images: ['/icon-512.png'],
   },
+}
+
+// 검색엔진·AI용 구조화 데이터(2026.12.30, top 탭) — 이 페이지 = 책육아정원 소개, 사이트·운영 주체·두 스토어 앱은 layout.tsx의 @id로 연결
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+const ABOUT_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  '@id': `${SITE_URL}/about#page`,
+  url: `${SITE_URL}/about`,
+  name: '책육아정원 소개',
+  description: '먼저 읽어본 양육자들의 반응으로, 오늘 밤 아이에게 읽어줄 그림책 한 권을 고르는 곳. 책육아정원을 만든 이유를 소개해요.',
+  inLanguage: 'ko-KR',
+  isPartOf: { '@id': `${SITE_URL}/#website` },
+  about: { '@id': `${SITE_URL}/#organization` },
+  // 앱 내려받기 — 아이폰=App Store, 안드로이드=Google Play
+  mentions: [{ '@id': `${SITE_URL}/#app-ios` }, { '@id': `${SITE_URL}/#app-android` }],
 }
 
 const pretendard = localFont({ src: './pretendard.woff2', weight: '45 920', display: 'swap' })
@@ -296,6 +313,7 @@ export default async function AboutPage() {
   return (
     <div className={`${styles.root} ${pretendard.className}`}>
       <main style={{ maxWidth: 430, margin: '0 auto', overflow: 'hidden', background: '#FFFFFF' }}>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ABOUT_JSON_LD) }} />
         {/* 헤더 — 시안 그대로 + 아이폰 앱 시계 영역 여백 */}
         <header style={{ background: '#FCEFDC', display: 'flex', alignItems: 'center', gap: 10, padding: '4px 20px', paddingTop: 'calc(4px + env(safe-area-inset-top))' }}>
           <Link href="/" style={{ display: 'flex', alignItems: 'center', minHeight: 48, textDecoration: 'none', fontWeight: 500 }}>

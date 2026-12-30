@@ -89,6 +89,7 @@ const jsonLd = [
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${siteUrl}/#website`,
     name: "책육아정원",
     url: siteUrl,
     description: siteDescription,
@@ -97,8 +98,11 @@ const jsonLd = [
   {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": `${siteUrl}/#organization`,
     name: "책육아정원",
     url: siteUrl,
+    // 소개 페이지(2026.12.30) — 서비스를 만든 이유·지향점·앱 내려받기
+    subjectOf: { "@id": `${siteUrl}/about#page` },
     logo: `${siteUrl}/icon-512.png`,
     description: siteDescription,
     // 공식 SNS — '이 계정 = 책육아정원(서비스)' 엔티티 연결(옛 모임 글과 서비스 통합 신호)
@@ -117,24 +121,26 @@ const jsonLd = [
   {
     "@context": "https://schema.org",
     "@type": "MobileApplication",
+    "@id": `${siteUrl}/#app-ios`,
     name: "책육아정원",
     operatingSystem: "iOS",
     applicationCategory: "LifestyleApplication",
     url: "https://apps.apple.com/kr/app/id6830438312",
     downloadUrl: "https://apps.apple.com/kr/app/id6830438312",
     offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
-    publisher: { "@type": "Organization", name: "책육아정원", url: siteUrl },
+    publisher: { "@id": `${siteUrl}/#organization` },
   },
   {
     "@context": "https://schema.org",
     "@type": "MobileApplication",
+    "@id": `${siteUrl}/#app-android`,
     name: "책육아정원",
     operatingSystem: "ANDROID",
     applicationCategory: "LifestyleApplication",
     url: "https://play.google.com/store/apps/details?id=kr.co.bookgardening.android",
     downloadUrl: "https://play.google.com/store/apps/details?id=kr.co.bookgardening.android",
     offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
-    publisher: { "@type": "Organization", name: "책육아정원", url: siteUrl },
+    publisher: { "@id": `${siteUrl}/#organization` },
   },
 ];
 

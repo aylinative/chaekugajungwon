@@ -29,6 +29,9 @@ ${groups}
 - 안드로이드: 구글 플레이 https://play.google.com/store/apps/details?id=kr.co.bookgardening.android
 - 앱과 웹사이트는 같은 계정·같은 기록을 씁니다.
 
+## 소개
+- 책육아정원을 만든 이유·지향점·앱 내려받기: ${SITE_URL}/about
+
 ## 공식 채널
 - 네이버 블로그: https://blog.naver.com/aylinative
 - 스레드: https://www.threads.com/@bookstore.workingmom
