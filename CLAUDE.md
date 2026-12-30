@@ -168,6 +168,18 @@ OAuth 2.0 (Supabase Auth 연동)
         앱 안 브라우저(스레드·인스타·카톡 등)는 패키지 없는 VIEW/BROWSABLE intent(앱 있으면 앱 — assetlinks 인증, 없으면 기본 브라우저) — 스레드는 package 지정 시 앱이 있어도 스토어로 감.
         1.5초 뒤에도 화면 그대로면 스토어로. 스레드의 '앱을 나갑니다' 확인창은 스레드 것이라 못 없앰.
 
+5.3 소개 페이지 /about (2026.12.30 운영자 — 지시서 소개페이지_작업묶음/WORK_ORDER.md, 디자인 about.html 확정)
+  ■ 역할: 이용 가이드(/guide)=사용법, 소개=왜 만들었고 무엇을 지향하는지 + 앱 다운로드. 로그인 없이, 하단 탭 바 없음(시안대로), 상단 앱 띠 숨김(AppBanner HIDDEN_PATHS).
+  ■ 파일: src/app/about(page.tsx·about.module.css·pretendard.woff2(이 페이지만 next/font/local)·logo.png(store 탭 앱 아이콘 1024 원본)·home.webp·shelf.webp), components/about/AboutButtons.
+    문구·색·간격·SVG(책갈피 질문·여섯 시기·책장 위 한 권)는 시안 그대로 inline — 임의로 둥글기·그림자 추가 금지. 특징 네 가지는 배열(FEATURES, 큐레이션 항목 추가 예정). force-dynamic.
+    시안과 다른 점: 헤더 아이폰 앱 시계 여백뿐. 문구 수정(12.30 운영자): 만든 이유 첫·끝 문단, '추천 시기, 아이 반응과 글밥량은 AI로 채우지 않아요', 하단 '우리 아이와 함께 읽을 그림책 한 권', '300명이 넘는'·'800개'(숫자는 고정값 — 바뀌면 기준 월과 함께 수정).
+  ■ 스토어 버튼(Step 2-1, 애플 심사 2.3.10 — 앱 안에 다른 플랫폼 이름 금지): 서버가 UA로 판별, iOS 쪽은 Google Play를 HTML에 아예 안 넣음(CSS 숨김 금지).
+    ios-app(UA BookgardeningApp — 아이패드 앱은 맥 UA라 이것으로만) = 첫 화면 둘러보기 1개 / 하단 둘러보기 1개 + '우리 아이와 함께 읽을 그림책 한 권을 찾아보세요.'
+    ios(iPhone·iPad·iPod, 앱 판별과 별개 = 이중 안전장치) = 2개 / App Store만 / android = 화면에서 isInAndroidApp(판별 전 하단 자리 비움·첫 화면 둘째 버튼 숨김) → 앱이면 둘러보기만, 아니면 Google Play만
+    desktop = 둘 다, 단 맥 UA+터치(아이패드 사파리)면 화면이 뜬 뒤 App Store만(운영자), 안드로이드 앱 표시가 있으면 앱. PWABuilder 쿠키(app-platform)는 Capacitor 앱이라 없음.
+  ■ 들어오는 길: 마이 하단 '책육아정원 소개'(이용가이드 옆) / 로그인 시트 '둘러보기 계속하기' 아래 '책육아정원이 뭔가요?'(로그인 안 한 사람도). 사이트맵 /about(0.5). title '책육아정원 소개 | 전집 말고 단행본 한 권도 충분한 책육아'.
+  ■ 확인(12.30): 360·390·430 넘침 없음(높이 약 6,300px), 서버 HTML 기기별 버튼. ⚠️ iOS 앱 심사 넣기 전 앱 안에서 이 페이지·상단 띠에 'Google Play'가 없는지 실기기 재확인. 소개페이지_작업묶음 zip·폴더는 커밋 안 함.
+
 탭
 아이콘
 화면 설명
