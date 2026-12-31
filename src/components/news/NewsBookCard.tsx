@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import BookCover from '@/components/BookCover'
 import { openLoginSheet } from '@/components/auth/LoginSheet'
+import SourceLink from '@/components/book/SourceLink'
 import type { NewsDetailBook } from '@/lib/news'
 
 // 정원 소식 책 카드 (2026.12.01) — 표지·제목·저자·출판사·책 정보 보기 + 한 줄 소개 + [기록하기][저장하기]
@@ -67,14 +68,10 @@ export default function NewsBookCard({
           </Link>
           <p className="truncate text-[13px] text-text/55">{[book.author, book.publisher].filter(Boolean).join(' · ')}</p>
           {book.sourceUrl && (
-            <a
-              href={book.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-0.5 self-start text-xs text-text/50 underline underline-offset-2"
-            >
+            // 휴대폰에선 예스24 PC 주소를 모바일 주소로(SourceLink, 2027.01.01 — 책 페이지·기록 상세와 같은 링크)
+            <SourceLink href={book.sourceUrl} className="mt-0.5 self-start text-xs text-text/50 underline underline-offset-2">
               책 정보 보기
-            </a>
+            </SourceLink>
           )}
         </div>
       </div>

@@ -30,6 +30,7 @@ import ShareButton from '@/components/ShareButton'
 import TextDensityMeter from '@/components/TextDensityMeter'
 import BottomTabBar from '@/components/BottomTabBar'
 import ScrollTopOnEnter from '@/components/ScrollTopOnEnter'
+import SourceLink from '@/components/book/SourceLink'
 
 // 책 단위 페이지 (CLAUDE.md 19.2) — 같은 책의 모든 기록이 한 URL에 누적된다.
 // Server Component SSR 필수 (크롤러가 내용을 읽어야 함). slug는 ISBN13(books.book_key).
@@ -401,14 +402,10 @@ export default async function BookPage({
                 </span>
               )}
               {book.source_url && (
-                <a
-                  href={book.source_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-block text-xs text-main underline"
-                >
+                // 휴대폰에선 예스24 PC 주소를 모바일 주소로 바꿔 연다(SourceLink, 2027.01.01)
+                <SourceLink href={book.source_url} className="mt-2 inline-block text-xs text-main underline">
                   책 정보 보기 ›
-                </a>
+                </SourceLink>
               )}
               {/* 도서관에서 찾기 (2026.12) + 기기에 저장한 지역의 소장 줄 — 추천이유 메모보다 먼저(2026.12.14 운영자) */}
               <LibraryFindLink />
