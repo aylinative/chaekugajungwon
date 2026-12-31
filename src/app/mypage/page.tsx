@@ -32,8 +32,11 @@ interface MyBookmarkRow {
   book: { book_key: string | null; title: string | null; cover_image_url: string | null } | null
 }
 
-export default async function MyPage() {
+export default async function MyPage({ searchParams }: { searchParams: Promise<{ calendar?: string }> }) {
   const supabase = await createServerSupabase()
+  // ?calendar=YYYY-MM — 첫 기록 완료 화면 '내 캘린더에서 보기'가 기록한 달을 바로 열게 (2026.12.31). 형식이 아니면 이번 달
+  const calendarParam = (await searchParams).calendar
+  const openMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(calendarParam ?? '') ? calendarParam! : null
 
   const {
     data: { user },
@@ -162,8 +165,8 @@ export default async function MyPage() {
         {/* 책육아 기록 달력 — 날짜별 표지 + 탭 시 그날 기록. 통계(월 수·총·이번주) 통합 */}
         <ReadingCalendar
           records={calendarRecords}
-          initialYear={curY}
-          initialMonth={curM}
+          initialYear={openMonth ? Number(openMonth.slice(0, 4)) : curY}
+          initialMonth={openMonth ? Number(openMonth.slice(5, 7)) - 1 : curM}
           todayStr={todayStr}
           totalCount={statTotal}
           yearCount={statYear}
