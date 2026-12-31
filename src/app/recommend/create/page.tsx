@@ -18,6 +18,7 @@ import RecordDoneScreen, { type RecordDone } from '@/components/record/RecordDon
 import FirstRecordDoneScreen from '@/components/record/FirstRecordDoneScreen'
 import { track } from '@/lib/ga'
 import { isDevPreviewHost } from '@/lib/devPreview'
+import hintStyles from '@/components/record/StepHint.module.css'
 import { rotateImage } from '@/lib/photoRotate'
 import { todayKST } from '@/lib/age'
 import { formatYmd } from '@/lib/date'
@@ -862,8 +863,29 @@ function RecommendCreateInner() {
       ]
     : null
   const currentStep = stepFlags ? stepFlags.indexOf(false) : -1 // -1 = 없음(첫 기록 아님) / 5 = 다 채움
-  const stepIndex = stepFlags && currentStep === -1 ? 5 : currentStep
   const stepKey = stepFlags ? stepFlags.map((f) => (f ? 1 : 0)).join('') : ''
+  // 시기는 여러 개 고를 수 있어서, 첫 시기를 누르면 테두리를 바로 넘기지 않고 1초 머문다(그 사이 '여러 개 선택할 수 있어요'에 밑줄 모션).
+  // 다른 칸을 먼저 누르면(stepKey가 또 바뀌면) 그 즉시 넘어감. 아이 생일로 미리 체크된 시기는 처음부터 완료라 이 모션 없음
+  const [holdPeriod, setHoldPeriod] = useState(false)
+  const [periodHint, setPeriodHint] = useState(false)
+  const prevKeyRef = useRef('')
+  const holdTimer = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    const prev = prevKeyRef.current
+    prevKeyRef.current = stepKey
+    if (prev && stepKey && prev[0] === '0' && stepKey[0] === '1' && prev.slice(1) === stepKey.slice(1)) {
+      setPeriodHint(true)
+      setHoldPeriod(true)
+      window.clearTimeout(holdTimer.current)
+      holdTimer.current = window.setTimeout(() => setHoldPeriod(false), 1000)
+    } else if (holdPeriod) {
+      window.clearTimeout(holdTimer.current)
+      setHoldPeriod(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- holdPeriod는 읽기만(의존성에 넣으면 끄는 순간 다시 돈다)
+  }, [stepKey])
+  useEffect(() => () => window.clearTimeout(holdTimer.current), [])
+  const stepIndex = stepFlags ? (holdPeriod ? 0 : currentStep === -1 ? 5 : currentStep) : -1
   const prevStepRef = useRef<number | null>(null)
   useEffect(() => {
     const prev = prevStepRef.current
@@ -1224,7 +1246,9 @@ function RecommendCreateInner() {
             {stepDone(0)}
             <p className="mb-1 text-sm font-medium">이 시기 아이가 읽으면 좋아요</p>
             <p className="mb-3 text-xs text-text/50">
-              읽어주면 좋은 시기를 직접 골라주세요. 여러 개 선택할 수 있어요.
+              읽어주면 좋은 시기를 직접 골라주세요.{' '}
+              {/* 첫 기록에서 첫 시기를 고르면 밑줄이 그어지는 모션(동작 줄이기면 밑줄만) — 하나 더 골라도 된다는 신호 */}
+              <span className={`whitespace-nowrap ${periodHint ? hintStyles.underline : ''}`}>여러 개 선택할 수 있어요.</span>
             </p>
 
             {/* 시기 아이콘 칩 — 6등분 그리드로 간격 균일(라벨 겹침 방지). 씨앗→어른 순서형 유지 */}
