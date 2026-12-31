@@ -442,3 +442,10 @@ TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — �
 - 저장된 주소(books.source_url)·서버 HTML은 그대로. 휴대폰(iPhone·iPad·Android UA, 아이패드 사파리=맥 UA+터치)에서 누르는 순간 a.href를 https://m.yes24.com/goods/detail/{번호}로 바꾸고 브라우저 기본 동작(새 창)에 맡김 — components/book/SourceLink + lib/yes24Mobile(toYes24Mobile: www.yes24.com/product/goods/숫자 모양만, 그 외 null).
 - 적용: 책 페이지·기록 상세·정원 소식 책 카드(같은 링크). PC는 그대로. 확인(개발 서버): iPhone UA 클릭 → href 모바일 주소·기본 동작 유지 / PC UA 변화 없음. m.yes24 200(272KB) vs www 405KB.
 - Codex 1건 → 반영: window.open(noopener)은 성공해도 null이라 폴백이 같은 창까지 이동시킴 → href만 바꾸는 방식으로.
+
+## 2027.01.01 /admin/curation 수정·삭제 + 기록 생긴 책 숨기기 (data 탭 요청)
+- 목록: 지우지 않은 기록이 1건이라도 있는 책은 뺌(큐레이션 정보는 그대로). 기록 수·내 기록·?sort=many 삭제, 정렬=등록순(운영자 주제 최근 등록 → 제목). 머리글 '기록 없는 N권 · 전체 큐레이션 M권'(빼면 즉시 갱신).
+- components/admin/CurationList: 책마다 [수정](펼침 — 추천 시기 6칩 다중·1개 이상 아니면 저장 막음 / 글밥량 0~5·비우기 / 주제 = 현재 칩(누르면 빼기) + '+ 주제 고르기'(기록하기 TopicSheet 재사용), 주제 0개면 '홈에 안 나와요' 안내만) [삭제](confirm '○○을 큐레이션에서 뺄까요? 책 정보와 기록은 그대로 남아요.'). 수정=선 버튼, 삭제=붉은 글자, 저장만 올리브. 저장·삭제 중엔 다른 책 버튼 잠금.
+- API /api/curation/[bookId]: PATCH(groups 라벨·density null|0~5·tags slug → resolveTagPicks로 상위 주제 포함, book_topics는 operator 행만 넣고 빼기 — 'parent' 행·숨긴 주제 행은 안 건드림) / DELETE(operator_groups '{}'·density null·operator 주제 행 삭제). getIsOperator 가드, 서비스 키 없음, revalidateFeed.
+- Codex 4건 → 반영 3·부분 1: 최종 주제 조회 실패 시 빈 목록으로 덮던 것(tags 생략) / 저장 중 다른 책 편집 전환 / 머리글 숫자 갱신 — 반영. 트랜잭션(P1)은 supabase-js에 없고 DB 함수는 data 탭 영역 → 실패해도 잃는 게 없는 순서(주제 넣기→빼기→시기, 삭제는 주제→시기)로 바꾸고 중간 실패 시 '다시 저장' 안내 + 바뀐 게 있으면 캐시 비움. 원자성이 꼭 필요하면 data 탭이 RPC(curation_update)를 만들어 주면 전환.
+- 확인: 임시 페이지(커밋 안 함)에서 펼침·시기 토글·주제 시트(가족→엄마)·저장 PATCH 본문·삭제 DELETE 호출. 실제 DB 값 대조는 data 탭.
