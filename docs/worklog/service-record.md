@@ -421,3 +421,4 @@ TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — �
 - 첫 기록 완료(myOrdinal===1) = components/record/FirstRecordDoneScreen: 일기 날짜 주(일~토) 카드에 표지가 내려앉음(동작 줄이기면 정지), '첫 기록이 / 캘린더에 놓였어요', 'N번째 기록이에요', [내 캘린더에서 보기](/mypage?calendar=YYYY-MM — 마이페이지가 그 달을 열도록 함)/홈으로. 금·토 기록은 카드를 왼쪽으로 밀어 그 날이 보이게. GA first_record_saved.
 - 개발 확인용: /recommend/create?firstPreview=1(로그인 없이 첫 기록 흐름, 저장 안 됨) · ?donePreview=first&date=YYYY-MM-DD.
 - Codex 3건 → 반영 3: 금·토 칸이 화면 밖 / ?calendar= 마이페이지 미반영 / 책을 지우고 다시 칠 때 검색칸 초점 끊김. (기존 lint 오류 2건 — 검색 디바운스 setState·마이 Date.now()는 이번 변경 아님, 그대로.)
+- 2026.12.31 운영자: firstPreview·donePreview를 Vercel 미리보기(*.vercel.app)에서도 열리게(lib/devPreview isDevPreviewHost — 실서비스 도메인은 계속 닫힘). 운영자 계정은 기록이 있어 첫 기록 화면을 미리보기로 확인해야 해서.

@@ -17,6 +17,7 @@ import { setLeaveGuard, confirmLeave } from '@/lib/leaveGuard'
 import RecordDoneScreen, { type RecordDone } from '@/components/record/RecordDoneScreen'
 import FirstRecordDoneScreen from '@/components/record/FirstRecordDoneScreen'
 import { track } from '@/lib/ga'
+import { isDevPreviewHost } from '@/lib/devPreview'
 import { rotateImage } from '@/lib/photoRotate'
 import { todayKST } from '@/lib/age'
 import { formatYmd } from '@/lib/date'
@@ -206,8 +207,8 @@ function RecommendCreateInner() {
         data: { user },
       } = await supabase.auth.getUser()
       if (!user) {
-        // 개발용 미리보기는 로그인 없이 그대로 둔다(개발 서버만): donePreview=완료 화면 / firstPreview=1 첫 기록 흐름(저장은 안 됨)
-        if (process.env.NODE_ENV !== 'production') {
+        // 개발용 미리보기는 로그인 없이 그대로 둔다(개발 서버·Vercel 미리보기만, 운영자 확인용 2026.12.31): donePreview=완료 화면 / firstPreview=1 첫 기록 흐름(저장은 안 됨)
+        if (isDevPreviewHost()) {
           const sp = new URLSearchParams(window.location.search)
           if (sp.get('donePreview')) return
           if (sp.get('firstPreview') === '1') {
@@ -849,11 +850,11 @@ function RecommendCreateInner() {
     wasFindOnly.current = findOnly
   }, [findOnly])
 
-  // 개발 확인용: 완료 화면 미리보기(/recommend/create?donePreview=1 | =first, 개발 서버만 — 저장 안 함)
-  if (process.env.NODE_ENV !== 'production' && searchParams.get('donePreview') === '1') {
+  // 개발 확인용: 완료 화면 미리보기(/recommend/create?donePreview=1 | =first, 개발 서버·Vercel 미리보기만 — 저장 안 함)
+  if (isDevPreviewHost() && searchParams.get('donePreview') === '1') {
     return <RecordDoneScreen done={{ postId: 'preview', recordOrdinal: 1249, myOrdinal: 9 }} />
   }
-  if (process.env.NODE_ENV !== 'production' && searchParams.get('donePreview') === 'first') {
+  if (isDevPreviewHost() && searchParams.get('donePreview') === 'first') {
     return <FirstRecordDoneScreen recordOrdinal={701} diaryDate={searchParams.get('date') || todayKST()} cover="" title="나 진짜 화났어!" />
   }
 
