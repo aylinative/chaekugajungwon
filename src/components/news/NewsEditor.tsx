@@ -23,7 +23,7 @@ import {
 // 정원 소식 글쓰기·수정 (운영자 전용, 2026.12.01) — 시안 docs/news-board + 운영자 확정
 //   책 소식: 서점 링크(이벤트·상품)에서 책 찾기 → 넣을 책 체크 → 그 자리에서 저자·출판사 + 한 줄 소개(40자)
 //            링크 없는 신간은 책 이름으로 검색해 넣기. 이벤트 링크 자체는 글에 보이지 않고 출처(체크 시)만.
-//   공지: 제목 + 내용. 책육아는 다음 단계.
+//   공지: 제목 + 내용. 책육아(2027.01.01 열림): 내용 + 사진 + 책(선택) — 붙여넣기 자동 정리는 아직 없음.
 
 export interface EditorInitial {
   id: string
@@ -240,7 +240,7 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
     if (saving) return
     setError('')
     const books: NewsBookPayload[] =
-      kind === 'book'
+      kind !== 'notice'
         ? picked
             .filter((p) => p.bookId || p.book)
             .map((p) => (p.bookId ? { bookId: p.bookId, note: notes[p.key] ?? '' } : { book: p.book!, note: notes[p.key] ?? '' }))
@@ -250,8 +250,8 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
       title,
       body,
       books,
-      showSource: kind === 'book' && showSource,
-      sourceText: kind === 'book' ? sourceText : '',
+      showSource: kind !== 'notice' && showSource,
+      sourceText: kind !== 'notice' ? sourceText : '',
       isPinned,
       showOnHome,
       photos,
@@ -321,7 +321,7 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
             <button
               key={k}
               type="button"
-              disabled={k === 'guide' || (editing && k !== kind)}
+              disabled={editing && k !== kind}
               aria-pressed={kind === k}
               onClick={() => setKind(k)}
               className={`min-h-11 rounded-xl border text-sm ${
@@ -329,7 +329,6 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
               } disabled:opacity-40`}
             >
               {NEWS_KIND_LABEL[k]}
-              {k === 'guide' && <span className="ml-1 text-[10px]">준비 중</span>}
             </button>
           ))}
         </div>
@@ -358,9 +357,11 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
         {/* 사진 — 공지·책 소식 모두. 글에서는 본문 바로 아래 */}
         <NewsPhotoPicker photos={photos} onChange={setPhotos} onBusyChange={setPhotoBusy} />
 
-        {kind === 'book' && (
+        {kind !== 'notice' && (
           <section className="space-y-3 rounded-2xl border border-dashed border-black/15 bg-surface p-3">
-            <h2 className="text-sm font-semibold text-text">책 넣기</h2>
+            <h2 className="text-sm font-semibold text-text">
+              책 넣기{kind === 'guide' && <span className="font-normal text-text/45"> (선택)</span>}
+            </h2>
 
             {/* 서점 링크 */}
             <div className="flex gap-1.5">
@@ -534,7 +535,7 @@ export default function NewsEditor({ initial }: { initial?: EditorInitial }) {
 
         {/* 노출 설정 */}
         <div className="space-y-2.5 px-1">
-          {kind === 'book' && (
+          {kind !== 'notice' && (
             <label className="flex items-center gap-2.5 text-sm text-text">
               <input
                 type="checkbox"
