@@ -842,6 +842,10 @@ SNS 공유
   출처 '도서 정보 제공: 국립중앙도서관'(BookIntro source). 국립중앙도서관 책은 절판 정보 없음. /terms·/privacy 공지 기간 📢 + 전환 후 새 문구·시행일.
   실제 저장 확인(2026.12.03): 『똥싼달』 시험 기록(운영자 계정) — 지울지 운영자 판단.
 ■ 표지 폴백: 표지 없거나 로딩 실패 시 '제목 카드'(src/components/BookCover.tsx). 전 화면 공용.
+■ '책 정보 보기' 예스24 링크는 휴대폰에서 모바일 주소로(2027.01.01 data 탭 요청 — PC 주소는 PC 페이지 452KB·스크립트 60개를 다 받은 뒤에야 모바일로 재이동해 느림):
+  저장 주소(books.source_url)·서버 HTML은 그대로 두고, 누르는 순간 a.href만 https://m.yes24.com/goods/detail/{번호}로 바꿔 새 창 기본 동작에 맡김(components/book/SourceLink + lib/yes24Mobile —
+  www.yes24.com/product/goods/숫자 모양만, 국립중앙도서관·카카오는 그대로. window.open은 noopener면 null이라 쓰지 않음). 휴대폰 = iPhone·iPad·Android UA + 아이패드 사파리(맥 UA+터치).
+  책 페이지·기록 상세·정원 소식 책 카드 공용. 실기기 확인 완료(2027.01.01 운영자).
 
 검색 UX: 기록 폼은 입력 300ms 디바운스 후 자동 검색 → 자동완성 드롭다운(표지+제목)으로 선택.
   ※ 책 검색창(기록하기·읽고 싶은 책 담기 공통, 2026.11.19): 제목 '책 검색', 안내 '제목, 작가, ISBN으로 검색'(ISBN 숫자 입력도 검색).
