@@ -904,7 +904,7 @@ function RecommendCreateInner() {
           onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
           placeholder="제목, 작가, ISBN으로 검색"
           autoComplete="off"
-          className={`w-full rounded-xl border border-gray-200 pl-3 pr-12 text-sm outline-none focus:border-main ${findOnly ? 'py-3 text-base' : 'py-2'}`}
+          className="w-full rounded-xl border border-gray-200 py-2 pl-3 pr-12 text-sm outline-none focus:border-main"
         />
         {loading ? (
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">검색 중…</span>
@@ -953,28 +953,27 @@ function RecommendCreateInner() {
     </>
   )
 
-  // 첫 기록 — 책을 고르기 전: 책 찾기만 (시안 source/R1.dc.html, screens/05). 다른 입력칸은 모두 숨김
+  // 첫 기록 — 책을 고르기 전: 책 찾기만 (지시서 screens/05, 톤은 기존 폼에 맞춤 — 2026.12.31 운영자 2안). 다른 입력칸은 모두 숨김
   if (findOnly) {
     return (
       <main className="flex min-h-screen flex-col bg-bg text-text">
         <header className="sticky top-0 z-30 flex items-center justify-center border-b border-black/5 bg-bg/90 px-4 pb-3 pt-safe-3 backdrop-blur">
           <h1 className="text-base font-semibold">책 기록하기</h1>
         </header>
-        <div className="mx-auto w-full max-w-md flex-1 px-6 pb-10 pt-7" style={{ wordBreak: 'keep-all' }}>
-          <h2 className="text-[29px] font-extrabold" style={{ lineHeight: 1.28, letterSpacing: '-0.04em' }}>
+        <div className="mx-auto w-full max-w-md flex-1 px-4 pb-10 pt-5" style={{ wordBreak: 'keep-all' }}>
+          <h2 className="px-1 text-[22px] font-bold leading-snug tracking-tight">
             오늘 아이와
             <br />
             어떤 책을 읽었나요?
           </h2>
-          <p className="mt-2.5 text-base text-[#574F45]" style={{ lineHeight: 1.55 }}>예전에 읽은 책도, 집에 있는 책도 좋아요.</p>
+          <p className="mt-1.5 px-1 text-sm text-text/60">예전에 읽은 책도, 집에 있는 책도 좋아요.</p>
 
-          {/* 바코드 카드 — 카메라를 쓸 수 있을 때만. 카드 전체가 '찍기' */}
+          {/* 바코드 카드 — 카메라를 쓸 수 있을 때만. 카드 전체가 '찍기'. 주 행동이라 올리브 */}
           {canScan && (
             <button
               type="button"
               onClick={() => setScanOpen(true)}
-              className="relative mt-7 block h-[252px] w-full overflow-hidden rounded-2xl bg-[#4B6A3C] text-left text-white"
-              style={{ filter: 'drop-shadow(0 1px 1px rgba(63,45,20,.22)) drop-shadow(0 5px 6px rgba(63,45,20,.16))' }}
+              className="relative mt-4 block h-[196px] w-full overflow-hidden rounded-2xl bg-main text-left text-white shadow-sm"
             >
               <svg aria-hidden viewBox="0 0 342 252" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMaxYMid slice">
                 <g transform="translate(-16 4) rotate(-7 230 170)">
@@ -986,26 +985,28 @@ function RecommendCreateInner() {
                   <path d="M208 170v34M213 170v34M221 170v34M225 170v34M233 170v34M241 170v34M245 170v34M254 170v34M259 170v34M267 170v34M272 170v34M280 170v34M287 170v34" stroke="#2F2922" strokeWidth="2.6" />
                   <path d="M208 213h79" stroke="#2F2922" strokeWidth="4" strokeDasharray="4 3" />
                 </g>
-                <path transform="translate(-16 4)" d="M188 160v-18h18M312 126h18v18M338 206v18h-18M214 240h-18v-18" fill="none" stroke="#FCEFDC" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                <path transform="translate(-16 4)" d="M188 160v-18h18M312 126h18v18M338 206v18h-18M214 240h-18v-18" fill="none" stroke="#FBF6EC" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <b className="absolute left-5 top-[22px] text-[21px] font-bold" style={{ lineHeight: 1.35, letterSpacing: '-0.035em' }}>
+              <b className="absolute left-4 top-4 text-[17px] font-semibold leading-snug tracking-tight">
                 책 뒷면 바코드를
                 <br />
                 찍으면 바로 찾아요
               </b>
-              <span className="absolute bottom-5 left-5 flex h-12 items-center gap-2 rounded-xl bg-[#FCEFDC] px-[18px] text-base font-bold text-[#2F4526]">
-                <CameraIcon className="h-[21px] w-[21px]" />
+              <span className="absolute bottom-4 left-4 flex h-10 items-center gap-1.5 rounded-xl bg-bg px-4 text-sm font-semibold text-main">
+                <CameraIcon className="h-5 w-5" />
                 찍기
               </span>
             </button>
           )}
 
-          <label htmlFor="book-search" className="mb-2.5 mt-[30px] block text-base font-bold">
-            {canScan ? '책이 옆에 없다면' : '책 찾기'}
-          </label>
-          {searchBox}
-          {/* 단행본 지향 안내 (2026.11.04 운영자) — 검색칸 아래에 유지 */}
-          <p className="mt-2 text-xs text-text/45">전집 말고 단행본 그림책을 기록해요</p>
+          <section className="mt-4 rounded-2xl bg-surface p-4 shadow-sm">
+            <label htmlFor="book-search" className="mb-2 block text-sm font-medium">
+              {canScan ? '책이 옆에 없다면' : '책 검색'}
+              {/* 단행본 지향 안내 (2026.11.04 운영자) */}
+              <span className="ml-1 text-xs font-normal text-text/45">(전집 말고 단행본 그림책을 기록해요)</span>
+            </label>
+            {searchBox}
+          </section>
         </div>
         <BottomTabBar />
       </main>
