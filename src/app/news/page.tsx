@@ -26,6 +26,9 @@ const TABS: { value: NewsKind | 'all'; label: string }[] = [
 //   카드 썸네일은 첫 책 표지 1장(운영자 확정 A안) + '📚 책 N권', 책이 없으면 첫 사진. 고정 글이 먼저, 그다음 최신순.
 //   한 번에 10개, 아래 '더 보기'로 10개씩 더(운영자 2026.12.01 — 길어지지 않게)
 const PAGE_SIZE = 10
+// '책육아' 탭을 닫는 시각(KST) — 이 시각부터는 책육아 글이 있어도 탭을 숨김(글은 '전체' 탭에 그대로)
+const GUIDE_TAB_UNTIL = new Date('2027-01-06T00:00:00+09:00').getTime()
+const guideTabOpen = (guideCount: number) => guideCount > 0 && Date.now() < GUIDE_TAB_UNTIL
 
 export default async function NewsPage({ searchParams }: { searchParams: Promise<{ tab?: string; n?: string }> }) {
   const { tab: rawTab, n: rawN } = await searchParams
@@ -47,7 +50,9 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
     supabase.from('news_posts').select('id', { count: 'exact', head: true }).eq('kind', 'guide').is('hidden_at', null),
   ])
   const isOperator = user ? await getIsOperator(supabase, user.id) : false
-  const tabs = TABS.filter((t) => t.value !== 'guide' || (guideCount ?? 0) > 0 || tab === 'guide')
+  // '책육아' 탭: 보이는 책육아 글이 있고, 닫는 날 전까지만(2027.01.01 운영자 — 1월 6일부터 다시 닫음)
+  const guideOpen = guideTabOpen(guideCount ?? 0)
+  const tabs = TABS.filter((t) => t.value !== 'guide' || guideOpen || tab === 'guide')
 
   const cards = rows.slice(0, shown)
   const hasMore = rows.length > shown
