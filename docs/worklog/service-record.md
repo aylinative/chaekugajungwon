@@ -437,3 +437,8 @@ TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — �
 - Codex 2건 → 반영 2: 일기 입력 중 5자가 되어도 저장 버튼으로 스크롤하지 않음(키보드) / 미리 받기 실패 무시.
 - 시기는 여러 개라 첫 시기를 누르면 테두리가 1초 머물고(다른 칸 누르면 즉시) '여러 개 선택할 수 있어요'에 밑줄 모션(StepHint.module.css, 동작 줄이기면 정지). 운영자 결정 1초.
 - Codex 1건 → 반영: 머무는 판단을 효과가 아니라 렌더 중에(이전 stepKey 비교) — 머물기 전 다음 칸으로 한 번 스크롤했다 돌아오던 튐 제거(확인: 첫 시기 누른 뒤 0.4초 스크롤 0회, 1초 뒤 한 번).
+
+## 2027.01.01 '책 정보 보기' 예스24 링크 휴대폰에서 모바일 주소로 (data 탭 요청)
+- 저장된 주소(books.source_url)·서버 HTML은 그대로. 휴대폰(iPhone·iPad·Android UA, 아이패드 사파리=맥 UA+터치)에서 누르는 순간 a.href를 https://m.yes24.com/goods/detail/{번호}로 바꾸고 브라우저 기본 동작(새 창)에 맡김 — components/book/SourceLink + lib/yes24Mobile(toYes24Mobile: www.yes24.com/product/goods/숫자 모양만, 그 외 null).
+- 적용: 책 페이지·기록 상세·정원 소식 책 카드(같은 링크). PC는 그대로. 확인(개발 서버): iPhone UA 클릭 → href 모바일 주소·기본 동작 유지 / PC UA 변화 없음. m.yes24 200(272KB) vs www 405KB.
+- Codex 1건 → 반영: window.open(noopener)은 성공해도 null이라 폴백이 같은 창까지 이동시킴 → href만 바꾸는 방식으로.

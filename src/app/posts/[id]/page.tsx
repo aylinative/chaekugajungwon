@@ -20,6 +20,7 @@ import ScrollTopOnEnter from '@/components/ScrollTopOnEnter'
 import PostActionsMenu from '@/components/post/PostActionsMenu'
 import BlockedCover from '@/components/report/BlockedCover'
 import RecordNudge from '@/components/book/RecordNudge'
+import SourceLink from '@/components/book/SourceLink'
 import { loadPrivateDiaries } from '@/lib/privateDiary'
 
 const LABEL_TO_BADGE: Record<string, string> = Object.fromEntries(
@@ -306,14 +307,10 @@ export default async function PostDetailPage({
               {/* ⚠️ 아이 나이는 표시하지 않는다 — 기록 시점 기준이라 실제 읽은 시기와
                   다를 수 있어 잘못된 정보가 된다. 시기 배지(②)가 그 역할을 한다. (10.1) */}
               {book?.source_url && (
-                <a
-                  href={book.source_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="relative z-10 mt-3 inline-block text-xs text-main underline"
-                >
+                // 휴대폰에선 예스24 PC 주소를 모바일 주소로 바꿔 연다(SourceLink, 2027.01.01)
+                <SourceLink href={book.source_url} className="relative z-10 mt-3 inline-block text-xs text-main underline">
                   책 정보 보기 ›
-                </a>
+                </SourceLink>
               )}
               {/* 책 페이지로 가는 덮개 링크 위로 올림 */}
               {book?.book_key && (
