@@ -123,6 +123,7 @@ OAuth 2.0 (Supabase Auth 연동)
     다시 보기 /?tutorial=1(이용 가이드 맨 위 '홈 사용법 다시 보기'). 기존 회원 자동 노출 없음. ?login·cat·tags 주소면 안 띄움, 띄운 날은 하루 숫자 배너 건너뜀(bg:stats-seen). 진행 단계 sessionStorage bg:tutorial-step.
     종이 #2F4526·최소 높이 300px, 360×640~가로 844×390 확인. GA tutorial_start{who} / tutorial_step{step} / tutorial_skip{step} / tutorial_complete{action}.
     본체는 띄울 때만 받음(dynamic) — 띄우기로 정하는 즉시 미리 받아 스플래시가 끝나면 바로 뜸(실서비스 측정 3~4초 → 운영자 '안 뜬 줄 알았다', 2026.12.31).
+    실기기 확인 완료(2026.12.31 운영자 — 아이폰 앱·안드로이드 앱, 튜토리얼·첫 기록 화면). 2~4주 뒤 /admin/users 첫 기록 완료율 + GA tutorial_skip{step} 보고 3단계(검색)를 뺄지 결정.
   ■ 개발 확인용: /onboarding?preview=1&next=… (개발 서버만, 저장 안 함). 튜토리얼은 /?tutorial=1(어디서나). 첫 기록 화면은 개발 서버·Vercel 미리보기(*.vercel.app)에서만
     /recommend/create?firstPreview=1(로그인 없이 흐름, 저장 안 됨)·?donePreview=first&date=YYYY-MM-DD·?donePreview=1 (lib/devPreview isDevPreviewHost — 실서비스 도메인은 닫힘).
   ■ 로그인 수단 원칙(2026.11.05 운영자): 카카오·구글 = 모든 브라우저·앱 / Apple = iOS 앱만.
