@@ -866,25 +866,23 @@ function RecommendCreateInner() {
   const stepKey = stepFlags ? stepFlags.map((f) => (f ? 1 : 0)).join('') : ''
   // 시기는 여러 개 고를 수 있어서, 첫 시기를 누르면 테두리를 바로 넘기지 않고 1초 머문다(그 사이 '여러 개 선택할 수 있어요'에 밑줄 모션).
   // 다른 칸을 먼저 누르면(stepKey가 또 바뀌면) 그 즉시 넘어감. 아이 생일로 미리 체크된 시기는 처음부터 완료라 이 모션 없음
-  const [holdPeriod, setHoldPeriod] = useState(false)
+  // 머무는 판단은 렌더 중에(이전 stepKey와 비교해 바로 갱신) — 효과에서 하면 머물기 전 한 번 다음 칸으로 스크롤했다가 돌아오는 튐이 생긴다(Codex)
+  const [holdKey, setHoldKey] = useState<string | null>(null) // 머무는 중인 stepKey(바뀌면 끝)
   const [periodHint, setPeriodHint] = useState(false)
-  const prevKeyRef = useRef('')
-  const holdTimer = useRef<number | undefined>(undefined)
-  useEffect(() => {
-    const prev = prevKeyRef.current
-    prevKeyRef.current = stepKey
-    if (prev && stepKey && prev[0] === '0' && stepKey[0] === '1' && prev.slice(1) === stepKey.slice(1)) {
+  const [seenKey, setSeenKey] = useState('')
+  if (stepKey !== seenKey) {
+    setSeenKey(stepKey) // 렌더 중 갱신 패턴(editBaseline과 같음)
+    if (seenKey && stepKey && seenKey[0] === '0' && stepKey[0] === '1' && seenKey.slice(1) === stepKey.slice(1)) {
+      setHoldKey(stepKey)
       setPeriodHint(true)
-      setHoldPeriod(true)
-      window.clearTimeout(holdTimer.current)
-      holdTimer.current = window.setTimeout(() => setHoldPeriod(false), 1000)
-    } else if (holdPeriod) {
-      window.clearTimeout(holdTimer.current)
-      setHoldPeriod(false)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- holdPeriod는 읽기만(의존성에 넣으면 끄는 순간 다시 돈다)
-  }, [stepKey])
-  useEffect(() => () => window.clearTimeout(holdTimer.current), [])
+    } else if (holdKey) setHoldKey(null)
+  }
+  const holdPeriod = holdKey !== null && holdKey === stepKey
+  useEffect(() => {
+    if (!holdKey) return
+    const t = window.setTimeout(() => setHoldKey((k) => (k === holdKey ? null : k)), 1000)
+    return () => window.clearTimeout(t)
+  }, [holdKey])
   const stepIndex = stepFlags ? (holdPeriod ? 0 : currentStep === -1 ? 5 : currentStep) : -1
   const prevStepRef = useRef<number | null>(null)
   useEffect(() => {
