@@ -18,6 +18,7 @@ import RecordDoneScreen, { type RecordDone } from '@/components/record/RecordDon
 import FirstRecordDoneScreen from '@/components/record/FirstRecordDoneScreen'
 import { track } from '@/lib/ga'
 import { isDevPreviewHost } from '@/lib/devPreview'
+import hintStyles from '@/components/record/StepHint.module.css'
 import { rotateImage } from '@/lib/photoRotate'
 import { todayKST } from '@/lib/age'
 import { formatYmd } from '@/lib/date'
@@ -850,6 +851,62 @@ function RecommendCreateInner() {
     wasFindOnly.current = findOnly
   }, [findOnly])
 
+  // 첫 기록 안내(2026.12.31 운영자 — '다섯 가지' 진행 표시 대신): 입력칸을 순서대로 하나씩 — 지금 차례인 칸에만 테두리, 채우면 다음 칸으로 테두리가 옮겨 가고 그 칸으로 스크롤.
+  // 완료 판정은 저장할 때의 검사와 같은 조건(handleSubmit). 주제 목록을 못 불러왔으면 주제 칸은 완료로. 다 채우면 '기록 남기기' 버튼을 감싼다
+  const stepFlags: boolean[] | null = firstFlow && selectedBook
+    ? [
+        selectedGroups.length > 0,
+        selectedReaction !== null,
+        selectedAmount !== null,
+        topicPicks.length > 0 || (taxonomy?.tags.length ?? 0) === 0,
+        isDiaryLongEnough(memo),
+      ]
+    : null
+  const currentStep = stepFlags ? stepFlags.indexOf(false) : -1 // -1 = 없음(첫 기록 아님) / 5 = 다 채움
+  const stepKey = stepFlags ? stepFlags.map((f) => (f ? 1 : 0)).join('') : ''
+  // 시기는 여러 개 고를 수 있어서, 첫 시기를 누르면 테두리를 바로 넘기지 않고 1초 머문다(그 사이 '여러 개 선택할 수 있어요'에 밑줄 모션).
+  // 다른 칸을 먼저 누르면(stepKey가 또 바뀌면) 그 즉시 넘어감. 아이 생일로 미리 체크된 시기는 처음부터 완료라 이 모션 없음
+  // 머무는 판단은 렌더 중에(이전 stepKey와 비교해 바로 갱신) — 효과에서 하면 머물기 전 한 번 다음 칸으로 스크롤했다가 돌아오는 튐이 생긴다(Codex)
+  const [holdKey, setHoldKey] = useState<string | null>(null) // 머무는 중인 stepKey(바뀌면 끝)
+  const [periodHint, setPeriodHint] = useState(false)
+  const [seenKey, setSeenKey] = useState('')
+  if (stepKey !== seenKey) {
+    setSeenKey(stepKey) // 렌더 중 갱신 패턴(editBaseline과 같음)
+    if (seenKey && stepKey && seenKey[0] === '0' && stepKey[0] === '1' && seenKey.slice(1) === stepKey.slice(1)) {
+      setHoldKey(stepKey)
+      setPeriodHint(true)
+    } else if (holdKey) setHoldKey(null)
+  }
+  const holdPeriod = holdKey !== null && holdKey === stepKey
+  useEffect(() => {
+    if (!holdKey) return
+    const t = window.setTimeout(() => setHoldKey((k) => (k === holdKey ? null : k)), 1000)
+    return () => window.clearTimeout(t)
+  }, [holdKey])
+  const stepIndex = stepFlags ? (holdPeriod ? 0 : currentStep === -1 ? 5 : currentStep) : -1
+  const prevStepRef = useRef<number | null>(null)
+  useEffect(() => {
+    const prev = prevStepRef.current
+    prevStepRef.current = stepKey ? stepIndex : null
+    // 처음 그려질 때(책을 막 골랐을 때)는 그대로 두고, 한 칸을 채워 차례가 바뀌었을 때만 다음 칸으로
+    if (!stepKey || prev === null || prev === stepIndex) return
+    // 일기를 치는 중에 5자가 되어 다 채워진 경우엔 스크롤하지 않는다(휴대폰 키보드 위로 글칸이 밀려 나가지 않게) — 버튼 링만
+    if (stepIndex === 5 && document.activeElement?.tagName === 'TEXTAREA') return
+    const el = document.querySelector(stepIndex === 5 ? '[data-step="submit"]' : `[data-step="${stepIndex}"]`)
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [stepKey, stepIndex])
+  // 칸 테두리: 지금 차례 = 올리브 테두리, 그 외 = 투명(자리 고정). 첫 기록이 아니면 아무것도 안 붙임
+  const stepBox = (i: number) =>
+    stepFlags ? `relative -mx-2 rounded-xl border-2 px-2 py-2 transition-colors ${stepIndex === i ? 'border-main/70' : 'border-transparent'}` : ''
+  const stepDone = (i: number) =>
+    stepFlags && stepFlags[i] ? (
+      <span aria-label="입력했어요" className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-main/15 text-main">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      </span>
+    ) : null
+
   // 개발 확인용: 완료 화면 미리보기(/recommend/create?donePreview=1 | =first, 개발 서버·Vercel 미리보기만 — 저장 안 함)
   if (isDevPreviewHost() && searchParams.get('donePreview') === '1') {
     return <RecordDoneScreen done={{ postId: 'preview', recordOrdinal: 1249, myOrdinal: 9 }} />
@@ -869,22 +926,6 @@ function RecommendCreateInner() {
     return <RecordDoneScreen done={done} />
   }
 
-  const progress = firstFlow && selectedBook
-    ? (() => {
-        // 저장할 때의 검사와 같은 조건(handleSubmit). 주제 목록을 못 불러왔으면 주제 칸은 완료로
-        const flags = [
-          selectedGroups.length > 0,
-          selectedReaction !== null,
-          selectedAmount !== null,
-          topicPicks.length > 0 || (taxonomy?.tags.length ?? 0) === 0,
-          isDiaryLongEnough(memo),
-        ]
-        const left = flags.filter((f) => !f).length
-        const words = ['', '한', '두', '세', '네', '다섯']
-        const headline = left === 0 ? '다 됐어요. 이제 남기기만 하면 돼요' : left === 5 ? '다섯 가지만 남기면 끝나요' : `${words[left]} 가지만 더 남기면 끝나요`
-        return { flags, headline }
-      })()
-    : null
   const canScan = typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function'
 
   // 책 검색칸(+자동완성·바코드) — 일반 화면과 첫 기록 '책 찾기' 화면이 같은 것을 쓴다
@@ -1015,10 +1056,8 @@ function RecommendCreateInner() {
 
   return (
     <main className="flex min-h-screen flex-col bg-bg text-text">
-      {/* 다른 화면과 같은 상단 고정 헤더 — 아이폰 앱에서 시계와 겹치지 않게 pt-safe-3 (2026.11.13).
-          첫 기록이면 그 아래에 진행 표시가 붙어 같이 고정된다(2026.12.31, 시안 source/R2.dc.html) */}
-      <div className="sticky top-0 z-30 border-b border-black/5 bg-bg/90 backdrop-blur">
-      <header className="flex items-center justify-between px-4 pb-3 pt-safe-3">
+      {/* 다른 화면과 같은 상단 고정 헤더 — 아이폰 앱에서 시계와 겹치지 않게 pt-safe-3 (2026.11.13) */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/5 bg-bg/90 px-4 pb-3 pt-safe-3 backdrop-blur">
         {/* 새 기록: 왼쪽 버튼 없음(홈은 하단 탭 바). 수정: 들어온 화면으로 돌아가기 —
             iOS 앱은 뒤로 가기 제스처가 없어 버튼이 필요. 바로 열린 경우(기록 없음)엔 그 기록 상세로. */}
         {isEdit || isAgain ? (
@@ -1043,33 +1082,6 @@ function RecommendCreateInner() {
           {isAgain && againDays ? `${againDays.filter((d) => d <= diaryDate).length + 1}번째 기록` : ''}
         </div>
       </header>
-      {/* 첫 기록 진행 표시 — 채워지면 연두+체크. 문구는 남은 개수(저장 검사와 같은 조건) */}
-      {progress && (
-        <div className="mx-auto w-full max-w-md px-4 pb-3" style={{ wordBreak: 'keep-all' }}>
-          <p aria-live="polite" className="mb-2 text-[17px] font-extrabold" style={{ letterSpacing: '-0.035em' }}>
-            {progress.headline}
-          </p>
-          <ol className="grid grid-cols-5 gap-1">
-            {(['시기', '반응', '글밥량', '주제', '일기'] as const).map((label, i) => {
-              const ok = progress.flags[i]
-              return (
-                <li
-                  key={label}
-                  className={`flex h-8 items-center justify-center gap-1 rounded-lg text-[13px] font-semibold ${ok ? 'bg-[#C6D6AE] text-[#2F4526]' : 'bg-[#EFE7D6] text-[#5F5648]'}`}
-                >
-                  {ok && (
-                    <svg role="img" aria-label="완료" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                  )}
-                  {label}
-                </li>
-              )
-            })}
-          </ol>
-        </div>
-      )}
-      </div>
       <div className="mx-auto w-full max-w-md flex-1 px-4 pb-10 pt-4">
 
         {/* 운영자 전용: 큐레이션으로 등록 — 체크하면 기록 대신 큐레이션 칸으로(기록·통계에 안 섞임) */}
@@ -1228,10 +1240,13 @@ function RecommendCreateInner() {
         )}
 
         <section className="mt-4 space-y-4 rounded-2xl bg-surface p-4 shadow-sm">
-          <div>
+          <div data-step="0" className={stepBox(0)}>
+            {stepDone(0)}
             <p className="mb-1 text-sm font-medium">이 시기 아이가 읽으면 좋아요</p>
             <p className="mb-3 text-xs text-text/50">
-              읽어주면 좋은 시기를 직접 골라주세요. 여러 개 선택할 수 있어요.
+              읽어주면 좋은 시기를 직접 골라주세요.{' '}
+              {/* 첫 기록에서 첫 시기를 고르면 밑줄이 그어지는 모션(동작 줄이기면 밑줄만) — 하나 더 골라도 된다는 신호 */}
+              <span className={`whitespace-nowrap ${periodHint ? hintStyles.underline : ''}`}>여러 개 선택할 수 있어요.</span>
             </p>
 
             {/* 시기 아이콘 칩 — 6등분 그리드로 간격 균일(라벨 겹침 방지). 씨앗→어른 순서형 유지 */}
@@ -1270,7 +1285,8 @@ function RecommendCreateInner() {
           </div>
 
           {!curationMode && (
-          <div>
+          <div data-step="1" className={stepBox(1)}>
+            {stepDone(1)}
             <p className="mb-2 flex items-center gap-1.5 text-sm font-medium">
               우리 아이 반응
               <button
@@ -1308,7 +1324,8 @@ function RecommendCreateInner() {
           </div>
           )}
 
-          <div>
+          <div data-step="2" className={stepBox(2)}>
+            {stepDone(2)}
             <p className="mb-2 text-sm font-medium">
               페이지당 글밥량{curationMode && <span className="ml-1 text-xs font-normal text-text/45">(선택)</span>}
             </p>
@@ -1362,6 +1379,8 @@ function RecommendCreateInner() {
             </p>
           </div>
 
+          <div data-step="3" className={stepBox(3)}>
+          {stepDone(3)}
           <TopicPicker
             taxonomy={taxonomy}
             picks={topicPicks}
@@ -1371,9 +1390,12 @@ function RecommendCreateInner() {
             bookNames={selectedBook ? [selectedBook.publisher, ...selectedBook.author.split(',')] : []}
             bookKey={selectedBook ? selectedBook.isbn13 || selectedBook.link || selectedBook.title : null}
           />
+          </div>
 
           {!curationMode && (
           <div>
+            <div data-step="4" className={stepBox(4)}>
+            {stepDone(4)}
             {/* 제목 줄 오른쪽 = 일기 날짜(기본 오늘, 눌러서 휴대폰 날짜 선택기). 그날 아이 나이는 표시 안 함(2026.11.19 운영자) */}
             <div className="mb-2 flex items-center justify-between gap-2">
               <p className="text-sm font-medium">그림책 일기</p>
@@ -1422,6 +1444,7 @@ function RecommendCreateInner() {
               </p>
             </div>
             {diaryPrivate && <p className="mt-0.5 text-[11px] text-text/45">일기 글만 숨겨요. 반응·시기는 다른 양육자에게 보여요</p>}
+            </div>
 
             {/* 참고사진 — 새 기록·수정 모두 (2026.11.06): 촬영/파일 선택으로 추가, 사진마다 회전·교체·삭제 */}
             <div className="mt-3">
@@ -1513,9 +1536,10 @@ function RecommendCreateInner() {
           )}
           <button
             type="button"
+            data-step="submit"
             onClick={handleSubmit}
             disabled={isSubmitting || alreadyCurated}
-            className="w-full rounded-2xl bg-main px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+            className={`w-full rounded-2xl bg-main px-4 py-3 text-sm font-semibold text-white disabled:opacity-50 ${stepIndex === 5 ? 'ring-4 ring-main/30' : ''}`}
           >
             {curationMode
               ? isSubmitting

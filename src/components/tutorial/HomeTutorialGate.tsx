@@ -76,6 +76,8 @@ export default function HomeTutorialGate({
     }
     const plan = decide()
     if (!plan) return
+    // 띄우기로 했으면 스플래시가 끝나길 기다리는 동안 본체 코드를 미리 받아 둔다(2026.12.31 운영자 — 실서비스에서 3~4초 뒤에야 떠서)
+    import('./HomeTutorial').catch(() => {}) // 미리 받기 실패는 무시(띄울 때 dynamic이 다시 시도)
     // 튜토리얼을 띄우는 날은 '어제까지 쌓인 기록' 배너가 저절로 뜨지 않게(헤더 아이콘으로 여는 건 그대로)
     markStatsSeenToday()
     // 시작 화면(스플래시)이 사라진 뒤에
