@@ -19,6 +19,11 @@ export default function GuidePage() {
       </header>
 
       <main className="mx-auto w-full max-w-md flex-1 space-y-8 px-4 pb-24 pt-5">
+        {/* 첫 방문 튜토리얼 다시 보기(2026.12.31) — 조건 무시하고 1단계부터, '봤음' 기록은 그대로 */}
+        <Link href="/?tutorial=1" className="flex items-center justify-between rounded-2xl bg-main/10 px-4 py-3 text-sm font-semibold text-main">
+          홈 사용법 다시 보기
+          <span aria-hidden>›</span>
+        </Link>
         {/* 상단 헤드라인 — 아래 슬라이드 제목과 동일한 볼드·크기(text-lg) */}
         <section className="space-y-3">
           <h2 className="text-lg font-bold leading-snug text-text">

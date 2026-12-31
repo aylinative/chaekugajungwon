@@ -358,6 +358,7 @@ export default async function PostDetailPage({
                   initialCount={book?.bookmark_count ?? 0}
                   isLoggedIn={Boolean(user)}
                   variant="detail"
+                  wishTip
                 />
                 <ShareButton
                   path={`/posts/${id}`}

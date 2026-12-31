@@ -1,3 +1,4 @@
+// ※ 2026.12.31: 첫 방문 안내 팝업(OnboardingModal)은 튜토리얼(components/tutorial)로 대체·삭제. 이 슬라이드와 public/onboarding/* 이미지는 이용 가이드(/guide)가 쓴다.
 // 온보딩 모달 + 이용 가이드(/guide) 공용 콘텐츠. 스크린샷·문구 교체는 이 한 곳만.
 export interface OnboardingSlide {
   image: string

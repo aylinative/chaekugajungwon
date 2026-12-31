@@ -15,6 +15,9 @@ import BookCover from '@/components/BookCover'
 import BottomTabBar from '@/components/BottomTabBar'
 import { setLeaveGuard, confirmLeave } from '@/lib/leaveGuard'
 import RecordDoneScreen, { type RecordDone } from '@/components/record/RecordDoneScreen'
+import FirstRecordDoneScreen from '@/components/record/FirstRecordDoneScreen'
+import { track } from '@/lib/ga'
+import { isDevPreviewHost } from '@/lib/devPreview'
 import { rotateImage } from '@/lib/photoRotate'
 import { todayKST } from '@/lib/age'
 import { formatYmd } from '@/lib/date'
@@ -100,7 +103,8 @@ function RecommendCreateInner() {
   }, [selectedBook, selectedGroups, selectedReaction, selectedAmount, topicPicks, memo])
   const [editLoaded, setEditLoaded] = useState(false) // 수정 모드: 기존 기록 프리필 완료
   const [submitSuccess, setSubmitSuccess] = useState('')
-  const [done, setDone] = useState<RecordDone | null>(null) // 새 기록 저장 완료 화면(home-stats Step 3)
+  // 새 기록 저장 완료 화면(home-stats Step 3). 첫 기록(myOrdinal 1)은 캘린더 완료 화면이라 표지·일기 날짜도 같이 둔다 (2026.12.31)
+  const [done, setDone] = useState<(RecordDone & { cover: string; title: string; diaryDate: string }) | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   // 큐레이션으로 등록(운영자 전용, 2026.12.22) — 체크하면 기록 대신 책을 큐레이션 칸에(/api/curation). 체크 상태는 그 세션 동안 기억(연속 입력)
   const [isOperator, setIsOperator] = useState(false)
@@ -193,9 +197,9 @@ function RecommendCreateInner() {
   // 저장 시점에야 '로그인이 필요합니다'만 뜨고 로그인 수단이 없었다 → 홈(로그인 화면)으로 보낸다.
   const [authChecked, setAuthChecked] = useState(false)
   const [myUserId, setMyUserId] = useState<string | null>(null)
-  // 첫 기록 안내 레이어 (2026.11.05 운영자): 기록 0건인 사람이 들어올 때마다(경로 무관) 띄우고, 닫을 수 있다.
-  // 예전 '첫 기록 모드'(?first=1) 화면은 없앰 — 기록하기 화면은 하나, 안내는 기록 수로만 판단.
-  const [showFirstGuide, setShowFirstGuide] = useState(false)
+  // 첫 기록(기록 0건인 사람의 새 기록, 2026.12.31 튜토리얼 작업 4절): 옛 '첫 기록 안내 팝업'(2026.11.05) 대신 화면 안에서 안내 —
+  // 책을 고르기 전엔 책 찾기만, 고른 뒤엔 헤더 아래 진행 표시(시기·반응·글밥량·주제·일기). 수정·또 읽었어요·큐레이션은 그대로.
+  const [firstRecord, setFirstRecord] = useState(false)
   useEffect(() => {
     async function checkAuth() {
       const supabase = createClient()
@@ -203,8 +207,16 @@ function RecommendCreateInner() {
         data: { user },
       } = await supabase.auth.getUser()
       if (!user) {
-        // 개발용 완료 화면 미리보기는 로그인 없이 그대로 둔다(개발 서버만)
-        if (process.env.NODE_ENV !== 'production' && new URLSearchParams(window.location.search).get('donePreview') === '1') return
+        // 개발용 미리보기는 로그인 없이 그대로 둔다(개발 서버·Vercel 미리보기만, 운영자 확인용 2026.12.31): donePreview=완료 화면 / firstPreview=1 첫 기록 흐름(저장은 안 됨)
+        if (isDevPreviewHost()) {
+          const sp = new URLSearchParams(window.location.search)
+          if (sp.get('donePreview')) return
+          if (sp.get('firstPreview') === '1') {
+            setFirstRecord(true)
+            setAuthChecked(true)
+            return
+          }
+        }
         // 홈 피드 + 로그인 시트('기록을 남기려면…'), 로그인하면 이 화면으로 돌아온다 (2026.11.04)
         router.replace(`/?login=record&next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
         return
@@ -218,7 +230,7 @@ function RecommendCreateInner() {
           .select('id', { count: 'exact', head: true })
           .eq('user_id', user.id)
           .is('hidden_at', null)
-        setShowFirstGuide((count ?? 0) === 0)
+        setFirstRecord((count ?? 0) === 0)
       }
       setAuthChecked(true)
     }
@@ -803,7 +815,15 @@ function RecommendCreateInner() {
 
       // 완료 화면 — '책육아정원의 N번째 기록' + '내 기록 N번째' (2026.12.10 home-stats Step 3). 순번을 못 받으면 예전처럼 바로 기록 상세로
       if (data.postId && typeof data.recordOrdinal === 'number' && typeof data.myOrdinal === 'number') {
-        setDone({ postId: data.postId, recordOrdinal: data.recordOrdinal, myOrdinal: data.myOrdinal })
+        if (data.myOrdinal === 1) track('first_record_saved')
+        setDone({
+          postId: data.postId,
+          recordOrdinal: data.recordOrdinal,
+          myOrdinal: data.myOrdinal,
+          cover: selectedBook.cover,
+          title: selectedBook.title,
+          diaryDate,
+        })
         return
       }
       setSubmitSuccess('기록을 남겼어요.')
@@ -820,9 +840,22 @@ function RecommendCreateInner() {
     }
   }
 
-  // 개발 확인용: 완료 화면 미리보기(/recommend/create?donePreview=1, 개발 서버만 — 저장 안 함)
-  if (process.env.NODE_ENV !== 'production' && searchParams.get('donePreview') === '1') {
+  // 첫 기록 흐름(책 고르기 전 = 책 찾기 화면 / 고른 뒤 = 진행 표시). ?book=으로 책이 정해져 들어오면 찾기 화면은 건너뜀
+  const firstFlow = firstRecord && !isEdit && !isAgain && !curationMode
+  const findOnly = firstFlow && !selectedBook && !bookParam
+  // 고른 책을 지우거나(✕) 검색칸에 다시 입력하면 책 찾기 화면으로 돌아간다 — 검색칸이 새로 그려지므로 초점을 다시 준다(입력 중 키보드가 닫히지 않게)
+  const wasFindOnly = useRef(findOnly)
+  useEffect(() => {
+    if (findOnly && !wasFindOnly.current) document.getElementById('book-search')?.focus()
+    wasFindOnly.current = findOnly
+  }, [findOnly])
+
+  // 개발 확인용: 완료 화면 미리보기(/recommend/create?donePreview=1 | =first, 개발 서버·Vercel 미리보기만 — 저장 안 함)
+  if (isDevPreviewHost() && searchParams.get('donePreview') === '1') {
     return <RecordDoneScreen done={{ postId: 'preview', recordOrdinal: 1249, myOrdinal: 9 }} />
+  }
+  if (isDevPreviewHost() && searchParams.get('donePreview') === 'first') {
+    return <FirstRecordDoneScreen recordOrdinal={701} diaryDate={searchParams.get('date') || todayKST()} cover="" title="나 진짜 화났어!" />
   }
 
   // 로그인 확인 전에는 폼을 그리지 않는다 (비로그인 진입 시 폼 깜빡임·오작동 방지)
@@ -830,13 +863,162 @@ function RecommendCreateInner() {
     return <main className="min-h-screen bg-bg" />
   }
 
-  // 저장 완료 화면 — 같은 주소에서 폼 대신(새 화면을 늘리지 않음, WORK_ORDER 3장 ②)
-  if (done) return <RecordDoneScreen done={done} />
+  // 저장 완료 화면 — 같은 주소에서 폼 대신(새 화면을 늘리지 않음, WORK_ORDER 3장 ②). 첫 기록은 캘린더 완료 화면(2026.12.31)
+  if (done) {
+    if (done.myOrdinal === 1) return <FirstRecordDoneScreen recordOrdinal={done.recordOrdinal} diaryDate={done.diaryDate} cover={done.cover} title={done.title} />
+    return <RecordDoneScreen done={done} />
+  }
+
+  const progress = firstFlow && selectedBook
+    ? (() => {
+        // 저장할 때의 검사와 같은 조건(handleSubmit). 주제 목록을 못 불러왔으면 주제 칸은 완료로
+        const flags = [
+          selectedGroups.length > 0,
+          selectedReaction !== null,
+          selectedAmount !== null,
+          topicPicks.length > 0 || (taxonomy?.tags.length ?? 0) === 0,
+          isDiaryLongEnough(memo),
+        ]
+        const left = flags.filter((f) => !f).length
+        const words = ['', '한', '두', '세', '네', '다섯']
+        const headline = left === 0 ? '다 됐어요. 이제 남기기만 하면 돼요' : left === 5 ? '다섯 가지만 남기면 끝나요' : `${words[left]} 가지만 더 남기면 끝나요`
+        return { flags, headline }
+      })()
+    : null
+  const canScan = typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function'
+
+  // 책 검색칸(+자동완성·바코드) — 일반 화면과 첫 기록 '책 찾기' 화면이 같은 것을 쓴다
+  const searchBox = (
+    <>
+      <div className="relative">
+        <input
+          id="book-search"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            if (selectedBook) setSelectedBook(null)
+          }}
+          onFocus={() => {
+            if (books.length > 0) setShowDropdown(true)
+          }}
+          onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
+          placeholder="제목, 작가, ISBN으로 검색"
+          autoComplete="off"
+          className="w-full rounded-xl border border-gray-200 py-2 pl-3 pr-12 text-sm outline-none focus:border-main"
+        />
+        {loading ? (
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">검색 중…</span>
+        ) : (
+          // 바코드 스캔 (2026.10.30) — 카메라를 쓸 수 있는 브라우저에서만
+          canScan && (
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              aria-label="카메라로 바코드 찍어 찾기"
+              className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-text/60"
+            >
+              <CameraIcon />
+            </button>
+          )
+        )}
+
+        {showDropdown && books.length > 0 && (
+          <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg">
+            {books.map((book) => (
+              <li key={book.isbn13 || book.link}>
+                <button
+                  type="button"
+                  // blur가 click보다 먼저 발생해 선택이 취소되는 것 방지
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => selectBook(book)}
+                  className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-muted"
+                >
+                  <BookCover src={book.cover} title={book.title} size="sm" className="h-14 w-10 flex-shrink-0 rounded" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-text">{book.title}</span>
+                    <span className="block truncate text-xs text-gray-500">{book.author}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
+      {scanOpen && <BarcodeScanner onDetected={handleBarcode} onClose={() => setScanOpen(false)} />}
+      {showDropdown && !loading && books.length === 0 && query.trim().length >= 2 && (
+        <p className="mt-2 text-sm text-gray-400">검색 결과가 없어요.</p>
+      )}
+    </>
+  )
+
+  // 첫 기록 — 책을 고르기 전: 책 찾기만 (지시서 screens/05, 톤은 기존 폼에 맞춤 — 2026.12.31 운영자 2안). 다른 입력칸은 모두 숨김
+  if (findOnly) {
+    return (
+      <main className="flex min-h-screen flex-col bg-bg text-text">
+        <header className="sticky top-0 z-30 flex items-center justify-center border-b border-black/5 bg-bg/90 px-4 pb-3 pt-safe-3 backdrop-blur">
+          <h1 className="text-base font-semibold">책 기록하기</h1>
+        </header>
+        <div className="mx-auto w-full max-w-md flex-1 px-4 pb-10 pt-5" style={{ wordBreak: 'keep-all' }}>
+          <h2 className="px-1 text-[22px] font-bold leading-snug tracking-tight">
+            오늘 아이와
+            <br />
+            어떤 책을 읽었나요?
+          </h2>
+          <p className="mt-1.5 px-1 text-sm text-text/60">예전에 읽은 책도, 집에 있는 책도 좋아요.</p>
+
+          {/* 바코드 카드 — 카메라를 쓸 수 있을 때만. 카드 전체가 '찍기'. 주 행동이라 올리브 */}
+          {canScan && (
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              className="relative mt-4 block h-[196px] w-full overflow-hidden rounded-2xl bg-main text-left text-white shadow-sm"
+            >
+              <svg aria-hidden viewBox="0 0 342 252" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMaxYMid slice">
+                <g transform="translate(-16 4) rotate(-7 230 170)">
+                  <path d="M150 84h176v210H150z" fill="#E98363" />
+                  <path d="M316 84h10v210h-10z" fill="#CF6A4B" />
+                  <rect x="168" y="106" width="96" height="7" rx="3.5" fill="#F7C2AE" />
+                  <rect x="168" y="122" width="70" height="7" rx="3.5" fill="#F7C2AE" />
+                  <rect x="196" y="158" width="104" height="66" rx="4" fill="#FFFFFF" />
+                  <path d="M208 170v34M213 170v34M221 170v34M225 170v34M233 170v34M241 170v34M245 170v34M254 170v34M259 170v34M267 170v34M272 170v34M280 170v34M287 170v34" stroke="#2F2922" strokeWidth="2.6" />
+                  <path d="M208 213h79" stroke="#2F2922" strokeWidth="4" strokeDasharray="4 3" />
+                </g>
+                <path transform="translate(-16 4)" d="M188 160v-18h18M312 126h18v18M338 206v18h-18M214 240h-18v-18" fill="none" stroke="#FBF6EC" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <b className="absolute left-4 top-4 text-[17px] font-semibold leading-snug tracking-tight">
+                책 뒷면 바코드를
+                <br />
+                찍으면 바로 찾아요
+              </b>
+              <span className="absolute bottom-4 left-4 flex h-10 items-center gap-1.5 rounded-xl bg-bg px-4 text-sm font-semibold text-main">
+                <CameraIcon className="h-5 w-5" />
+                찍기
+              </span>
+            </button>
+          )}
+
+          <section className="mt-4 rounded-2xl bg-surface p-4 shadow-sm">
+            <label htmlFor="book-search" className="mb-2 block text-sm font-medium">
+              {canScan ? '책이 옆에 없다면' : '책 검색'}
+              {/* 단행본 지향 안내 (2026.11.04 운영자) */}
+              <span className="ml-1 text-xs font-normal text-text/45">(전집 말고 단행본 그림책을 기록해요)</span>
+            </label>
+            {searchBox}
+          </section>
+        </div>
+        <BottomTabBar />
+      </main>
+    )
+  }
 
   return (
     <main className="flex min-h-screen flex-col bg-bg text-text">
-      {/* 다른 화면과 같은 상단 고정 헤더 — 아이폰 앱에서 시계와 겹치지 않게 pt-safe-3 (2026.11.13) */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/5 bg-bg/90 px-4 pb-3 pt-safe-3 backdrop-blur">
+      {/* 다른 화면과 같은 상단 고정 헤더 — 아이폰 앱에서 시계와 겹치지 않게 pt-safe-3 (2026.11.13).
+          첫 기록이면 그 아래에 진행 표시가 붙어 같이 고정된다(2026.12.31, 시안 source/R2.dc.html) */}
+      <div className="sticky top-0 z-30 border-b border-black/5 bg-bg/90 backdrop-blur">
+      <header className="flex items-center justify-between px-4 pb-3 pt-safe-3">
         {/* 새 기록: 왼쪽 버튼 없음(홈은 하단 탭 바). 수정: 들어온 화면으로 돌아가기 —
             iOS 앱은 뒤로 가기 제스처가 없어 버튼이 필요. 바로 열린 경우(기록 없음)엔 그 기록 상세로. */}
         {isEdit || isAgain ? (
@@ -861,27 +1043,34 @@ function RecommendCreateInner() {
           {isAgain && againDays ? `${againDays.filter((d) => d <= diaryDate).length + 1}번째 기록` : ''}
         </div>
       </header>
+      {/* 첫 기록 진행 표시 — 채워지면 연두+체크. 문구는 남은 개수(저장 검사와 같은 조건) */}
+      {progress && (
+        <div className="mx-auto w-full max-w-md px-4 pb-3" style={{ wordBreak: 'keep-all' }}>
+          <p aria-live="polite" className="mb-2 text-[17px] font-extrabold" style={{ letterSpacing: '-0.035em' }}>
+            {progress.headline}
+          </p>
+          <ol className="grid grid-cols-5 gap-1">
+            {(['시기', '반응', '글밥량', '주제', '일기'] as const).map((label, i) => {
+              const ok = progress.flags[i]
+              return (
+                <li
+                  key={label}
+                  className={`flex h-8 items-center justify-center gap-1 rounded-lg text-[13px] font-semibold ${ok ? 'bg-[#C6D6AE] text-[#2F4526]' : 'bg-[#EFE7D6] text-[#5F5648]'}`}
+                >
+                  {ok && (
+                    <svg role="img" aria-label="완료" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  )}
+                  {label}
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      )}
+      </div>
       <div className="mx-auto w-full max-w-md flex-1 px-4 pb-10 pt-4">
-
-        {/* 첫 기록 안내 레이어 — 기록 0건일 때만, 닫으면 아래 기록하기 화면 그대로 */}
-        {showFirstGuide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-6" role="dialog" aria-modal="true" aria-label="첫 기록 안내">
-            <div className="w-full max-w-sm rounded-3xl bg-surface p-6 text-center shadow-lg">
-              <p className="text-base font-semibold text-main">🌿 책육아정원은 기록으로 시작해요</p>
-              <p className="mt-3 break-keep text-sm leading-relaxed text-text/70">
-                아이와 함께 읽었던 책 한 권을 먼저 기록해주세요.
-                이런 기록들이 모여 우리 아이 시기에 맞는 그림책 추천이 됩니다.
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowFirstGuide(false)}
-                className="mt-5 w-full rounded-2xl bg-main py-3 text-sm font-semibold text-white"
-              >
-                닫기
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* 운영자 전용: 큐레이션으로 등록 — 체크하면 기록 대신 큐레이션 칸으로(기록·통계에 안 섞임) */}
         {isOperator && !isEdit && !isAgain && (
@@ -944,78 +1133,7 @@ function RecommendCreateInner() {
               </button>
             )}
           </div>
-          <div className="relative">
-            <input
-              id="book-search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value)
-                if (selectedBook) setSelectedBook(null)
-              }}
-              onFocus={() => {
-                if (books.length > 0) setShowDropdown(true)
-              }}
-              onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
-              placeholder="제목, 작가, ISBN으로 검색"
-              autoComplete="off"
-              className="w-full rounded-xl border border-gray-200 py-2 pl-3 pr-12 text-sm outline-none focus:border-main"
-            />
-            {loading ? (
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
-                검색 중…
-              </span>
-            ) : (
-              // 바코드 스캔 (2026.10.30) — 카메라를 쓸 수 있는 브라우저에서만
-              typeof navigator !== 'undefined' &&
-              typeof navigator.mediaDevices?.getUserMedia === 'function' && (
-                <button
-                  type="button"
-                  onClick={() => setScanOpen(true)}
-                  aria-label="카메라로 바코드 찍어 찾기"
-                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-text/60"
-                >
-                  <CameraIcon />
-                </button>
-              )
-            )}
-
-            {showDropdown && books.length > 0 && (
-              <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg">
-                {books.map((book) => (
-                  <li key={book.isbn13 || book.link}>
-                    <button
-                      type="button"
-                      // blur가 click보다 먼저 발생해 선택이 취소되는 것 방지
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => selectBook(book)}
-                      className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-muted"
-                    >
-                      <BookCover
-                        src={book.cover}
-                        title={book.title}
-                        size="sm"
-                        className="h-14 w-10 flex-shrink-0 rounded"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-text">
-                          {book.title}
-                        </span>
-                        <span className="block truncate text-xs text-gray-500">
-                          {book.author}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
-          {scanOpen && <BarcodeScanner onDetected={handleBarcode} onClose={() => setScanOpen(false)} />}
-          {showDropdown && !loading && books.length === 0 && query.trim().length >= 2 && (
-            <p className="mt-2 text-sm text-gray-400">검색 결과가 없어요.</p>
-          )}
+          {searchBox}
         </section>
         )}
 

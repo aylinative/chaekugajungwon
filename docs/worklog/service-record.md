@@ -399,3 +399,34 @@ TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — �
   android=화면에서 isInAndroidApp(판별 전 자리 비움)→앱이면 둘러보기만, 아니면 Google Play만 / desktop=둘 다, 단 맥 UA+터치(아이패드 사파리)면 App Store만(운영자), 안드로이드 앱 표시가 있으면 앱.
 - 들어오는 길: 마이 하단 '책육아정원 소개'(이용가이드 옆), 로그인 시트 '둘러보기 계속하기' 아래 '책육아정원이 뭔가요?'(운영자). 사이트맵 /about. title·description 지시서 값.
 - 확인: 360·390·430 넘침 없음, 높이 6,315/6,258/6,226px. 서버 HTML 기기별 버튼 확인. 실기기(iOS 앱·안드로이드 앱)는 운영자.
+
+## 2026.12.31 첫 방문 튜토리얼 ① 홈 튜토리얼 + 띄우는 조건 + 옛 배너 정리 (지시서 튜토리얼_작업묶음/WORK_ORDER.md 2·3·7절, 디자인 source/*.dc.html)
+- [5.1 안내 팝업 문단 대체] 옛 OnboardingModal·WelcomeFromUrl(layout.tsx)·/onboarding ?welcome=1 삭제. ONBOARDING_SLIDES·public/onboarding/*는 이용 가이드가 쓰므로 유지.
+- components/tutorial: HomeTutorialGate(홈 page.tsx에서 who·onboardedPending·replay·blocked·isLoggedIn) → 조건 맞을 때만 HomeTutorial 동적 로드. GroupTutorialSheet(/group 더보기 화면 아래쪽 종이, aria-modal 없음).
+  조건: 비회원 = bg:tutorial-seen·chaekugajungwon_onboarding_v1 둘 다 없을 때 / 회원 = onboarded_at 비어 있고 기록 0건·기기 기록 없을 때 / 비회원 때 본 사람이 가입 = 안 띄우고 POST /api/onboarding만 / 다시 보기 /?tutorial=1(가이드 맨 위 '홈 사용법 다시 보기').
+  ?login·cat·tags 주소면 안 띄움, 스플래시 뒤, 띄우는 날 bg:stats-seen=오늘(lib/siteStatsSeen·kstDate 공용). 봤음 = 환영 카드 버튼/닫기 때(localStorage + 회원 POST).
+- 흐름: 환영 → 1 시기(표적 data-tour=group, 더보기 알약) → 더보기 화면(sessionStorage bg:tutorial-step=group, 다음/‹ 홈=home-2, 뒤로 가기=1단계 다시, 책·다른 탭 클릭=끝) → 2 주제(topics) → 3 검색(search) → 4 기록하기(record-tab) → 회원 /recommend/create, 비회원 로그인 시트.
+  표적은 getBoundingClientRect로 매번(구멍=box-shadow), 종이 #2F4526, 뒤로 가기=이전 단계(history 한 칸, LibraryRegionSheet 방식), 스크롤 잠금·초점 순환, 높이 부족 시 시기 그림 숨김→예시 카드 축소→책장 축소, 종이 안 스크롤.
+- GA: tutorial_start{who} tutorial_step{step} tutorial_skip{step} tutorial_complete{action} (lib/ga track).
+- 확인(개발 서버 390·430): 비회원 전체 흐름, 더보기 뒤로 가기→1단계, 2단계 뒤로 가기→1단계, 건너뛰기, ?cat= 차단, 옛 배너 키 차단, 다시 보기. 회원 흐름·실기기는 운영자.
+- Codex 점검 2회(7건, 모두 반영): 더보기 건너뛰기 때 이동 표시 보존 / 닫힌 뒤 남은 측정 프레임이 스크롤을 다시 잠그던 것 / sessionStorage 못 쓰면 더보기 없이 2단계로 / 더보기에서 링크를 '눌렀을 때'가 아니라 '실제로 화면이 바뀌었을 때' 끝내기(새 탭·보조키 클릭 제외) /
+  진행 중이어도 ?login= 등 막는 주소면 접기(더보기→기록하기 탭→로그인 시트) / 종이 최소 높이 300px(가로 모드 844×390에서 버튼이 안 보이던 것) / 대화상자 자체에서 Shift+Tab이 뒤 화면으로 새던 것.
+- 360×640: 2단계 compact(책갈피 44px·글자 26/15/17px)로 버튼까지 한 화면. 실서비스용 빌드(next start)에서 360·390·430·844×390 확인.
+- 홈 첫 로딩 스크립트(로컬 production 빌드): 11개 0.93MB — 튜토리얼 본체는 띄울 때만 받음(dynamic). master 기준선은 로컬 빌드가 안 돼(Turbopack이 junction node_modules 거부) 미측정.
+
+## 2026.12.31 첫 방문 튜토리얼 ② 첫 기록 화면 (WORK_ORDER 4절, 시안 source/R1·R2·R3)
+- 대상 = 기록 0건인 사람의 새 기록(수정·또 읽었어요·큐레이션은 그대로). 옛 '첫 기록 안내 팝업'(showFirstGuide, 2026.11.05) 삭제.
+- 책 고르기 전 = 책 찾기만: '오늘 아이와 / 어떤 책을 읽었나요?' + 바코드 카드(카메라 되는 기기만, 카드 전체가 '찍기') + '책이 옆에 없다면' 검색칸(같은 검색칸·자동완성·바코드 재사용) + 단행본 안내. ?book=이면 건너뜀, ?query=는 검색어 채운 채 이 화면(운영자 결정).
+- 책 고른 뒤 = 헤더 아래 고정 진행 표시(시기·반응·글밥량·주제·일기, 채우면 #C6D6AE+체크, '다섯/네/…가지만 (더) 남기면 끝나요' → '다 됐어요…'). 판정은 저장 검사와 같은 조건(일기 isDiaryLongEnough, 주제 목록 못 불러오면 완료). 입력칸은 그대로.
+- 첫 기록 완료(myOrdinal===1) = components/record/FirstRecordDoneScreen: 일기 날짜 주(일~토) 카드에 표지가 내려앉음(동작 줄이기면 정지), '첫 기록이 / 캘린더에 놓였어요', 'N번째 기록이에요', [내 캘린더에서 보기](/mypage?calendar=YYYY-MM — 마이페이지가 그 달을 열도록 함)/홈으로. 금·토 기록은 카드를 왼쪽으로 밀어 그 날이 보이게. GA first_record_saved.
+- 개발 확인용: /recommend/create?firstPreview=1(로그인 없이 첫 기록 흐름, 저장 안 됨) · ?donePreview=first&date=YYYY-MM-DD.
+- Codex 3건 → 반영 3: 금·토 칸이 화면 밖 / ?calendar= 마이페이지 미반영 / 책을 지우고 다시 칠 때 검색칸 초점 끊김. (기존 lint 오류 2건 — 검색 디바운스 setState·마이 Date.now()는 이번 변경 아님, 그대로.)
+- 2026.12.31 운영자: firstPreview·donePreview를 Vercel 미리보기(*.vercel.app)에서도 열리게(lib/devPreview isDevPreviewHost — 실서비스 도메인은 계속 닫힘). 운영자 계정은 기록이 있어 첫 기록 화면을 미리보기로 확인해야 해서.
+
+## 2026.12.31 첫 방문 튜토리얼 ③ 마이 캘린더 안내 · 첫 저장 알림 · 정리 (WORK_ORDER 5~7절)
+- 2안 확정(운영자): 첫 기록 책 찾기·완료 화면은 기존 폼 톤(제목 22px, 바코드 카드 올리브 bg-main 196px, 검색은 기존 흰 카드 / 완료 배경 아이보리·흰 카드·올리브 버튼).
+- 마이 캘린더(components/mypage/ReadingCalendar): ?calendar=YYYY-MM이면 그 달 + 캘린더 위치로 스크롤(scrollIntoView prop). 기록 1건이고 안 닫았으면 날짜 그리드 아래 살구색 쪽지 '날짜를 누르면 그날 기록이 열려요'(꼭지 = 그 날짜 요일 칸, 그 달에서만) — 닫기·날짜 누르면 끝(bg:calendar-tip). 책장·읽고 싶은 책은 그대로.
+- 첫 저장 알림(components/BookmarkButton wishTip — 책 페이지·기록 상세만, 마이 담기 시트 제외): 이 기기 첫 저장 성공 때 한 번(bg:wish-tip) 짙은 초록 띠 '읽고 싶은 책에 담았어요 · 보러 가기 ›'(/mypage#wish — 그 섹션 id), 하단 탭(data-tab-bar) 위 4초, 해제 땐 없음. lib/tips.ts.
+- /guide '홈 사용법 다시 보기'는 ①에서. /invite 경로 없음(튜토리얼은 홈에서만 뜸). ONBOARDING_SLIDES·public/onboarding 유지.
+- 확인: 임시 페이지(커밋 안 함)에서 쪽지·꼭지 위치·닫기/날짜 누르기 후 재방문 안 뜸, 저장 토스트 위치(탭 위 72px)·4초 뒤 사라짐·키 기록. 실제 마이페이지·책 페이지는 로그인 계정으로 운영자 확인.
+- Codex 2건 → 반영 2: 4초 안에 저장 해제하면 알림도 거둠 / 응답 전에 화면을 떠났으면 '봤음' 안 남김. check-overlap: layout.tsx(공용 — Step 0에서 승인된 WelcomeFromUrl 제거)·TopicFilterBar.tsx(taxonomy 담당 — data-tour 속성 한 줄) 합칠 때 알림.

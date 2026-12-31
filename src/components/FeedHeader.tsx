@@ -24,7 +24,7 @@ export default function FeedHeader({
         {!isLoggedIn && <LoginButton />}
         <NewsHeaderLink latestAt={latestNewsAt} />
         {showStats && <StatsIconButton />}
-        <Link href="/search" aria-label="검색" className="p-1 text-text/60">
+        <Link href="/search" aria-label="검색" data-tour="search" className="p-1 text-text/60">
           <svg
             width="22"
             height="22"

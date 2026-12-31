@@ -1,5 +1,7 @@
 'use client'
 
+import { kstToday } from '@/lib/kstDate'
+import { STATS_SEEN_KEY } from '@/lib/siteStatsSeen'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
 // 하루 숫자 배너 (2026.12.10~11 운영자, home-stats — 디자인: 운영자 샘플 '어제까지 기록 팝업')
@@ -10,13 +12,12 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 // - 시작 화면(스플래시)·안내 팝업·로그인 시트(aria-modal)가 열려 있으면 닫힐 때까지 기다렸다가 보여 주고, 그동안은 안 사라짐.
 //   (이 배너는 aria-modal을 쓰지 않음 — 자기 자신을 기다리지 않게)
 // - 숫자는 서버의 하루 캐시(lib/siteStats). '동작 줄이기' 설정이면 날아가지 않고 그냥 사라짐.
-const SEEN_KEY = 'bg:stats-seen'
+const SEEN_KEY = STATS_SEEN_KEY // 튜토리얼도 같은 키에 오늘을 적는다(lib/siteStatsSeen)
 const SHOW_MS = 3000
 const FLY_MS = 550
 export const STATS_ICON_ID = 'stats-icon'
 export const STATS_OPEN_EVENT = 'stats-banner-open' // 헤더 아이콘을 누르면
 export const STATS_LANDED_EVENT = 'stats-banner-landed' // 아이콘에 도착하면(아이콘이 살짝 튐)
-const kstToday = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10)
 // 가리는 것 — 안내 팝업·로그인 시트(aria-modal)·시작 화면(스플래시, data-splash)
 const modalOpen = () => Boolean(document.querySelector('[aria-modal="true"], [data-splash]'))
 

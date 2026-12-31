@@ -32,8 +32,11 @@ interface MyBookmarkRow {
   book: { book_key: string | null; title: string | null; cover_image_url: string | null } | null
 }
 
-export default async function MyPage() {
+export default async function MyPage({ searchParams }: { searchParams: Promise<{ calendar?: string }> }) {
   const supabase = await createServerSupabase()
+  // ?calendar=YYYY-MM — 첫 기록 완료 화면 '내 캘린더에서 보기'가 기록한 달을 바로 열게 (2026.12.31). 형식이 아니면 이번 달
+  const calendarParam = (await searchParams).calendar
+  const openMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(calendarParam ?? '') ? calendarParam! : null
 
   const {
     data: { user },
@@ -162,8 +165,9 @@ export default async function MyPage() {
         {/* 책육아 기록 달력 — 날짜별 표지 + 탭 시 그날 기록. 통계(월 수·총·이번주) 통합 */}
         <ReadingCalendar
           records={calendarRecords}
-          initialYear={curY}
-          initialMonth={curM}
+          initialYear={openMonth ? Number(openMonth.slice(0, 4)) : curY}
+          initialMonth={openMonth ? Number(openMonth.slice(5, 7)) - 1 : curM}
+          scrollIntoView={Boolean(openMonth)}
           todayStr={todayStr}
           totalCount={statTotal}
           yearCount={statYear}
@@ -196,8 +200,8 @@ export default async function MyPage() {
         {/* 두 책장 영역 사이 여백 확대 — 서로 다른 영역으로 구분되게 */}
         <div aria-hidden className="h-5" />
 
-        {/* ② 아이와 읽고 싶은 책 (저장, 전면책장) */}
-        <section>
+        {/* ② 아이와 읽고 싶은 책 (저장, 전면책장). id=wish — 첫 저장 알림 '보러 가기'(/mypage#wish)가 이 위치로 (2026.12.31) */}
+        <section id="wish" className="scroll-mt-16">
           <h2 className="mb-2 flex items-center gap-1.5 px-1 text-sm font-semibold text-text">
             아이와 읽고 싶은 책
             <svg

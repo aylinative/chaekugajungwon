@@ -5,7 +5,7 @@ import { getGroupValueByMonths } from '@/lib/groups'
 import FeedHeader from '@/components/FeedHeader'
 import BottomTabBar from '@/components/BottomTabBar'
 import TopicFilterBar from '@/components/feed/TopicFilterBar'
-import OnboardingModal from '@/components/onboarding/OnboardingModal'
+import HomeTutorialGate from '@/components/tutorial/HomeTutorialGate'
 import { LoginPromptFromUrl } from '@/components/auth/LoginSheet'
 import FeedSections from '@/components/feed/FeedSections'
 import HomeNoticeStack, { type HomeNotice } from '@/components/HomeNoticeStack'
@@ -42,14 +42,12 @@ export const metadata: Metadata = {
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ tag?: string | string[]; tags?: string | string[]; cat?: string | string[]; onboarding?: string; withdrawn?: string; login?: string; next?: string }>
+  searchParams: Promise<{ tag?: string | string[]; tags?: string | string[]; cat?: string | string[]; tutorial?: string; withdrawn?: string; login?: string; next?: string }>
 }) {
-  const { tag, tags: tagsParam, cat: catParam, onboarding, withdrawn, login, next } = await searchParams
+  const { tag, tags: tagsParam, cat: catParam, tutorial, withdrawn, login, next } = await searchParams
   const cat = firstParam(catParam)
   // 주제 여러 개(?tags=a,b) + 옛 링크(?tag=) — 2026.12.04 조합 찾기
   const pickedTags = parseTopicTags(tagsParam, tag)
-  // 개발 서버에서만: /?onboarding=preview 로 온보딩 팝업 미리보기 (운영에서는 무시)
-  const previewOnboarding = process.env.NODE_ENV === 'development' && onboarding === 'preview'
   const supabase = await createServerSupabase()
 
   const {
@@ -106,18 +104,15 @@ export default async function Home({
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
-      {/* 신규 가입자 온보딩 — 계정당 1회(users.onboarded_at). 새 기기에서도 재노출 안 됨 */}
-      {user ? (
-        <OnboardingModal
-          show={showOnboarding || previewOnboarding}
-          preview={previewOnboarding}
-          firstRecord={needsFirstRecord}
-        />
-      ) : (
-        // 첫 방문 게스트 — 이 기기에서 처음일 때 한 번 (홈에서만: 검색으로 들어온 책 페이지에 팝업을 띄우면
-        // 구글 모바일 '방해되는 전면 팝업' 감점 대상이라)
-        <OnboardingModal show preview={previewOnboarding} guest />
-      )}
+      {/* 첫 방문 튜토리얼(2026.12.31, 옛 온보딩 배너 대체) — 홈에서만(검색으로 들어온 책 페이지에 전면 팝업은 구글 모바일 감점).
+          비회원 = 이 기기에서 처음일 때 / 회원 = onboarded_at 비어 있고 기록 0건일 때 / 다시 보기 = /?tutorial=1. 조건은 HomeTutorialGate */}
+      <HomeTutorialGate
+        who={user ? (showOnboarding && needsFirstRecord ? 'member' : null) : 'guest'}
+        onboardedPending={Boolean(user) && showOnboarding}
+        replay={tutorial === '1'}
+        blocked={Boolean(login) || Boolean(cat) || pickedTags.length > 0}
+        isLoggedIn={Boolean(user)}
+      />
       {/* 로그인이 필요한 화면(기록하기·마이)에 바로 들어온 게스트: /?login=record&next=… → 로그인 시트 */}
       <LoginPromptFromUrl reason={login} next={next} />
       <FeedHeader isLoggedIn={Boolean(user)} latestNewsAt={news.latestAt} showStats={Boolean(siteStats)} />
