@@ -167,6 +167,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           records={calendarRecords}
           initialYear={openMonth ? Number(openMonth.slice(0, 4)) : curY}
           initialMonth={openMonth ? Number(openMonth.slice(5, 7)) - 1 : curM}
+          scrollIntoView={Boolean(openMonth)}
           todayStr={todayStr}
           totalCount={statTotal}
           yearCount={statYear}
@@ -199,8 +200,8 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
         {/* 두 책장 영역 사이 여백 확대 — 서로 다른 영역으로 구분되게 */}
         <div aria-hidden className="h-5" />
 
-        {/* ② 아이와 읽고 싶은 책 (저장, 전면책장) */}
-        <section>
+        {/* ② 아이와 읽고 싶은 책 (저장, 전면책장). id=wish — 첫 저장 알림 '보러 가기'(/mypage#wish)가 이 위치로 (2026.12.31) */}
+        <section id="wish" className="scroll-mt-16">
           <h2 className="mb-2 flex items-center gap-1.5 px-1 text-sm font-semibold text-text">
             아이와 읽고 싶은 책
             <svg

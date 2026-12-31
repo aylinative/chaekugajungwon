@@ -1,8 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSwipe } from '@/lib/useSwipe'
+import { CALENDAR_TIP_KEY, hasSeenTip, markTipSeen } from '@/lib/tips'
 
 // 책육아 기록 달력 — 기록(재독 포함)을 날짜축으로. created_at은 UTC라 서버에서 KST 날짜 문자열로 변환해 전달.
 // 날짜 셀: 그날 대표 표지 + '+N'(추가 기록 수). 탭 시 아래에 그날 기록 목록(→ /posts/[id]).
@@ -26,6 +27,7 @@ export default function ReadingCalendar({
   todayStr,
   totalCount,
   yearCount,
+  scrollIntoView = false,
 }: {
   records: CalendarRecord[]
   initialYear: number
@@ -33,10 +35,27 @@ export default function ReadingCalendar({
   todayStr: string
   totalCount: number // 총 기록 수(고정)
   yearCount: number // 올해 기록 수(고정)
+  scrollIntoView?: boolean // 첫 기록 완료 '내 캘린더에서 보기'(?calendar=)로 왔을 때 — 프로필이 위에 있어 캘린더 위치로 내려 준다
 }) {
   const [year, setYear] = useState(initialYear)
   const [month, setMonth] = useState(initialMonth)
   const [selected, setSelected] = useState<string | null>(null)
+  const rootRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (scrollIntoView) rootRef.current?.scrollIntoView({ block: 'start' })
+  }, [scrollIntoView])
+
+  // 첫 기록 안내 '날짜를 누르면 그날 기록이 열려요' — 기록이 1건이고 아직 닫지 않았을 때, 그 기록이 있는 달에서만. 닫기·날짜 누르면 끝(bg:calendar-tip)
+  const [tipOn, setTipOn] = useState(false)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 기기 기록(localStorage)은 화면이 뜬 뒤에만 읽을 수 있음
+    setTipOn(records.length === 1 && !hasSeenTip(CALENDAR_TIP_KEY))
+  }, [records.length])
+  const closeTip = () => {
+    if (!tipOn) return
+    markTipSeen(CALENDAR_TIP_KEY)
+    setTipOn(false)
+  }
 
   const byDate = useMemo(() => {
     const map = new Map<string, CalendarRecord[]>()
@@ -78,8 +97,13 @@ export default function ReadingCalendar({
   const selectedRecords = selected ? byDate.get(selected) ?? [] : []
   const swipe = useSwipe({ onLeft: nextMonth, onRight: prevMonth })
 
+  // 안내 말풍선 꼭지 위치 = 그 기록 날짜의 요일 칸 가운데(보는 달에 그 기록이 있을 때만 표시)
+  const tipRecord = tipOn ? records[0] : null
+  const tipCol = tipRecord && tipRecord.date.startsWith(monthPrefix) ? new Date(`${tipRecord.date}T00:00:00Z`).getUTCDay() : null
+  const tipX = tipCol === null ? null : `${((tipCol + 0.5) / 7) * 100}%`
+
   return (
-    <section className="rounded-2xl bg-surface p-4 shadow-sm">
+    <section ref={rootRef} className="scroll-mt-16 rounded-2xl bg-surface p-4 shadow-sm">
       <h2 className="mb-3 px-1 text-sm font-semibold text-text">📖 책육아 기록 캘린더</h2>
 
       {/* 월 이동 */}
@@ -120,7 +144,10 @@ export default function ReadingCalendar({
               key={ds}
               type="button"
               disabled={!recs}
-              onClick={() => setSelected(isSel ? null : ds)}
+              onClick={() => {
+                closeTip()
+                setSelected(isSel ? null : ds)
+              }}
               className={`relative flex aspect-square flex-col overflow-hidden rounded-md ${
                 recs ? 'bg-surface-muted' : ''
               } ${isSel ? 'ring-2 ring-main' : ''}`}
@@ -154,6 +181,25 @@ export default function ReadingCalendar({
         })}
       </div>
       </div>
+
+      {/* 첫 기록 안내(시안 screens/08) — 살구색 쪽지, 꼭지가 그 날짜 칸을 가리킨다 */}
+      {tipX && (
+        <div
+          role="note"
+          className="mt-2 flex h-[58px] items-center justify-between bg-[#F2B08E] pl-4 pr-1 pt-2 text-[15px] font-bold tracking-tight text-[#2F2922]"
+          style={{
+            clipPath: `polygon(0 10px, calc(${tipX} - 11px) 10px, ${tipX} 0, calc(${tipX} + 11px) 10px, 100% 10px, 100% 100%, 0 100%)`,
+            wordBreak: 'keep-all',
+          }}
+        >
+          날짜를 누르면 그날 기록이 열려요
+          <button type="button" onClick={closeTip} aria-label="안내 닫기" className="flex h-11 w-11 items-center justify-center">
+            <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+      )}
 
       {/* 선택한 날의 기록 목록 */}
       {selected && selectedRecords.length > 0 && (

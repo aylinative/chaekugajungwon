@@ -422,3 +422,11 @@ TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — �
 - 개발 확인용: /recommend/create?firstPreview=1(로그인 없이 첫 기록 흐름, 저장 안 됨) · ?donePreview=first&date=YYYY-MM-DD.
 - Codex 3건 → 반영 3: 금·토 칸이 화면 밖 / ?calendar= 마이페이지 미반영 / 책을 지우고 다시 칠 때 검색칸 초점 끊김. (기존 lint 오류 2건 — 검색 디바운스 setState·마이 Date.now()는 이번 변경 아님, 그대로.)
 - 2026.12.31 운영자: firstPreview·donePreview를 Vercel 미리보기(*.vercel.app)에서도 열리게(lib/devPreview isDevPreviewHost — 실서비스 도메인은 계속 닫힘). 운영자 계정은 기록이 있어 첫 기록 화면을 미리보기로 확인해야 해서.
+
+## 2026.12.31 첫 방문 튜토리얼 ③ 마이 캘린더 안내 · 첫 저장 알림 · 정리 (WORK_ORDER 5~7절)
+- 2안 확정(운영자): 첫 기록 책 찾기·완료 화면은 기존 폼 톤(제목 22px, 바코드 카드 올리브 bg-main 196px, 검색은 기존 흰 카드 / 완료 배경 아이보리·흰 카드·올리브 버튼).
+- 마이 캘린더(components/mypage/ReadingCalendar): ?calendar=YYYY-MM이면 그 달 + 캘린더 위치로 스크롤(scrollIntoView prop). 기록 1건이고 안 닫았으면 날짜 그리드 아래 살구색 쪽지 '날짜를 누르면 그날 기록이 열려요'(꼭지 = 그 날짜 요일 칸, 그 달에서만) — 닫기·날짜 누르면 끝(bg:calendar-tip). 책장·읽고 싶은 책은 그대로.
+- 첫 저장 알림(components/BookmarkButton wishTip — 책 페이지·기록 상세만, 마이 담기 시트 제외): 이 기기 첫 저장 성공 때 한 번(bg:wish-tip) 짙은 초록 띠 '읽고 싶은 책에 담았어요 · 보러 가기 ›'(/mypage#wish — 그 섹션 id), 하단 탭(data-tab-bar) 위 4초, 해제 땐 없음. lib/tips.ts.
+- /guide '홈 사용법 다시 보기'는 ①에서. /invite 경로 없음(튜토리얼은 홈에서만 뜸). ONBOARDING_SLIDES·public/onboarding 유지.
+- 확인: 임시 페이지(커밋 안 함)에서 쪽지·꼭지 위치·닫기/날짜 누르기 후 재방문 안 뜸, 저장 토스트 위치(탭 위 72px)·4초 뒤 사라짐·키 기록. 실제 마이페이지·책 페이지는 로그인 계정으로 운영자 확인.
+- Codex 2건 → 반영 2: 4초 안에 저장 해제하면 알림도 거둠 / 응답 전에 화면을 떠났으면 '봤음' 안 남김. check-overlap: layout.tsx(공용 — Step 0에서 승인된 WelcomeFromUrl 제거)·TopicFilterBar.tsx(taxonomy 담당 — data-tour 속성 한 줄) 합칠 때 알림.

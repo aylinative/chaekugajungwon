@@ -53,7 +53,7 @@ export default function BottomTabBar() {
   }, [])
 
   return (
-    <nav className="pb-safe sticky bottom-0 z-30 mt-auto flex border-t border-black/5 bg-bg/95 backdrop-blur">
+    <nav data-tab-bar className="pb-safe sticky bottom-0 z-30 mt-auto flex border-t border-black/5 bg-bg/95 backdrop-blur">
       {TABS.map((tab) => {
         const active =
           tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href)

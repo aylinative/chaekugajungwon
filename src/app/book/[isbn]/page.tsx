@@ -450,6 +450,7 @@ export default async function BookPage({
                 initialCount={book.bookmark_count ?? 0}
                 isLoggedIn={Boolean(user)}
                 variant="detail"
+                wishTip
               />
               <ShareButton
                 path={`/book/${encodeURIComponent(isbn)}`}
