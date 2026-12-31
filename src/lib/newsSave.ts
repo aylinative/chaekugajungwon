@@ -39,7 +39,6 @@ export function parseNewsPayload(raw: unknown): (NewsPayload & { keepPhotos: boo
   const r = (raw ?? {}) as Record<string, unknown>
   const kind = r.kind as NewsKind
   if (!KINDS.includes(kind)) return { error: '분류를 골라 주세요.' }
-  if (kind === 'guide') return { error: '책육아 글은 아직 준비 중이에요.' }
 
   const body = str(r.body).replace(/\r\n/g, '\n').trim()
   if (body.length > NEWS_BODY_MAX) return { error: `본문은 ${NEWS_BODY_MAX}자까지 쓸 수 있어요.` }

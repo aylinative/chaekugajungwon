@@ -9,6 +9,7 @@ import ShareButton from '@/components/ShareButton'
 import NewsBadge from '@/components/news/NewsBadge'
 import NewsBookCard from '@/components/news/NewsBookCard'
 import NewsPhotos from '@/components/news/NewsPhotos'
+import LinkifiedText from '@/components/news/LinkifiedText'
 import { photosOf } from '@/lib/newsShared'
 
 // 같은 요청 안에서 generateMetadata와 본문이 조회를 나눠 쓴다
@@ -82,7 +83,7 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ id:
           <div className="space-y-3">
             {paragraphs.map((text, i) => (
               <p key={i} className="whitespace-pre-line text-base leading-[1.75] text-text">
-                {text}
+                <LinkifiedText text={text} />
               </p>
             ))}
           </div>
