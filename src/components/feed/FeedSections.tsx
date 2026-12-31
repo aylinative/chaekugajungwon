@@ -123,8 +123,8 @@ export default function FeedSections({
       )}
 
       <div className="divide-y divide-black/5">
-        {shownSections.map((s) => (
-          <GroupSection key={s.value} section={s} moreQuery={moreQuery} />
+        {shownSections.map((s, i) => (
+          <GroupSection key={s.value} section={s} moreQuery={moreQuery} tourTarget={i === shownSections.findIndex((x) => x.cards.length > 0)} />
         ))}
       </div>
       {shownSections.length === 0 && (

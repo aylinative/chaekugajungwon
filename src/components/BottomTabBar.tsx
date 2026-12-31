@@ -61,6 +61,7 @@ export default function BottomTabBar() {
           <Link
             key={tab.href}
             href={tab.href}
+            data-tour={tab.href === '/recommend/create' ? 'record-tab' : undefined}
             onClick={(e) => {
               // 작성 중인 기록이 있으면 먼저 확인 (lib/leaveGuard). 지금 화면 그대로면(새 기록 중 '기록하기') 묻지 않음
               const here = window.location.pathname + window.location.search

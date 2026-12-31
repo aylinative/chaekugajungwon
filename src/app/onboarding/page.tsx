@@ -94,13 +94,10 @@ export default function OnboardingPage() {
         }
       }
 
-      // 가입 다음은 로그인 시트를 연 화면(next), 없으면 홈 (2026.11.04).
-      // 홈이면 홈이 안내 팝업을 띄우고(onboarded_at), 다른 화면이면 ?welcome=1로 그 화면에서 띄운다(WelcomeFromUrl)
-      // ※ router.replace(화면 안 이동)로는 layout이 그대로라 WelcomeFromUrl이 주소를 다시 읽지 않는다 → 새로 불러온다
-      // 단, 기록하러 가던 길(팝업의 '첫 기록 남기러 가기' 등)이면 팝업을 다시 띄우지 않는다 — 방금 보고 기록하러 온 것
+      // 가입 다음은 로그인 시트를 연 화면(next), 없으면 홈 (2026.11.04). 페이지를 새로 불러 이동.
+      // 첫 안내(튜토리얼)는 홈에서만 조건을 보고 띄운다(components/tutorial/HomeTutorialGate, 2026.12.31) — 옛 ?welcome=1 팝업은 폐지
       const next = safeNext(params.get('next'))
-      const welcome = next && !next.startsWith('/recommend/create')
-      window.location.replace(next ? (welcome ? next + (next.includes('?') ? '&' : '?') + 'welcome=1' : next) : '/')
+      window.location.replace(next || '/')
     } catch (err) {
       setError(err instanceof Error ? err.message : '저장 중 오류가 발생했습니다.')
       setIsSubmitting(false)

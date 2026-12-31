@@ -25,15 +25,17 @@ const AGE_LABEL: Record<string, string> = Object.fromEntries(
 export default function GroupSection({
   section,
   moreQuery = '',
+  tourTarget = false,
 }: {
   section: GroupSectionData
   moreQuery?: string // 더보기 주소에 붙일 홈 상태(주제·정렬·내 기록 제외) — 시기 더보기가 같은 조건으로 열리게(2026.12.10 운영자)
+  tourTarget?: boolean // 첫 방문 튜토리얼 1단계 표적(책이 있는 첫 섹션) — data-tour로 표시, 위치는 튜토리얼이 잰다(2026.12.31)
 }) {
   // 책 페이지에서 좌우로 넘길 목록 = 이 섹션에 보이는 순서 그대로
   const navIsbns = section.cards.map((c) => c.isbn)
   return (
     // 섹션 머리·사이 여백 조금 줄임(2026.12.23 운영자 — 첫 화면에 시기 3개)
-    <section className="pt-2 pb-1">
+    <section className="pt-2 pb-1" data-tour={tourTarget ? 'group' : undefined}>
       {/* 섹션 헤더 */}
       <div className="mb-1.5 flex items-end justify-between px-4">
         <div className="flex items-center gap-2">
@@ -48,7 +50,7 @@ export default function GroupSection({
           <span className="text-xs text-text/50">{AGE_LABEL[section.value] ?? ''}</span>
         </div>
         {section.cards.length > 0 && (
-          <Link href={`/group/${section.value}${moreQuery ? `?${moreQuery}` : ''}`} className="text-xs text-text/40">
+          <Link href={`/group/${section.value}${moreQuery ? `?${moreQuery}` : ''}`} data-tour={tourTarget ? 'group-more' : undefined} className="text-xs text-text/40">
             더보기 ›
           </Link>
         )}

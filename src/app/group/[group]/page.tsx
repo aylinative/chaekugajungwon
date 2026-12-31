@@ -11,6 +11,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 import GroupBrowser from '@/components/feed/GroupBrowser'
 import BottomTabBar from '@/components/BottomTabBar'
 import ScrollTopOnEnter from '@/components/ScrollTopOnEnter'
+import GroupTutorialSheet from '@/components/tutorial/GroupTutorialSheet'
 import GroupHomeLink from '@/components/feed/GroupHomeLink'
 import { cookies } from 'next/headers'
 import { FEED_TOGGLE_COOKIES, toggleOn } from '@/lib/feedToggleCookies'
@@ -149,6 +150,8 @@ export default async function GroupPage({
             excludeMinePref={toggleOn(cookieStore.get(FEED_TOGGLE_COOKIES.excludeMine)?.value)}
           />
         )}
+        {/* 첫 방문 튜토리얼 1/4 '더보기 화면' — 진행 중일 때만 아래쪽 종이(뒤 화면은 안 막음) */}
+        <GroupTutorialSheet />
       </main>
 
       <BottomTabBar />

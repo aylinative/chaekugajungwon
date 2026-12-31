@@ -51,7 +51,7 @@ export default function TopicFilterBar({
     router.replace(q ? `/?${q}` : '/', { scroll: false })
   }
   return (
-    <div className="border-b border-black/5 px-4 pt-3">
+    <div className="border-b border-black/5 px-4 pt-3" data-tour="topics">
       <TopicFilter
         tags={tags}
         value={local.value}

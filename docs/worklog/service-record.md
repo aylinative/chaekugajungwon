@@ -399,3 +399,17 @@ TopicFilterBar도 같은 쿠키를 직접 읽음(EXCLUDE_MINE_EVENT 삭제 — �
   android=화면에서 isInAndroidApp(판별 전 자리 비움)→앱이면 둘러보기만, 아니면 Google Play만 / desktop=둘 다, 단 맥 UA+터치(아이패드 사파리)면 App Store만(운영자), 안드로이드 앱 표시가 있으면 앱.
 - 들어오는 길: 마이 하단 '책육아정원 소개'(이용가이드 옆), 로그인 시트 '둘러보기 계속하기' 아래 '책육아정원이 뭔가요?'(운영자). 사이트맵 /about. title·description 지시서 값.
 - 확인: 360·390·430 넘침 없음, 높이 6,315/6,258/6,226px. 서버 HTML 기기별 버튼 확인. 실기기(iOS 앱·안드로이드 앱)는 운영자.
+
+## 2026.12.31 첫 방문 튜토리얼 ① 홈 튜토리얼 + 띄우는 조건 + 옛 배너 정리 (지시서 튜토리얼_작업묶음/WORK_ORDER.md 2·3·7절, 디자인 source/*.dc.html)
+- [5.1 안내 팝업 문단 대체] 옛 OnboardingModal·WelcomeFromUrl(layout.tsx)·/onboarding ?welcome=1 삭제. ONBOARDING_SLIDES·public/onboarding/*는 이용 가이드가 쓰므로 유지.
+- components/tutorial: HomeTutorialGate(홈 page.tsx에서 who·onboardedPending·replay·blocked·isLoggedIn) → 조건 맞을 때만 HomeTutorial 동적 로드. GroupTutorialSheet(/group 더보기 화면 아래쪽 종이, aria-modal 없음).
+  조건: 비회원 = bg:tutorial-seen·chaekugajungwon_onboarding_v1 둘 다 없을 때 / 회원 = onboarded_at 비어 있고 기록 0건·기기 기록 없을 때 / 비회원 때 본 사람이 가입 = 안 띄우고 POST /api/onboarding만 / 다시 보기 /?tutorial=1(가이드 맨 위 '홈 사용법 다시 보기').
+  ?login·cat·tags 주소면 안 띄움, 스플래시 뒤, 띄우는 날 bg:stats-seen=오늘(lib/siteStatsSeen·kstDate 공용). 봤음 = 환영 카드 버튼/닫기 때(localStorage + 회원 POST).
+- 흐름: 환영 → 1 시기(표적 data-tour=group, 더보기 알약) → 더보기 화면(sessionStorage bg:tutorial-step=group, 다음/‹ 홈=home-2, 뒤로 가기=1단계 다시, 책·다른 탭 클릭=끝) → 2 주제(topics) → 3 검색(search) → 4 기록하기(record-tab) → 회원 /recommend/create, 비회원 로그인 시트.
+  표적은 getBoundingClientRect로 매번(구멍=box-shadow), 종이 #2F4526, 뒤로 가기=이전 단계(history 한 칸, LibraryRegionSheet 방식), 스크롤 잠금·초점 순환, 높이 부족 시 시기 그림 숨김→예시 카드 축소→책장 축소, 종이 안 스크롤.
+- GA: tutorial_start{who} tutorial_step{step} tutorial_skip{step} tutorial_complete{action} (lib/ga track).
+- 확인(개발 서버 390·430): 비회원 전체 흐름, 더보기 뒤로 가기→1단계, 2단계 뒤로 가기→1단계, 건너뛰기, ?cat= 차단, 옛 배너 키 차단, 다시 보기. 회원 흐름·실기기는 운영자.
+- Codex 점검 2회(7건, 모두 반영): 더보기 건너뛰기 때 이동 표시 보존 / 닫힌 뒤 남은 측정 프레임이 스크롤을 다시 잠그던 것 / sessionStorage 못 쓰면 더보기 없이 2단계로 / 더보기에서 링크를 '눌렀을 때'가 아니라 '실제로 화면이 바뀌었을 때' 끝내기(새 탭·보조키 클릭 제외) /
+  진행 중이어도 ?login= 등 막는 주소면 접기(더보기→기록하기 탭→로그인 시트) / 종이 최소 높이 300px(가로 모드 844×390에서 버튼이 안 보이던 것) / 대화상자 자체에서 Shift+Tab이 뒤 화면으로 새던 것.
+- 360×640: 2단계 compact(책갈피 44px·글자 26/15/17px)로 버튼까지 한 화면. 실서비스용 빌드(next start)에서 360·390·430·844×390 확인.
+- 홈 첫 로딩 스크립트(로컬 production 빌드): 11개 0.93MB — 튜토리얼 본체는 띄울 때만 받음(dynamic). master 기준선은 로컬 빌드가 안 돼(Turbopack이 junction node_modules 거부) 미측정.
